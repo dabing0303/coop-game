@@ -1210,6 +1210,11 @@ function viewTick(dt){const P=G.player;
   G.pulse=Math.max(0,G.pulse-dt*2);G.catchFx=Math.max(0,G.catchFx-dt*1.5);
   if(G.role==='h'&&P.state==='alive'){const g=nearestGhost(P),d=dist(P,g),sr=gSenseR(g)*T;if(d<sr){G.hb-=dt;if(G.hb<=0){G.hb=.3+(d/sr)*.9;G.pulse=1;thump(.25*(1-d/sr)+.05)}}}}
 let STEP_DT=.02;
+/* 每個人類留 0.45 秒的走過路線；瞬移、被拉走時清掉，免得抓到殘影 */
+function trailStep(){for(const h of G.humans){const L=h.trail||(h.trail=[]),l=L[L.length-1];if(l&&Math.hypot(l[1]-h.x,l[2]-h.y)>26)L.length=0;L.push([G.time,h.x,h.y]);while(L.length&&L[0][0]<G.time-.45)L.shift()}}
+/* 朋友畫面落後的時間＝補間 0.11＋傳送間隔約 0.05＋來回延遲，最多補 0.35 秒 */
+const lagOf=g=>{const p=PL.find(q=>q.id===g.pid);return Math.min(.35,.16+Math.max(0,p&&p.ping>0?p.ping:0)/1000)};
+function touches(g,x,y,h,R){if(Math.hypot(x-h.x,y-h.y)<R)return true;if(!g.rem||!h.trail)return false;const t0=G.time-lagOf(g);return h.trail.some(p=>p[0]>=t0&&Math.hypot(x-p[1],y-p[2])<R+4)}
 function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem);for(const e of rem){e.rx=e.x;e.ry=e.y}
   const P=G.player,GH=G.ghosts;G.time+=dt;
   for(const h of G.humans){h.inv=Math.max(0,h.inv-dt);h.boostT=Math.max(0,h.boostT-dt);h.stealthT=Math.max(0,h.stealthT-dt);h.leapT=Math.max(0,h.leapT-dt);h.silenceT=Math.max(0,(h.silenceT||0)-dt);h.sprintT=Math.max(0,(h.sprintT||0)-dt);h.adrT=Math.max(0,(h.adrT||0)-dt);h.rootT=Math.max(0,h.rootT-dt);h.chargeT=Math.max(0,h.chargeT-dt);h.skillCd=Math.max(0,h.skillCd-dt*(1+.04*G.hB));h.arrowCd=Math.max(0,h.arrowCd-dt);h.flee=Math.max(0,h.flee-dt);h.slow=Math.max(0,h.slow-dt);if(h.blinkFx){h.blinkFx.age+=dt;if(h.blinkFx.age>.6)h.blinkFx=null}if(h.holyFx)h.holyFx=Math.max(0,h.holyFx-dt*1.5)}
@@ -1220,6 +1225,7 @@ function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem
   for(const h of G.humans){if(h.state!=='alive')continue;{const mv=h.px==null||Math.hypot(h.x-h.px,h.y-h.py)>.3;h.stillT=(mv||h.working)?0:(h.stillT||0)+dt;h.px=h.x;h.py=h.y}let dir=h.dir;if(h.nudgeT>0){h.nudgeT-=dt;dir=h.nudgeDir}
     if(h.rem)continue;const sp=humSp(h);if(sp>0)moveEnt(h,dir.x,dir.y,sp,dt)}
   for(const g of GH){let dir=g.dir;if(g.nudgeT>0){g.nudgeT-=dt;dir=g.nudgeDir}if(g.rem)continue;const sp=ghoSp(g);if(sp>0)moveEnt(g,dir.x,dir.y,sp,dt)}
+  trailStep();
   for(const w of G.wards)w.t-=dt;G.wards=G.wards.filter(w=>w.t>0);
   for(const w of G.barriers)w.t-=dt;G.barriers=G.barriers.filter(w=>w.t>0);
   if(G.revealT>0)G.revealT-=dt;
@@ -1232,7 +1238,7 @@ function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem
   // 屠夫鉤子
   for(const k of G.hooks){const g=k.owner,n=Math.max(1,Math.ceil(k.sp*dt/6));for(let i=0;i<n&&!k.done;i++){k.x+=k.vx*dt/n;k.y+=k.vy*dt/n;k.d+=k.sp*dt/n;
       if(k.d>k.R*T||opaque(tile(k.x),tile(k.y))){k.done=true;break}
-      for(const h of G.humans){if(h.state!=='alive'||h.inv>0||phase(h)||inWard(h))continue;if(Math.hypot(h.x-k.x,h.y-k.y)<h.r+7){k.done=true;
+      for(const h of G.humans){if(h.state!=='alive'||h.inv>0||phase(h)||inWard(h))continue;if(touches(g,k.x,k.y,h,h.r+7)){k.done=true;
         const a=Math.atan2(g.y-h.y,g.x-h.x);for(let j=0;j<90;j++){if(dist(h,g)<h.r+g.r+3)break;const nx=h.x+Math.cos(a)*4,ny=h.y+Math.sin(a)*4;if(collideW(nx,ny,h.r))break;h.x=nx;h.y=ny}
         h.slow=Math.max(h.slow,1.2);if(k.evo)h.rootT=Math.max(h.rootT,.8);h.stealthT=0;h.path=[];h.think=0;ft(h.x,h.y-30,'被鉤住！','#ff8c5a');fxP(h.x,h.y,{n:16,c:'#ff8c5a',sh:'line',sp:240,life:.4,sz:2});shakeFor(.6,h);sfx(null,0,500,160,.25,.07,'square');if(!h.ai||!g.ai)addLog(`${h.name} 被鎖鏈鉤拉了過去！`,'#ff8c5a');break}}}}
   G.hooks=G.hooks.filter(k=>!k.done);
@@ -1288,7 +1294,7 @@ function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem
       const cd=bfs(tIdx(c.x,c.y));let best=null,bd=1e9;for(const q of G.humans){if(!ok(q)||G.cargos.some(o=>o!==c&&o.courier===q))continue;const v=cd[tIdx(q.x,q.y)];if(v>=0&&v<bd){bd=v;best=q}}c.courier=best}}
   // 鬼攻擊
   if(!G.awoke&&G.time>=GRACE){G.awoke=true;addLog('鬼甦醒了！獵捕開始','#ff3b55',1);sfx(null,0,140,70,.8,.09,'sawtooth')}
-  for(const g of GH){if(g.stun>0||G.time<GRACE)continue;for(const h of G.humans){if(h.state!=='alive'||h.inv>0||phase(h)||inWard(h))continue;if(dist(g,h)<h.r+g.r+2){
+  for(const g of GH){if(g.stun>0||G.time<GRACE)continue;for(const h of G.humans){if(h.state!=='alive'||h.inv>0||phase(h)||inWard(h))continue;if(touches(g,g.x,g.y,h,h.r+g.r+2)){
     const amb=g.cls==='shade'&&evo(g)&&g.lurkT>0;if(amb){g.lurkT=0;ft(g.x,g.y-56,'偷襲！','#c9a0ff')}const dmg=Math.min(gDmg(g)+(amb?3:0),h.hp);h.hp-=dmg;h.hitsTaken=(h.hitsTaken||0)+1;g.hits++;g.stun=2.4;g.dashT=0;h.stealthT=0;
     const beforeD=gD(g),dmgBefore=gDmg(g);g.drain+=dmg;ft(g.x,g.y-40,'吸血 +'+dmg,'#c9a0ff');
     hitFx(h,g);sfx(null,0,900,180,.45,.08,'sawtooth');ft(h.x,h.y-24,'-'+dmg,'#ff3b55');fxP(h.x,h.y,{n:18,c:'#ff3b55',sp:200,life:.5,sz:2.5,g:200,add:false});fxP(h.x,h.y,{n:12,c:'#c9a0ff',sp:60,life:1.2,sz:2.5,tg:g});fxRing(g.x,g.y,26,'#c9a0ff',.4,3);
