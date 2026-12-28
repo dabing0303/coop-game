@@ -67,7 +67,7 @@
   <p id="msg" role="status"></p>
 </div>
 <div id="lobby" class="lby" hidden>
-  <header class="lhead"><h1>九十六人大逃殺</h1><div class="lcode"><span>房號</span><b id="lobCode"></b><span id="lobWait" class="tdim"></span><button id="copyBtn" class="back">複製</button></div></header>
+  <header class="lhead"><h1>九十六人大逃殺</h1><div class="lcode"><span>房號</span><b id="lobCode"></b><span id="lobWait" class="tdim"></span><button id="copyBtn" class="back">複製房號</button><button id="linkBtn" class="back">複製連結</button></div></header>
   <p id="netInfo" class="lwarn" hidden></p>
   <section class="lbox"><h3 id="sizeHint"></h3><div id="sizes"></div></section>
   <section class="lbox"><h3>隊伍<small>空位由 AI 補，全場固定 96 人</small></h3><div id="teams"></div></section>
@@ -263,7 +263,7 @@ body.mob .rcard{gap:7px}body.mob .rp{font-size:12px;padding:8px 12px 8px 26px;mi
 .lby h3{font-size:14px;font-weight:700;color:var(--mut);display:flex;justify-content:space-between;margin-bottom:6px}#lobList h3{margin-bottom:3px}.lby small{font-weight:400;font-size:13px;color:var(--mut)}
 .lhead{display:flex;align-items:center;gap:20px}.lhead h1{font-size:28px;letter-spacing:.02em;text-shadow:none;color:var(--ink);margin-right:auto}
 .lcode{display:flex;align-items:center;gap:10px;color:var(--mut)}.lcode b{color:var(--ink);font-size:24px;letter-spacing:.12em;user-select:all;-webkit-user-select:all}
-.lcode button,.lghost{background:#241e30!important;padding:7px 14px;font-size:14px!important}.lcode button:hover,.lghost:hover{background:#322a42!important}
+.lcode button{min-width:86px;white-space:nowrap}.lcode button,.lghost{background:#241e30!important;padding:7px 14px;font-size:14px!important}.lcode button:hover,.lghost:hover{background:#322a42!important}
 #menuGear{position:static}#lobWait{font-size:13px}
 .lwarn{color:#ffd08a;font-size:14px;line-height:1.35;flex:1;text-align:right}.lwarn[hidden]{display:none}
 /* 高度固定：切換陣營、角色，或有人加入時，整個畫面都不會跳動 */
@@ -375,7 +375,7 @@ body.mob #spec{transform:translateX(-50%) scale(.8);transform-origin:50% 100%}
 
 <div id="menu" class="overlay lobbyw"><div class="lby">
   <header class="lhead"><h1>鬼屋逃脫</h1>
-    <div class="lcode"><span>房號</span><b id="lobCode"></b><span id="lobWait"></span><button id="copyBtn">複製</button></div>
+    <div class="lcode"><span>房號</span><b id="lobCode"></b><span id="lobWait"></span><button id="copyBtn">複製房號</button><button id="linkBtn">複製連結</button></div>
     <button class="lghost" id="menuGear">設定</button></header>
   <div class="lbody">
     <aside class="lside"><div id="lobList"></div><section id="diffBox"></section><div id="specBox"></div></aside>
@@ -1713,7 +1713,7 @@ function renderMenu(){
   else if(HOST){go.textContent=wait?`等待 ${wait} 人準備`:'開始遊戲';go.disabled=wait>0}
   else{go.textContent=M.ready?'已準備（按一下取消）':'準備好';go.disabled=false}
 }
-$('copyBtn').addEventListener('click',()=>{post({copy:CODE});$('copyBtn').textContent='已複製';setTimeout(()=>{$('copyBtn').textContent='複製'},1500)});
+for(const[id,k]of[['copyBtn','code'],['linkBtn','link']]){const b=$(id),t=b.textContent;let h=0;b.addEventListener('click',()=>{post({copy:k});b.textContent='已複製';clearTimeout(h);h=setTimeout(()=>{b.textContent=t},1500)})}
 document.querySelectorAll('#sideSeg button').forEach(b=>b.addEventListener('click',()=>{const M=mePl();if(M&&M.side!==b.dataset.side)choose(b.dataset.side,memo[b.dataset.side])}));
 $('goBtn').addEventListener('click',()=>{audio();if(!HOST)return toHost({t:'ready',on:!mePl().ready});if(PL.some(p=>p.id!=='host'&&!p.ready))return;PHASE='play';startMatch(PL.map(p=>({...p})),DIFF);pushLobby()});
 $('rulesBtn').addEventListener('click',()=>{$('rulesM').style.display='grid'});
@@ -2386,7 +2386,7 @@ function openFrame(k, init) {
 addEventListener('message', e => {
   if (!frameEl || e.source !== frameEl.contentWindow || !e.data || !e.data.ghost) return;
   if (e.data.leave) return leaveRoom();
-  if (e.data.copy) return copyText(String(e.data.copy));
+  if (e.data.copy) return copyText(e.data.copy === 'link' ? roomLink() : codeNow());
   if (e.data.ready) { frameReady = true; for (const m of frameQ) toFrame(m); frameQ = []; } else onFrame(e.data);
 });
 class FrameGame {
@@ -2996,8 +2996,12 @@ function drawLobby(m) {
   $('btnStart').hidden = !isHost; $('btnStart').disabled = wait > 0; $('btnStart').textContent = wait ? `等待 ${wait} 人準備` : '開始遊戲';
   $('btnReady').hidden = isHost; if (mine) $('btnReady').textContent = mine[3] ? '已準備（按一下取消）' : '準備好'; $('btnReady').onclick = () => { $('btnReady').blur(); send({ t: 'ready', on: !(mine && mine[3]) }); };
 }
+// 邀請連結：打開就帶著房號。直接開檔案或在預覽裡時，朋友打不開那個位置，所以改用正式網址
+const codeNow = () => $('roomCode').textContent;
+const SITE = 'https://dabing0303.github.io/coop-game/';
+const roomLink = () => (location.protocol === 'https:' && self === top ? location.origin + location.pathname : SITE) + '?room=' + codeNow();
 const copyText = async t => { try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); try { document.execCommand('copy'); } catch {} a.remove(); } };
-$('copyBtn').onclick = () => { copyText($('lobCode').textContent); $('copyBtn').textContent = '已複製'; setTimeout(() => { $('copyBtn').textContent = '複製'; }, 1500); };
+for (const [id, get] of [['copyBtn', codeNow], ['linkBtn', roomLink]]) { const b = $(id), t = b.textContent; b.onclick = () => { copyText(get()); b.textContent = '已複製'; setTimeout(() => { b.textContent = t; }, 1500); }; }
 $('btnStart').onclick = () => { $('btnStart').blur(); game.start(); };
 $('btnWatch').onclick = () => { $('btnWatch').blur(); $('result').hidden = true; };
 $('btnBack').onclick = () => { $('btnBack').blur(); game.toLobby(); };
@@ -3018,6 +3022,13 @@ drawGames();
 $('btnHost').onclick = hostRoom; $('btnJoin').onclick = joinRoom;
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('btnJoin').disabled) joinRoom(); });
 $('name').value = store('coop-name') || '';
+const invite = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+if (/^[A-Z0-9]{5}$/.test(invite) && !inPreview) {
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch { /* 直接開檔案時可能不允許 */ }      // 重新整理時不要再自動加入舊房間
+  $('code').value = invite;
+  if ($('name').value) joinRoom();
+  else { say('朋友邀請你加入房間 ' + invite + '，填好名字後按「加入」'); $('name').focus(); $('name').addEventListener('keydown', e => { if (e.key === 'Enter' && $('code').value && !$('btnJoin').disabled) joinRoom(); }); }
+}
 
 </script>
 </body>
