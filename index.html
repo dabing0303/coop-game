@@ -1214,7 +1214,7 @@ let STEP_DT=.02;
 function trailStep(){for(const h of G.humans){const L=h.trail||(h.trail=[]),l=L[L.length-1];if(l&&Math.hypot(l[1]-h.x,l[2]-h.y)>26)L.length=0;L.push([G.time,h.x,h.y]);while(L.length&&L[0][0]<G.time-.45)L.shift()}}
 /* 朋友畫面落後的時間＝補間 0.11＋傳送間隔約 0.05＋來回延遲，最多補 0.35 秒 */
 const lagOf=g=>{const p=PL.find(q=>q.id===g.pid);return Math.min(.35,.16+Math.max(0,p&&p.ping>0?p.ping:0)/1000)};
-function touches(g,x,y,h,R){if(Math.hypot(x-h.x,y-h.y)<R)return true;if(!g.rem||!h.trail)return false;const t0=G.time-lagOf(g);return h.trail.some(p=>p[0]>=t0&&Math.hypot(x-p[1],y-p[2])<R+4)}
+function touches(g,x,y,h,R){if(Math.hypot(x-h.x,y-h.y)<R)return true;if(!g.rem||!h.trail)return false;const t0=G.time-lagOf(g)-(h.rem?.05:0);return h.trail.some(p=>p[0]>=t0&&Math.hypot(x-p[1],y-p[2])<R+4)}
 function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem);for(const e of rem){e.rx=e.x;e.ry=e.y}
   const P=G.player,GH=G.ghosts;G.time+=dt;
   for(const h of G.humans){h.inv=Math.max(0,h.inv-dt);h.boostT=Math.max(0,h.boostT-dt);h.stealthT=Math.max(0,h.stealthT-dt);h.leapT=Math.max(0,h.leapT-dt);h.silenceT=Math.max(0,(h.silenceT||0)-dt);h.sprintT=Math.max(0,(h.sprintT||0)-dt);h.adrT=Math.max(0,(h.adrT||0)-dt);h.rootT=Math.max(0,h.rootT-dt);h.chargeT=Math.max(0,h.chargeT-dt);h.skillCd=Math.max(0,h.skillCd-dt*(1+.04*G.hB));h.arrowCd=Math.max(0,h.arrowCd-dt);h.flee=Math.max(0,h.flee-dt);h.slow=Math.max(0,h.slow-dt);if(h.blinkFx){h.blinkFx.age+=dt;if(h.blinkFx.age>.6)h.blinkFx=null}if(h.holyFx)h.holyFx=Math.max(0,h.holyFx-dt*1.5)}
@@ -1745,7 +1745,16 @@ $('ff').addEventListener('click',()=>{G.ff=!G.ff;$('ff').textContent=G.ff?'▶ �
 const ST=['alive','downed','dead','escaped'],F2=v=>Math.round(v*100)/100,CS=['hidden','idle','carried','done'];
 const HF=['hp','maxHp','inv','boostT','stealthT','chargeT','slow','silenceT','rootT','adrT','sprintT','skillCd','arrowCd','xp','downT','revP','healT','stillT','flee'];
 const GF=['stun','dashCd','dashT','senseCd','senseT','howlCd','slowT','blindT','blindMul','lurkT','drain','hits','kills','hurtFx','howlFx','down','wind'];
-const E0=e=>[R1(e.x),R1(e.y),F2(e.face),F2(e.dir.x),F2(e.dir.y),e.tp];
+/* 平滑：用對方送出的時間（不是收到的時間）排位置，網路忽快忽慢也不會抖 */
+const srcTime=(o,src,at)=>{const d=at-src;if(o.off==null||Math.abs(d-o.off)>400){o.off=d;o.offN=0}else o.off+=(d-o.off)*(o.offN++<20?.2:d<o.off?.04:.02);return src+o.off};
+/* 取某個時間點的位置：兩筆之間補間；資料晚到時照原方向往前推，最多 0.08 秒 */
+function sampleAt(B,t){let i=B.length-1;while(i>0&&B[i][0]>t)i--;const a=B[i],b=B[i+1];if(b){const k=clamp((t-a[0])/(b[0]-a[0]||1),0,1);return[a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,b[3]]}
+  const p=B[i-1],dt=p?a[0]-p[0]:0;if(!p||dt<8||t<=a[0])return[a[1],a[2],a[3]];const k=Math.min(80,t-a[0])/dt;return[a[1]+(a[1]-p[1])*k,a[2]+(a[2]-p[2])*k,a[3]]}
+/* 房主端：朋友的平滑位置；被強制移動時重新開始 */
+function remPos(e,delay){if(e.rbTp!==e.tp||!e.rb||!e.rb.length){e.rbTp=e.tp;e.rb=[[performance.now(),e.x,e.y,e.face]]}return sampleAt(e.rb,performance.now()-delay)}
+/* 房主畫圖時，朋友用平滑後的位置；畫完換回來，判定仍用原本的位置 */
+function draw(t){if(!G||G.remote||G.solo)return render(t);const R=[...G.humans,...G.ghosts].filter(e=>e.rem&&(e.kind==='g'||e.state==='alive')),S=R.map(e=>[e.x,e.y]);R.forEach(e=>{const p=remPos(e,G.spectate?100:50);e.x=p[0];e.y=p[1]});try{render(t)}finally{R.forEach((e,i)=>{[e.x,e.y]=S[i]})}}
+const E0=e=>{const p=e.rem&&(e.kind==='g'||e.state==='alive')?remPos(e,50):[e.x,e.y];return[R1(p[0]),R1(p[1]),F2(e.face),F2(e.dir.x),F2(e.dir.y),e.tp]};
 function goMsg(){return{t:'go',grid:grid.map(r=>r.join('')),rooms:rooms.map(r=>[r.x0,r.y0]),diff:[G.diff,G.hB,G.gB],
   H:G.humans.map(h=>[h.name,h.cls,h.pid,R1(h.x),R1(h.y),h.hp,h.maxHp]),Q:G.ghosts.map(g=>[g.name,g.cls,g.pid,R1(g.x),R1(g.y),g.r]),
   T:G.tasks.map(t=>[t.tx,t.ty,t.x,t.y,t.big?1:0,t.name]),C:G.cargos.map(c=>[c.name,c.fx,c.col,c.x,c.y,c.bx,c.by,c.btx,c.bty])}}
@@ -1760,7 +1769,7 @@ function snapMsg(slow){const m={t:'s',n:F2(G.time),g:[G.done,G.escaped,G.dead,F2
 /* 主機收到朋友的操作 */
 function applyIn(id,m){const e=[...G.humans,...G.ghosts].find(q=>q.pid===id);if(!e||e.ai)return;const I=e.in||(e.in=blankIn()),n=v=>Number.isFinite(+v)?+v:0;
   I.d={x:clamp(n(m.d[0]),-1,1),y:clamp(n(m.d[1]),-1,1)};I.e=!!m.e;for(const k of m.p||'')if(k in I)I[k]=1;if(m.a!=null)I.a=n(m.a);e.auto=!!m.au;e.face=n(m.f);
-  if(m.tp===e.tp&&(e.kind==='g'||e.state==='alive')&&!(e.kind==='g'&&G.time<GRACE)){e.x=clamp(n(m.x),T,W*T-T);e.y=clamp(n(m.y),T,H*T-T)}}
+  if(m.tp===e.tp&&(e.kind==='g'||e.state==='alive')&&!(e.kind==='g'&&G.time<GRACE)){e.x=clamp(n(m.x),T,W*T-T);e.y=clamp(n(m.y),T,H*T-T);if(e.rbTp!==e.tp||!e.rb){e.rb=[];e.rbTp=e.tp}const at=performance.now(),st=m.c?srcTime(e,n(m.c),at):at,l=e.rb[e.rb.length-1];if(!l||st>l[0]){e.rb.push([st,e.x,e.y,e.face]);if(e.rb.length>12)e.rb.shift()}}}
 /* 朋友端：用主機給的資料重建同一個 G，畫面程式完全共用 */
 function buildReplica(m){grid=m.grid.map(r=>Uint8Array.from(r,Number));rooms=m.rooms.map(([x0,y0])=>({x0,y0,cx:x0+(RW>>1),cy:y0+(RH>>1)}));gridVer++;renderMap();
   const base={dir:{x:0,y:0},face:0,path:[],tp:0,buf:[]};
@@ -1770,7 +1779,7 @@ function buildReplica(m){grid=m.grid.map(r=>Uint8Array.from(r,Number));rooms=m.r
   G={remote:true,role:mine.kind,cls:mine.cls,player:mine,humans,ghosts,tasks:m.T.map(([tx,ty,x,y,big,name])=>({tx,ty,x,y,big:!!big,name,prog:0,done:false})),cargos:m.C.map(([name,fx,col,x,y,bx,by,btx,bty])=>({name,fx,col,x,y,bx,by,btx,bty,state:'hidden',carrier:null})),
     items:[],parts:[],shake:0,exits:null,exitOpen:false,done:0,time:0,pings:[],graves:[],arrows:[],fts:[],wards:[],smokes:[],hooks:[],traps:[],wisps:[],flashes:[],barriers:[],flareT:0,flareFx:0,flareP:null,revealT:0,escaped:0,dead:0,over:false,running:true,spectate:false,pulse:0,hb:0,catchFx:0,diff:m.diff[0],hB:m.diff[1],gB:m.diff[2]};
   beginView();return true}
-function applySnap(m){if(!G||!G.remote)return;const P=G.player,at=performance.now();G.time=m.n;[G.done,G.escaped,G.dead,G.flareT,G.flareFx]=m.g;G.flareP=m.g[5]?{x:m.g[5][0],y:m.g[5][1]}:null;G.revealT=m.g[6];
+function applySnap(m){if(!G||!G.remote)return;const P=G.player,at=srcTime(G,m.n*1000,performance.now());G.time=m.n;[G.done,G.escaped,G.dead,G.flareT,G.flareFx]=m.g;G.flareP=m.g[5]?{x:m.g[5][0],y:m.g[5][1]}:null;G.revealT=m.g[6];
   const put=(e,a)=>{if(e===P){if(a[5]!==e.tp||e.state!=='alive'&&e.kind==='h'){e.tp=a[5];e.x=a[0];e.y=a[1]}}else{const l=e.buf[e.buf.length-1];if(l&&a[5]!==e.tp)e.buf.length=0;e.tp=a[5];e.buf.push([at,a[0],a[1],a[2]]);if(e.buf.length>12)e.buf.shift();e.dir={x:a[3],y:a[4]}}};
   m.H.forEach((a,i)=>{const h=G.humans[i];h.state=ST[a[6]];put(h,a);if(h!==P||h.state!=='alive'){h.working=!!(a[7]&1);h.reviving=!!(a[7]&2)}h.item=a[8]?ITEM_KEYS[a[8]-1]:null;HF.forEach((k,j)=>h[k]=a[9+j]);h.carry=null;h.blinkFx=null});
   m.Q.forEach((a,i)=>{const g=G.ghosts[i];put(g,a);GF.forEach((k,j)=>g[k]=a[6+j]);g.repelFx=null});
@@ -1784,19 +1793,19 @@ function applySnap(m){if(!G||!G.remote)return;const P=G.player,at=performance.no
 /* 自己馬上動，不等主機；其他人延遲 110ms 補間 */
 let inT=0;
 function clientTick(dt){const P=G.player,I=readLocal();G.time+=dt;
-  const t=performance.now()-110;for(const e of[...G.humans,...G.ghosts]){if(e===P||!e.buf.length)continue;const B=e.buf;let i=B.length-1;while(i>0&&B[i][0]>t)i--;const a=B[i],b=B[i+1]||a,k=b===a?1:clamp((t-a[0])/(b[0]-a[0]),0,1);e.x=a[1]+(b[1]-a[1])*k;e.y=a[2]+(b[2]-a[2])*k;e.face=b[3]}
+  const t=performance.now()-110;for(const e of[...G.humans,...G.ghosts]){if(e===P||!e.buf.length)continue;[e.x,e.y,e.face]=sampleAt(e.buf,t)}
   if(P.kind==='g'||P.state==='alive'){P.dir=I.d;
     if(P.kind==='h'&&G.time>=WAKE){const dn=nearDowned(P),tk=nearTask(P);P.reviving=!!(dn&&I.e&&!P.carry);P.working=!P.reviving&&!P.carry&&!!(tk&&I.e)}
     let rem=dt;while(rem>1e-4){const s=Math.min(.02,rem);rem-=s;const sp=P.kind==='h'?humSp(P):ghoSp(P);if(sp>0)moveEnt(P,P.dir.x,P.dir.y,sp,s)}
     P.stillT=Math.hypot(I.d.x,I.d.y)>.1||P.working?0:P.stillT}
   const p=['E','S','F','Q','R'].filter(k=>I[k]).join('');inT-=dt;
-  if(p||inT<=0){inT=.045;toHost({t:'in',x:R1(P.x),y:R1(P.y),f:F2(P.face),tp:P.tp,d:[F2(I.d.x),F2(I.d.y)],e:I.e?1:0,p,a:I.a,au:P.auto?1:0});doneIn(I)}}
+  if(p||inT<=0){inT=.045;toHost({t:'in',c:Math.round(performance.now()),x:R1(P.x),y:R1(P.y),f:F2(P.face),tp:P.tp,d:[F2(I.d.x),F2(I.d.y)],e:I.e?1:0,p,a:I.a,au:P.auto?1:0});doneIn(I)}}
 let last=0,lastSim=0;
 function runHost(dt){update(dt*(G.ff&&G.solo?3:1));if(G.solo){EV=[];return}G.snapT-=dt;if(G.snapT<=0||!G.running){G.snapT=.05;G.snapN=(G.snapN||0)+1;netAll(snapMsg(G.snapN%4===0||!G.running))}}
 function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;requestAnimationFrame(frame);
   const paused=isTouch&&VH>VW&&(!G||G.solo);if(!G)return render(ts/1000);
   if(G.running&&!paused&&!G.paused){if(G.remote)clientTick(dt);else{runHost(dt);lastSim=performance.now()}if(G){viewTick(dt);hudT-=dt;if(hudT<=0){hudT=.1;hud()}}}
-  render(ts/1000)}
+  draw(ts/1000)}
 requestAnimationFrame(frame);
 addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
   if(m.t==='init'){HOST=m.host;ME=m.me;CODE=m.code}
