@@ -7,7 +7,7 @@ const ROOM_MAX=30;      // 地圖最多放得下幾個任務
 const defConf=()=>Object.fromEntries(Object.keys(CF).map(k=>[k,CF[k][5]]));
 /* 檢查並修正：每個房間最多放一個任務；開門需求不會超過做得到的數量，不會有開不了門的房間 */
 function okConf(c){const o={};for(const k in CF){const[,,lo,hi,st,df]=CF[k],v=c&&Number.isFinite(+c[k])?+c[k]:df;o[k]=clamp(Math.round(v/st)*st,lo,hi)}
-  o.norm=Math.min(o.norm,ROOM_MAX-o.big);if(o.norm+o.big*2<1)o.norm=1;o.need=Math.min(o.need,o.norm+o.big*2);if(GAME.fixConf)GAME.fixConf(o);return o}
+  if('need'in CF){o.norm=Math.min(o.norm,ROOM_MAX-o.big);if(o.norm+o.big*2<1)o.norm=1;o.need=Math.min(o.need,o.norm+o.big*2);}if(GAME.fixConf)GAME.fixConf(o);return o}
 const confSame=(a,b,ok=()=>true)=>Object.keys(CF).every(k=>!ok(k)||a[k]===b[k]),ruleSame=c=>confSame(c,defConf(),k=>!isPw(k));
 /* ---------- 待機室：名單由房主保管，其他人送出自己的選擇 ---------- */
 let CONF=(()=>{try{return okConf(JSON.parse(localStorage.getItem(META.store+'_conf')||'null'))}catch(e){return defConf()}})(),SPEC='all',HOST=true,ME='host',PHASE='lobby',PL=[],CODE='',NETINFO='';
@@ -36,11 +36,11 @@ for(const[id,sure]of[['leaveBtn',()=>HOST&&PL.length>1],['quitBtn',()=>true],['e
 function presetConf(c,k){if(!GAME.recKeys.includes(k))return null;const rec=o=>{o=okConf(o);const r=GAME.rec(o),f=okConf({...o,...r});for(const q in r)r[q]=f[q];return r},a=rec(CONF),b=rec(c),n={...c},t=[];for(const q in a)if(CONF[q]===a[q]&&b[q]!==a[q]){n[q]=b[q];t.push(`${CF[q][0]} ${b[q]} ${CF[q][1]}`)}return t.length?{c:n,note:'跟著調整：'+t.join('、')}:null}
 function setConf(c,k){const q=presetConf(c,k);let s='';if(q){c=q.c;s=q.note}const n=okConf(c);if(k&&k!=='need'&&n.need<c.need)s=`任務變少了，開門需求跟著降到 ${n.need} 個`;else if(k&&k!=='win'&&n.win<c.win)s=`人類變少了，獲勝人數降到 ${n.win} 人`;else if(k==='big'&&n.norm<c.norm)s=`地圖放不下，一般任務降到 ${n.norm} 個`;CONF=n;try{localStorage.setItem(META.store+'_conf',JSON.stringify(n))}catch(e){}CONFMSG=s;pushLobby()}
 let CONFMSG='';
-function drawConf(){const d=defConf(),same=confSame(CONF,d),top=CONF.norm+CONF.big*2;
+function drawConf(){const d=defConf(),same=confSame(CONF,d),top='need'in CF?CONF.norm+CONF.big*2:0;
   $('confBtn').textContent=META.confTitle+(same?'':'（已改）');$('confBtn').classList.toggle('mod',!same);
   document.querySelectorAll('[data-c]').forEach(e=>{const k=e.dataset.c;e.textContent=k==='half'?Math.ceil(CONF.need/2):k==='lose'?CONF.total-N_GHOST+1-CONF.win:CONF[k]});
   if($('confM').style.display==='none')return;
-  const maxOf=k=>k==='need'?top:k==='norm'?ROOM_MAX-CONF.big:GAME.confMax&&GAME.confMax(k)||CF[k][3];
+  const maxOf=k=>k==='need'?top:k==='norm'?ROOM_MAX-(CONF.big||0):GAME.confMax&&GAME.confMax(k)||CF[k][3];
   const fmt=k=>{const i=GAME.power[k[0]].items.find(i=>k===k[0]+'_'+i[0]);return i[2](CONF[k])};
   const row=k=>{const[t,u,lo,,st,df]=CF[k],v=CONF[k],r=el('div','crow'+(v!==df?' mod':'')),mk=(s,n,dis,l)=>{const b=el('button','',s);b.dataset.k=k;b.dataset.d=n;b.setAttribute('aria-label',t+l);b.disabled=!HOST||dis;b.onclick=()=>{setConf({...CONF,[k]:v+n},k);const q=document.querySelector(`#confRows button[data-k="${k}"][data-d="${n}"]`);if(q&&!q.disabled)q.focus()};return b},val=el('b','',isPw(k)?v?fmt(k):'標準':v);if(u)val.append(el('small','',' '+u));
     r.append(el('span','',t),mk('−',-st,v<=(k==='total'?Math.max(lo,GAME.minTotal()):lo),'減少'),val,mk('+',st,v>=maxOf(k),'增加'));return r};
@@ -49,7 +49,7 @@ function drawConf(){const d=defConf(),same=confSame(CONF,d),top=CONF.norm+CONF.b
   const power=s=>{const P=GAME.power[s],g=col(P.name+'強度',pwKeys(s)),seg=el('div','pseg'),now=pwLevel(CONF,s);seg.append(el('span','','預設'));for(let n=0;n<=5;n++){const b=el('button',now===n?'on':'',n);b.dataset.side=s;b.disabled=!HOST;b.setAttribute('aria-label',`${P.name}強度預設 ${n}`);b.onclick=()=>setConf({...CONF,...Object.fromEntries(pwKeys(s).map(k=>[k,n]))},'');seg.append(b)}g.classList.add('pw',s);g.children[0].after(seg);return g};
   const P=CONFTAB==='power';document.querySelectorAll('#confSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===CONFTAB));
   $('confRows').replaceChildren(...P?Object.keys(GAME.power).map(power):GAME.confCols.map(([t,ks])=>col(t,ks)));$('confRows').classList.toggle('pw',P);
-  $('confSum').textContent=P?'預設一次改整排，也可以只調其中一項。0 是標準':CONFMSG||`全部做完算 ${top} 個，完成 ${CONF.need} 個就開門`+(top===CONF.need?'（一個都不能少）':`，可以跳過 ${top-CONF.need} 個`);
+  $('confSum').textContent=P?'預設一次改整排，也可以只調其中一項。0 是標準':CONFMSG||(GAME.confSum?GAME.confSum(CONF):`全部做完算 ${top} 個，完成 ${CONF.need} 個就開門`+(top===CONF.need?'（一個都不能少）':`，可以跳過 ${top-CONF.need} 個`));
   $('confReset').style.display=HOST?'':'none';$('confReset').disabled=confSame(CONF,d,k=>isPw(k)===P);$('confNote').textContent=HOST?'有改過的項目會變成黃色，設定會記在這個瀏覽器裡':'只有房主可以修改'}
 let CONFTAB='rule';
 const openConf=t=>{CONFMSG='';CONFTAB=t;$('confM').style.display='grid';drawConf()};
@@ -72,7 +72,7 @@ function renderMenu(){
   /* 左下：強度（細項在遊戲設定裡）、觀戰模式。房主設定，所有人看得到 */
   {const t=pwText(CONF);$('pwBtn').textContent=t||'標準';$('pwBtn').classList.toggle('mod',!!t)}
   drawConf();
-  $('specBox').replaceChildren(el('span','','觀戰'),...GAME.spec.map(([v,t,tip])=>{const b=el('button',SPEC===v?'on':'',t);b.dataset.v=v;b.disabled=!HOST;b.title=tip;b.onclick=()=>{SPEC=v;pushLobby()};return b}));
+  $('specBox').style.display=GAME.spec.length?'':'none';$('specBox').replaceChildren(el('span','','觀戰'),...GAME.spec.map(([v,t,tip])=>{const b=el('button',SPEC===v?'on':'',t);b.dataset.v=v;b.disabled=!HOST;b.title=tip;b.onclick=()=>{SPEC=v;pushLobby()};return b}));
   GAME.drawPick(M);
   const wait=PL.filter(p=>p.id!=='host'&&!p.ready).length,go=$('goBtn');go.classList.toggle('wait',!HOST&&M.ready);
   if(PHASE==='play'){go.textContent='比賽進行中，等下一場';go.disabled=true}

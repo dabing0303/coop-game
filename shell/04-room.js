@@ -60,6 +60,8 @@ function leaveButton(b, needSure) { let at = 0; const label = b.textContent; b.o
 const showNet = () => { $('netInfo').textContent = netInfo; $('netInfo').hidden = !netInfo.startsWith('⚠'); $('lobWait').textContent = netInfo.startsWith('配對') ? '連線中…' : ''; };      // 連線正常就不佔版面
 function enterGame(code) { $('menu').hidden = true; $('room').hidden = false; $('roomCode').textContent = code; document.activeElement?.blur(); }
 const VER = /*VER*/0;      // 打包時填入
+// 首頁顯示的版號：打包時間（台灣時間），例如 2026/12/29 14:33
+document.getElementById('ver').textContent = '版本 ' + String(VER).replace(/^(..)(..)(..)(..)(..)$/, '20$1/$2/$3 $4:$5');
 let memTok = '', sess = 0, warn = { s: '', until: 0 };
 const newId = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join('');
 const myTok = () => { memTok = store('coop-tok') || memTok || newId(); store('coop-tok', memTok); return memTok; };      // 讓房主認得「同一個人回來了」
