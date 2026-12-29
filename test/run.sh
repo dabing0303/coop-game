@@ -1,0 +1,6 @@
+#!/bin/bash
+# bash test/run.sh          跑全部測試
+# bash test/run.sh zombie   只跑一個
+cd "$(dirname "$0")" && mkdir -p out
+node relays.cjs </dev/null >/dev/null 2>&1 & R=$!; trap 'kill $R 2>/dev/null; rm -f aud*.html' EXIT; sleep 2
+for t in ${@:-ghost zombie switch reconnect invite}; do echo "━━ $t"; timeout 240 python3 $t.py </dev/null 2>&1; echo "（結束碼 $?）"; done

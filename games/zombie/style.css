@@ -1,0 +1,14 @@
+/* ---------- 殭屍逃脫 ---------- */
+:root{--blood:#a4d65e}
+body.aim canvas#c{cursor:none}.hud.box,#hudR{pointer-events:none}#hudR button,.hud button{pointer-events:auto}
+.who.gh{border-color:#6f8f4a}.vit .nx{color:var(--mu)}
+.slot.cur{opacity:1}.slot.cur .sq{border:2px solid #fff;background:rgba(58,49,69,.95)}.slot.dry svg{opacity:.3}.slot .sq s{left:auto;right:-4px;transform:none;font-size:11px}.slot.pas .sq s{left:50%;right:auto;transform:translateX(-50%)}
+.slots .slot:not(.cur) .sq{border-color:var(--ed)}
+.vs{display:flex;justify-content:space-between;gap:12px;margin-top:7px;font-size:12px;color:var(--mu);white-space:nowrap}.vs b{font-size:14px;color:inherit}.vs .a{color:#9fd8f0}.vs .z{color:#b6e08a}
+#hudC .gr3{color:#b6e08a}#leg i.d.z{background:#8fd05a}#leg i.c{background:#9fc4e8}#leg i.x{background:#b6f06a;clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
+#kingBox{flex:none;height:112px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}#kingBox h3{width:100%;margin-bottom:2px}#kingBox button{background:#241e30;padding:5px 14px;font-size:14px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kingBox button.on{background:#a4d65e;color:#141a0c;font-weight:700}#kingBox button:disabled:not(.on){opacity:.45}
+.pk2{padding:5px 8px!important;gap:6px}.pk2 i{width:36px!important;height:36px!important;border-radius:5px!important}.pk2 i img{width:34px;height:34px;display:block}
+.ln small.kg{color:#a4d65e;font-weight:700}.dseg.g span{color:#b6e08a}.drow2{grid-template-columns:58px minmax(0,1fr)}
+#lobList .lrow:last-child{border-bottom:0}
+#endTeam .z{opacity:.9}#endTeam .z img{filter:none}#endTeam .z small{color:#b6e08a}
+#kingBox h3{display:flex;align-items:center;gap:12px;justify-content:flex-start;margin-bottom:4px}#kingBox h3 small{margin-left:auto}.kseg{display:flex;gap:4px}#kingBox .kseg button{padding:1px 10px;font-size:13px}#kingBox .kseg button.on{background:var(--ink);color:#17131f}

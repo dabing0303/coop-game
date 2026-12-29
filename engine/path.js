@@ -1,0 +1,32 @@
+/* ---------- 尋路、視線、碰撞 ---------- */
+/* BFS：地圖只在生成和開出口時改變，所以結果可以快取（回傳值唯讀，不可修改） */
+let gridVer=0,bfsCache=new Map(),bfsVer=-1,BFSQ=null,WALK=null;
+function bfsRaw(s){if(!BFSQ||BFSQ.length!==W*H)BFSQ=new Int32Array(W*H);if(!WALK||WALK.ver!==gridVer){WALK=new Uint8Array(W*H);WALK.ver=gridVer;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=grid[y][x];WALK[y*W+x]=v===0||v===3?1:0}}
+  const d=new Int16Array(W*H).fill(-1),q=BFSQ,w=WALK;let h=0,t=0;if(s<0||s>=W*H)return d;d[s]=0;q[t++]=s;
+  while(h<t){const c=q[h++],cx=c%W,nd=d[c]+1;
+    if(cx>0){const n=c-1;if(w[n]&&d[n]<0){d[n]=nd;q[t++]=n}}
+    if(cx<W-1){const n=c+1;if(w[n]&&d[n]<0){d[n]=nd;q[t++]=n}}
+    if(c>=W){const n=c-W;if(w[n]&&d[n]<0){d[n]=nd;q[t++]=n}}
+    if(c<W*H-W){const n=c+W;if(w[n]&&d[n]<0){d[n]=nd;q[t++]=n}}}return d}
+function bfs(s){if(bfsVer!==gridVer){bfsCache.clear();bfsVer=gridVer}let d=bfsCache.get(s);if(d){bfsCache.delete(s);bfsCache.set(s,d);return d}
+  d=bfsRaw(s);bfsCache.set(s,d);if(bfsCache.size>500)bfsCache.delete(bfsCache.keys().next().value);return d}
+function buildPath(sd,target){if(sd[target]<0)return[];const p=[];let c=target;
+  while(sd[c]>0){p.push(c);const cx=c%W,cy=(c/W)|0;let nx=-1;for(const[dx,dy]of D4){const n=(cy+dy)*W+cx+dx;if(cx+dx>=0&&cx+dx<W&&cy+dy>=0&&cy+dy<H&&sd[n]===sd[c]-1){nx=n;break}}if(nx<0)break;c=nx}
+  return p.reverse()}
+function collideW(x,y,r){const x0=tile(x-r),x1=tile(x+r),y0=tile(y-r),y1=tile(y+r);
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(!walk(tx,ty)){const cx=clamp(x,tx*T,tx*T+T),cy=clamp(y,ty*T,ty*T+T);if((x-cx)**2+(y-cy)**2<r*r)return true}return false}
+function clearLine(x1,y1,x2,y2,r){const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/6));for(let i=1;i<=n;i++)if(collideW(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n,r+1))return false;return true}
+function los(x1,y1,x2,y2){const d=Math.hypot(x2-x1,y2-y1),n=Math.ceil(d/8);for(let i=1;i<n;i++)if(opaque(tile(x1+(x2-x1)*i/n),tile(y1+(y2-y1)*i/n)))return false;return true}
+function moveEnt(e,dx,dy,sp,dt){const len=Math.hypot(dx,dy);if(len<.05)return;const m=Math.min(1,len);dx/=len;dy/=len;
+  const hit=(x,y)=>collideW(x,y,e.r)||bodyHit(e,x,y);
+  const total=sp*m*dt,steps=Math.ceil(total/3),s=total/steps;
+  for(let i=0;i<steps;i++){const nx=e.x+dx*s;if(!hit(nx,e.y))e.x=nx;else if(Math.abs(dy)<.3){const a=e.y+2,b=e.y-2;if(!hit(nx,a))e.y=a;else if(!hit(nx,b))e.y=b}
+    const ny=e.y+dy*s;if(!hit(e.x,ny))e.y=ny;else if(Math.abs(dx)<.3){const a=e.x+2,b=e.x-2;if(!hit(a,ny))e.x=a;else if(!hit(b,ny))e.x=b}}
+  e.face=Math.atan2(dy,dx)}
+function followPath(e){
+  if(!e.path||!e.path.length)return{x:0,y:0};
+  while(e.path.length){const c=e.path[0],cx=(c%W)*T+T/2,cy=((c/W)|0)*T+T/2;if(Math.hypot(cx-e.x,cy-e.y)<8)e.path.shift();else break}
+  if(!e.path.length)return{x:0,y:0};
+  for(let k=Math.min(4,e.path.length-1);k>0;k--){const c=e.path[k],cx=(c%W)*T+T/2,cy=((c/W)|0)*T+T/2;if(clearLine(e.x,e.y,cx,cy,e.r)){e.path.splice(0,k);break}}
+  const c=e.path[0];return{x:(c%W)*T+T/2-e.x,y:((c/W)|0)*T+T/2-e.y}}
+function stuckCheck(e,dt){e.stuckT+=dt;if(e.stuckT>.7){if(Math.hypot(e.x-e.lx,e.y-e.ly)<4&&e.path&&e.path.length&&!e.working){e.nudgeT=.25;const a=Math.random()*6.28;e.nudgeDir={x:Math.cos(a),y:Math.sin(a)};e.think=0}e.stuckT=0;e.lx=e.x;e.ly=e.y}}

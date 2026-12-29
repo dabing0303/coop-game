@@ -1,0 +1,36 @@
+/* 每個人類留 0.45 秒的走過路線；瞬移、被拉走時清掉，免得抓到殘影 */
+function trailStep(){for(const h of G.humans){const L=h.trail||(h.trail=[]),l=L[L.length-1];if(l&&Math.hypot(l[1]-h.x,l[2]-h.y)>26)L.length=0;L.push([G.time,h.x,h.y]);while(L.length&&L[0][0]<G.time-.45)L.shift()}}
+/* 朋友畫面落後的時間＝補間 0.11＋傳送間隔約 0.05＋來回延遲，最多補 0.35 秒 */
+const lagOf=g=>{const p=PL.find(q=>q.id===g.pid);return Math.min(.35,.16+Math.max(0,p&&p.ping>0?p.ping:0)/1000)};
+/* ---------- 連線：主機運算，朋友端送操作、收快照 ---------- */
+const ST=['alive','downed','dead','escaped'],F2=v=>Math.round(v*100)/100,CS=['hidden','idle','carried','done'];
+/* 平滑：用對方送出的時間（不是收到的時間）排位置，網路忽快忽慢也不會抖 */
+const srcTime=(o,src,at)=>{const d=at-src;if(o.off==null||Math.abs(d-o.off)>400){o.off=d;o.offN=0}else o.off+=(d-o.off)*(o.offN++<20?.2:d<o.off?.04:.02);return src+o.off};
+/* 取某個時間點的位置：兩筆之間補間；資料晚到時照原方向往前推，最多 0.08 秒 */
+function sampleAt(B,t){let i=B.length-1;while(i>0&&B[i][0]>t)i--;const a=B[i],b=B[i+1];if(b){const k=clamp((t-a[0])/(b[0]-a[0]||1),0,1);return[a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,b[3]]}
+  const p=B[i-1],dt=p?a[0]-p[0]:0;if(!p||dt<8||t<=a[0])return[a[1],a[2],a[3]];const k=Math.min(80,t-a[0])/dt;return[a[1]+(a[1]-p[1])*k,a[2]+(a[2]-p[2])*k,a[3]]}
+/* 房主端：朋友的平滑位置；被強制移動時重新開始 */
+function remPos(e,delay){if(e.rbTp!==e.tp||!e.rb||!e.rb.length){e.rbTp=e.tp;e.rb=[[performance.now(),e.x,e.y,e.face]]}return sampleAt(e.rb,performance.now()-delay)}
+/* 房主畫圖時，朋友用平滑後的位置；畫完換回來，判定仍用原本的位置 */
+function draw(t){if(!G||G.remote||G.solo)return render(t);const R=[...G.humans,...G.ghosts].filter(e=>e.rem&&(e.kind==='g'||e.state==='alive')),S=R.map(e=>[e.x,e.y]);R.forEach(e=>{const p=remPos(e,G.spectate?100:50);e.x=p[0];e.y=p[1]});try{render(t)}finally{R.forEach((e,i)=>{[e.x,e.y]=S[i]})}}
+const E0=e=>{const p=e.rem&&(e.kind==='g'||e.state==='alive')?remPos(e,50):[e.x,e.y];return[R1(p[0]),R1(p[1]),F2(e.face),F2(e.dir.x),F2(e.dir.y),e.tp]};
+/* 自己馬上動，不等主機；其他人延遲 110ms 補間 */
+let inT=0;
+/* 朋友離開時記住他的選擇；訊息要讓所有人看到 */
+const KEEP={},note=(t,c)=>{const r=REC;REC=!G.solo;addLog(t,c,1);REC=r};
+addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
+  if(m.t==='init'){HOST=m.host;ME=m.me;CODE=m.code;drawTabs(m.games||[],m.k);const q=m.keep;if(HOST&&q){DIFF=okDiff(q.d);SPEC=q.s==='team'?'team':'all';KEPT=q.pl;if(GAME.load)GAME.load(q)}}
+  else if(m.t==='add'){const q=PHASE==='play'&&G&&!G.remote&&m.key?[...G.humans,...G.ghosts].find(q=>q.ai&&q.back===m.key):null,was=q?{side:GAME.groups.length>1?q.kind:'h',cls:q.cls}:KEEP[m.key]||KEPT[m.id]||{side:'h',cls:CLS_KEYS[PL.length%CLS_KEYS.length]};
+    const full=was.side==='g'&&PL.filter(p=>p.side==='g').length>=N_GHOST;PL.push({id:m.id,key:m.key,name:m.name,side:full?'h':was.side,cls:full?CLS_KEYS[0]:was.cls,ready:false,want:!!was.want,ping:-1});
+    if(q){Object.assign(q,{pid:m.id,ai:false,rem:true,name:m.name,in:blankIn(),path:[],...GAME.seize(),dir:{x:0,y:0},rb:null,off:null,back:null});q.tp++;note(`${m.name} 重新連上了`,'#5dff9a')}
+    pushLobby();if(q)netTo(m.id,goMsg())}
+  else if(m.t==='left'){const w=PL.find(p=>p.id===m.id);if(w&&w.key)KEEP[w.key]={side:w.side,cls:w.cls};PL=PL.filter(p=>p.id!==m.id);if(GAME.onLeft)GAME.onLeft(m.id);if(G&&!G.remote)for(const q of[...G.humans,...G.ghosts])if(q.pid===m.id){if(G.running)note(`${q.name} 斷線，先由 AI 接手`,'#ffb347');q.back=w&&w.key;q.ai=true;q.rem=false;q.dir={x:0,y:0};q.pid=null;q.think=0;q.path=[];q.lx=q.x;q.ly=q.y;if(GAME.release)GAME.release(q)}pushLobby()}
+  else if(m.t==='ping'){const p=PL.find(q=>q.id===m.id);if(p)p.ping=m.n}
+  else if(m.t==='net'){NETINFO=m.s;pushLobby();if(!HOST)renderMenu()}
+  else if(m.t==='tick'){const n=performance.now();if(HOST&&G&&G.running&&!G.paused&&!G.solo&&n-lastSim>120){runHost(Math.min(.3,(n-lastSim)/1000));lastSim=n}}      // 房主切到別的分頁時也要繼續跑
+  else if(m.t==='from')fromGuest(m.id,m.m);
+  else if(m.t==='host'){const q=m.m;
+    if(q.t==='lb'){PL=q.ps;DIFF=okDiff(q.d);CONF=okConf(q.c);SPEC=q.sp==='team'?'team':'all';if(GAME.load)GAME.load(q);PHASE=q.ph;if(PHASE==='lobby'&&G)closeGame();if(!G)renderMenu()}
+    else if(q.t==='go'){$('rulesM').style.display='none';buildReplica(q)}
+    else if(q.t==='s')applySnap(q);
+    else if(q.t==='end'&&G){G.running=false;showEnd()}}});

@@ -1,0 +1,141 @@
+let CUR=null;
+const lvOf=h=>{const x=h.xp||0;let l=1;while(l<LV_MAX&&x>=XP_T[l])l++;return l};
+const xpPct=h=>{const l=lvOf(h);if(l>=LV_MAX)return 100;const a=XP_T[l-1],b=XP_T[l];return Math.floor(((h.xp||0)-a)/(b-a)*100)};
+const hLv=()=>CUR?1+(lvOf(CUR)-1)*2:1;      // 每級效果加倍
+const boostMul=()=>1.55+0.06*(hLv()-1);
+const boostDur=()=>1.4+0.22*(hLv()-1);
+const boostCd=()=>Math.max(6,12-1*(hLv()-1));
+const blinkCd=()=>Math.max(10,23-0.9*(hLv()-1));
+const stealthDur=()=>3.2+0.3*(hLv()-1);
+const stealthCd=()=>Math.max(7,17-1*(hLv()-1));
+const LEAP_T=.28,WARD_R=2.2;
+const leapDist=()=>3+0.25*(hLv()-1);
+const leapCd=()=>Math.max(6,12-0.9*(hLv()-1));
+const chargeDur=()=>0.9+0.1*(hLv()-1);
+const chargeMul=()=>1.9+0.05*(hLv()-1);
+const chargeCd=()=>Math.max(7,13-0.9*(hLv()-1));
+const wardDur=()=>3+0.3*(hLv()-1);
+const wardCd=()=>Math.max(10,18-1*(hLv()-1));
+const snareDur=()=>1.2+0.1*(hLv()-1);
+const snareCd=()=>Math.max(3,5-0.4*(hLv()-1));
+const BAR_R=.95;
+const barrierDur=()=>4+0.3*(hLv()-1);
+const barrierCd=()=>Math.max(6,12-0.8*(hLv()-1));
+const flareDur=()=>4+0.3*(hLv()-1);
+const flareCd=()=>Math.max(8,14-0.8*(hLv()-1));
+const LV_HP=1,LV_VIS=.3,LV_SPD=.02;
+const hVis=h=>HVIS+(h.cls==='scout'?2:0)+(lvOf(h)-1)*LV_VIS;
+const repelCd=()=>Math.max(5,8.5-0.8*(hLv()-1));
+const repelDist=()=>3.5+0.2*(hLv()-1);
+const skillCdMax=h=>({boost:boostCd,blink:blinkCd,stealth:stealthCd,leap:leapCd,charge:chargeCd,ward:wardCd,repel:repelCd,snare:snareCd,barrier:barrierCd,flare:flareCd})[h.skill]();
+const phase=h=>h.boostT>0||h.leapT>0||h.chargeT>0;
+const inWard=h=>G.wards.some(w=>Math.hypot(h.x-w.x,h.y-w.y)<WARD_R*T);
+const gC=g=>GCLS[g.cls];
+const gD=g=>g.drain*(gC(g).drainMul||1);
+const gH=g=>Math.min(gD(g),40);
+const gVis=g=>(GVIS+gC(g).vis+0.07*gH(g)+.2*(G&&G.gB||0))*(g.blindT>0?g.blindMul:1);
+const gSpd=g=>GSPD*gC(g).spd*(1+0.008*gH(g))*(1+.015*(G&&G.gB||0));
+const gDmg=g=>Math.min(9+gC(g).dmg,6+gC(g).dmg+Math.floor(gD(g)/12));
+const dashCd=g=>{const d=gD(g);return({dash:Math.max(3,7-0.1*d),lurk:Math.max(9,16-0.15*d),hook:Math.max(7,13-0.12*d),trap:Math.max(3,6-0.08*d),wisp:Math.max(4.5,7.5-0.08*d)})[gC(g).skill]};
+const lurkDur=g=>3+0.04*gD(g);
+const senseCd=g=>Math.max(10,20-0.3*(gD(g)-15));
+const senseDur=g=>3+0.08*(gD(g)-15);
+const howlCd=g=>Math.max(10,18-0.3*(gD(g)-25));
+const UNLOCK={dash:5,sense:15,howl:25};
+const T_RADAR=30,T_EVO=45,RADAR_R=10;
+const hasRadar=g=>gD(g)>=T_RADAR,evo=g=>gD(g)>=T_EVO;
+const GEVO={wraith:'衝刺冷卻減半，可連續突進',shade:'潛伏延長 50%，潛伏中的攻擊 +3 傷害',butcher:'鉤子射程 9 格、更快，被鉤到的人定身 0.8 秒',hexer:'追魂靈更快，一次放出兩隻'};
+const hookR=g=>evo(g)&&g.cls==='butcher'?9:HOOK_R;
+const radarList=g=>G.humans.filter(h=>h.state==='alive'&&!hidden(h)&&!still(h)&&dist(h,g)<RADAR_R*T);
+const ITEMS={heal:{name:'急救包',ic:'✚',c:'#5dff9a',desc:'立即回復 4 血'},speed:{name:'腎上腺素',ic:'»',c:'#7fe0ff',desc:'4 秒內速度 +40%'},smoke:{name:'煙霧彈',ic:'◎',c:'#d6c8ff',desc:'2.5 格內的鬼致盲 3 秒'}},ITEM_KEYS=Object.keys(ITEMS),ITEM_MAX=6;
+const gSeesP=(g,p)=>gSees(g,{x:p.x,y:p.y,r:6});
+const gRes=g=>Math.min(.5+.02*(G&&G.gB||0),gD(g)*.012+.02*(G&&G.gB||0));
+const ccM=g=>1-gRes(g);
+const has=(g,s)=>(s==='dash'&&g.cls==='hexer')||gD(g)>=UNLOCK[s];
+const gSenseR=g=>g.lurkT>0?1.2:g.cls==='shade'?4:SENSE_R;
+const gEyeR=g=>g.lurkT>0?0:g.cls==='shade'?3:EYE_R;
+const gDetect=g=>g.lurkT>0?1.1:g.cls==='shade'?3.2:HVIS;
+const nearCargo=h=>G.cargos.find(c=>c.state==='idle'&&Math.hypot(c.x-h.x,c.y-h.y)<24);
+function pickCargo(h,c){c.state='carried';c.carrier=h;c.courier=h;h.carry=c;h.working=false;ft(h.x,h.y-30,'搬起'+c.name,c.col);if(!h.ai){addLog(`搬起「${c.name}」，送到小地圖上的 ◇（送達觸發「${CARGO_FX[c.fx].name}」：${CARGO_FX[c.fx].desc}；按 {task} 放下）`,c.col,1,h);sfx(null,0,500,700,.12,.05)}}
+function applyCargoFx(c){const k=c.fx;
+  if(k==='exorcise'){for(const g of G.ghosts){g.stun=Math.max(g.stun,4);g.dashT=0;ft(g.x,g.y-30,'驅邪！','#ffd36b');fxRing(g.x,g.y,60,'#ffd36b',.9,4)}G.revealT=4+25}
+  else if(k==='bless'){for(const h of G.humans){if(h.state==='downed'){h.state='alive';h.revP=0;h.inv=2}if(h.state==='alive'){h.hp=h.maxHp;fxP(h.x,h.y,{n:12,c:'#5dff9a',sh:'plus',sp:40,up:50,life:1,sz:3,jit:18,drag:1})}}}
+  else if(k==='toolbox'){G.taskMul=1.25}
+  else if(k==='inspire'){for(const h of G.humans)if(h.state==='alive'){h.skillCd=0;h.xp=(h.xp||0)+10;fxP(h.x,h.y,{n:10,c:'#7fe0ff',sh:'star',sp:40,up:80,life:1,sz:2.5,jit:20})}}}
+function dropCargo(h){const c=h.carry;if(!c)return;c.state='idle';c.carrier=null;c.x=h.x;c.y=h.y;h.carry=null;if(!h.ai&&h.state==='alive')ft(h.x,h.y-30,'放下','#ccc')}
+const BLINK_R=18;
+function blink(h){
+  const gds=G.ghosts.map(q=>bfs(tIdx(q.x,q.y))),far=i=>Math.min(...gds.map(d=>d[i]<0?999:d[i]));let pool=[];
+  const hd=bfs(tIdx(h.x,h.y));
+  for(let i=0;i<W*H;i++){const x=i%W,y=(i/W)|0;if(grid[y][x]===0&&hd[i]>=9&&hd[i]<=BLINK_R&&far(i)>=8)pool.push(i)}
+  if(!pool.length)for(let i=0;i<W*H;i++)if(hd[i]>=2&&hd[i]<=BLINK_R+4&&far(i)>=5&&grid[(i/W)|0][i%W]===0)pool.push(i);
+  if(!pool.length)return;
+  const c=pick(pool);h.blinkFx={x:h.x,y:h.y,age:0};fxP(h.x,h.y,{n:22,c:'#d6a8ff',sh:'star',sp:120,life:.6,sz:2.5});
+  h.x=(c%W)*T+T/2;h.y=((c/W)|0)*T+T/2;h.inv=Math.max(h.inv,.6);h.path=[];h.think=0;h.flee=0;h.taskIdx=-1}
+function fireArrow(h,snare,g){const a=Math.atan2(g.y-h.y,g.x-h.x),sp=snare?560:460;G.arrows.push({x:h.x,y:h.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:ARROW_RANGE*1.3*T/sp+.2,owner:h,snare});sfx(h,6,1200,500,.12,.05,'triangle')}
+const REPEL_R=2.8;
+function pushGhost(h,D,stun,g){const a=Math.atan2(g.y-h.y,g.x-h.x);D*=ccM(g);stun*=ccM(g);
+  for(let m=0;m<D;m+=4){const nx=g.x+Math.cos(a)*4,ny=g.y+Math.sin(a)*4;if(!collideW(nx,ny,g.r)){g.x=nx;g.y=ny}else if(!collideW(nx,g.y,g.r))g.x=nx;else if(!collideW(g.x,ny,g.r))g.y=ny;else break}
+  g.stun=Math.max(g.stun,stun);g.dashT=0;g.path=[];g.think=0;g.repelFx={x:h.x,y:h.y,age:0}}
+const lit=g=>G.flareT>0&&G.flareP&&Math.hypot(g.x-G.flareP.x,g.y-G.flareP.y)<FLARE_R*T;
+const inCone=(h,g,R,a,half)=>dist(h,g)<R+g.r&&angDiff(Math.atan2(g.y-h.y,g.x-h.x),a)<=half&&los(h.x,h.y,g.x,g.y);
+function aimAt(h,R){const t=G.ghosts.filter(g=>dist(h,g)<R+g.r&&los(h.x,h.y,g.x,g.y)).sort((a,b)=>dist(a,h)-dist(b,h))[0];return t?Math.atan2(t.y-h.y,t.x-h.x):h.face}
+function flashBurst(h,strong){const R=FLASH_R*T,a=aimAt(h,R);h.face=a;let n=0;
+  for(const g of G.ghosts){if(inCone(h,g,R,a,FLASH_HALF)){n++;g.hurtFx=1;
+    if(strong){CUR=h;g.stun=Math.max(g.stun,snareDur()*ccM(g));g.dashT=0;ft(g.x,g.y-40,'定身！','#ffd28a')}else{g.slowT=Math.max(g.slowT,2.2*ccM(g));ft(g.x,g.y-40,'緩速','#7fe0ff')}}}
+  G.flashes.push({x:h.x,y:h.y,age:0,strong,R,a,half:FLASH_HALF});fxP(h.x,h.y,{n:strong?26:14,c:strong?'#fff3c0':'#ffffff',sh:'line',a,spread:FLASH_HALF*2,sp:R*2.4,life:.35,sz:1.8,drag:3});sfx(h,strong?8:0,strong?1600:1200,strong?400:600,.15,strong?.07:.04,'triangle');return n}
+const ghostInFlash=h=>G.ghosts.some(g=>dist(h,g)<FLASH_R*T+g.r&&los(h.x,h.y,g.x,g.y));
+function useSkill(h){
+  if(h.skillCd>0||h.state!=='alive')return false;
+  if(h.silenceT>0){if(!h.ai)ft(h.x,h.y-30,'被封印了！','#c9a0ff');return false}
+  CUR=h;
+  if(h.skill==='boost'){h.boostT=boostDur();h.skillCd=boostCd();sfx(h,0,300,700,.18,.08,'triangle')}
+  else if(h.skill==='blink'){blink(h);h.skillCd=blinkCd();sfx(h,6,900,300,.25,.07,'sine')}
+  else if(h.skill==='stealth'){h.stealthT=stealthDur();h.skillCd=stealthCd();sfx(h,0,500,250,.3,.06,'triangle')}
+  else if(h.skill==='leap'){const g=nearestGhost(h)||G.ghosts[0];let an;
+    if(!h.ai&&Math.hypot(h.dir.x,h.dir.y)>.2)an=Math.atan2(h.dir.y,h.dir.x);
+    else if(g.down<=0&&dist(h,g)<9*T)an=Math.atan2(h.y-g.y,h.x-g.x);else an=h.face+Math.PI;
+    h.leapDir={x:Math.cos(an),y:Math.sin(an)};h.leapT=LEAP_T;h.inv=Math.max(h.inv,LEAP_T+.1);h.skillCd=leapCd();h.path=[];h.think=LEAP_T;
+    if(dist(h,g)<ARROW_RANGE*T&&los(h.x,h.y,g.x,g.y))fireArrow(h,false,g);
+    sfx(h,0,400,800,.15,.07,'triangle')}
+  else if(h.skill==='snare'){
+    if(!ghostInFlash(h)){if(!h.ai)ft(h.x,h.y-30,'範圍內沒有鬼','#aaa');return false}
+    flashBurst(h,true);h.skillCd=snareCd()}
+  else if(h.skill==='repel'){const R=REPEL_R*T,an=aimAt(h,R);const hit=G.ghosts.filter(g=>inCone(h,g,R,an,SPRAY_HALF));
+    if(!hit.length){if(!h.ai)ft(h.x,h.y-30,'鬼不在噴霧範圍','#aaa');return false}
+    h.face=an;for(const g of hit){pushGhost(h,repelDist()*T,.8,g);ft(g.x,g.y-40,'麻醉！','#ffe08c')}h.skillCd=repelCd();G.flashes.push({x:h.x,y:h.y,age:0,spray:true,R,a:an,half:SPRAY_HALF});fxP(h.x,h.y,{n:22,c:'#c8ffd8',sh:'smoke',add:false,a:an,spread:SPRAY_HALF*2,sp:R*2.2,life:.7,sz:4,grow:12});sfx(null,0,880,330,.35,.08,'sine')}
+  else if(h.skill==='barrier'){const g=nearestGhost(h,7*T);let an=g?Math.atan2(g.y-h.y,g.x-h.x):h.face+Math.PI;let bx=h.x,by=h.y;
+    for(let k=0;k<8;k++){const nx=bx+Math.cos(an)*4,ny=by+Math.sin(an)*4;if(collideW(nx,ny,6))break;bx=nx;by=ny}
+    G.barriers.push({x:bx,y:by,t:barrierDur(),max:barrierDur()});h.skillCd=barrierCd();sfx(h,7,300,200,.25,.08,'square')}
+  else if(h.skill==='flare'){G.flareT=flareDur();G.flareFx=1;G.flareP={x:h.x,y:h.y};h.skillCd=flareCd();h.sprintT=flareDur();for(const o of G.humans)if(o.ai&&o.state==='alive'&&o!==h)o.think=0;
+    addLog(`${h.name} 發射照明彈！鬼的位置全部暴露`,'#fff3b0');sfx(null,0,1400,700,.5,.06,'sine')}
+  else if(h.skill==='charge'){h.chargeT=chargeDur();h.chargeHit=false;h.skillCd=chargeCd();sfx(h,0,180,420,.3,.08,'sawtooth')}
+  else if(h.skill==='ward'){G.wards.push({x:h.x,y:h.y,t:wardDur(),max:wardDur()});h.skillCd=wardCd();sfx(h,7,520,1040,.4,.06,'sine')}
+  return true}
+const sabTarget=g=>G.tasks.find(t=>!t.done&&t.prog>0.01&&(t.lost||0)<SAB_MAX-1e-3&&dist(t,g)<taskR(t)+4);
+function autoSab(g){if(g.stun>0||G.time<GRACE)return;const t=G.tasks.find(t=>!t.done&&t.prog>0.01&&(t.lost||0)<SAB_MAX-1e-3&&!(t.sabCd>0)&&dist(t,g)<taskR(t)+4);if(!t)return;
+  const amt=Math.min(SAB_HIT,t.prog,SAB_MAX-(t.lost||0));if(amt<=0)return;t.prog-=amt;t.lost=(t.lost||0)+amt;t.sabFx=.5;t.sabCd=SAB_CD;
+  const pct=Math.round(amt*100);ft(t.x,t.y-24,'-'+pct+'%','#ff3b55');fxP(t.x,t.y,{n:12,c:'#ff3b55',sh:'line',sp:180,life:.4,sz:2});
+  if(!g.ai){addLog(`你破壞了「${t.name}」${pct}% 進度（這個任務 ${SAB_CD} 秒後才能再破壞）`,'#c9a0ff',1,g);sfx(g,0,240,110,.18,.06,'square')}}
+const nearDowned=h=>G.humans.find(o=>o!==h&&o.state==='downed'&&dist(o,h)<30);
+/* 預設時 Shift 和空白鍵都能放技能；改過鍵、或那個鍵有別的用途，就只認設定的鍵 */
+const alt=(a,c)=>BIND[a]===ACT[a][2]&&!ACTS.some(o=>clash(a,o)&&BIND[o]===c)?c:'';
+const AUTO={on:(()=>{try{return localStorage.getItem('gh_auto')==='1'}catch(e){return false}})()};
+function toggleAuto(){AUTO.on=!AUTO.on;try{localStorage.setItem('gh_auto',AUTO.on?'1':'0')}catch(e){}addLog(`技能自動施放：${AUTO.on?'開啟':'關閉'}`,'#7fe0ff');const b=document.querySelector('.tb.autob');if(b)b.classList.toggle('on',AUTO.on)}
+function canCast(h,g,d){
+  switch(h.skill){
+    case 'snare':return ghostInFlash(h);
+    case 'repel':return G.ghosts.some(q=>dist(h,q)<REPEL_R*T+q.r&&los(h.x,h.y,q.x,q.y));
+    case 'barrier':return los(h.x,h.y,g.x,g.y);
+    case 'charge':{const l=Math.hypot(h.dir.x,h.dir.y);if(l<.1)return false;const ex=h.x+h.dir.x/l*2*T,ey=h.y+h.dir.y/l*2*T;return clearLine(h.x,h.y,ex,ey,h.r)}
+    default:return true}}
+function tryCast(h,g,d){const lim={blink:2.6,stealth:HVIS,snare:FLASH_R,charge:2.2,barrier:2.8,repel:1.6,boost:2.2,flare:5,ward:2.6}[h.skill];
+  if(h.skill==='flare'&&G.flareT>0)return false;if(!lim||d>=lim*T||!canCast(h,g,d))return false;return useSkill(h)}
+function autoCast(h){
+  const w=G.wisps.find(w=>w.tg===h&&Math.hypot(w.x-h.x,w.y-h.y)<2.2*T);
+  if(w&&['charge','blink','stealth'].includes(h.skill)){useSkill(h);return}
+  const g=nearestGhost(h);if(!g||h.inv>0)return;const d=dist(h,g);
+  const seen=(d<hVis(h)*T&&los(h.x,h.y,g.x,g.y)&&!(g.lurkT>0&&d>1.2*T))||d<1.5*T||(lit(g)&&d<9*T);if(!seen)return;
+  tryCast(h,g,d)}
+const humSp=h=>{if(G.time<WAKE)return 0;CUR=h;let sp=HSPD*h.spd*(1+(lvOf(h)-1)*LV_SPD)*(1+.015*G.hB);if(h.boostT>0)sp*=boostMul();if(h.chargeT>0)sp*=chargeMul();if(h.sprintT>0)sp*=1.3;if(h.adrT>0)sp*=1.4;if(h.carry)sp*=CARGO_SPD;if(h.inv>0)sp*=1.25;if(h.slow>0)sp*=.55;if(h.working||h.reviving||h.rootT>0)sp=0;return sp};
+const ghoSp=g=>{let sp=gSpd(g);if(G.time>TIME_LIMIT-90)sp*=1.08;if(g.dashT>0)sp*=2.2;if(g.lurkT>0)sp*=1.2;if(g.ai&&G.time<g.noteT)sp*=.6;if(g.wind>0&&g.wk==='hook')sp*=.4;if(g.slowT>0)sp*=.6;if(g.stun>0||G.time<GRACE)sp=0;return sp};

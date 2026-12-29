@@ -1,0 +1,67 @@
+const ROOM_MAX=30;      // 地圖最多放得下幾個任務
+const defConf=()=>Object.fromEntries(Object.keys(CF).map(k=>[k,CF[k][5]]));
+/* 檢查並修正：每個房間最多放一個任務；開門需求不會超過做得到的數量，不會有開不了門的房間 */
+function okConf(c){const o={};for(const k in CF){const[,,lo,hi,st,df]=CF[k],v=c&&Number.isFinite(+c[k])?+c[k]:df;o[k]=clamp(Math.round(v/st)*st,lo,hi)}
+  o.norm=Math.min(o.norm,ROOM_MAX-o.big);if(o.norm+o.big*2<1)o.norm=1;o.need=Math.min(o.need,o.norm+o.big*2);if(GAME.fixConf)GAME.fixConf(o);return o}
+const confSame=(a,b)=>Object.keys(CF).every(k=>a[k]===b[k]);
+/* ---------- 待機室：名單由房主保管，其他人送出自己的選擇 ---------- */
+let CONF=(()=>{try{return okConf(JSON.parse(localStorage.getItem(META.store+'_conf')||'null'))}catch(e){return defConf()}})(),SPEC='all',HOST=true,ME='host',PHASE='lobby',PL=[],DIFF={h:0,g:0},CODE='',NETINFO='';
+const DIFF_MAX=5,post=m=>parent.postMessage({ghost:1,...m},'*'),netAll=m=>{if(HOST)post({all:m})},netTo=(id,m)=>post({to:id,m}),toHost=m=>HOST?fromGuest(ME,JSON.parse(JSON.stringify(m))):post({send:m});
+const mePl=()=>PL.find(p=>p.id===ME);
+/* 強度：人類和鬼分開設定，套用到整個陣營（真人和 AI 都算） */
+const okDiff=d=>{const n=v=>clamp(Math.round(+v)||0,0,DIFF_MAX);return{h:n(d&&d.h),g:n(d&&d.g)}},diffText=d=>GAME.sides.map(s=>s.name+' '+d[s.k]).join('、');
+const lobbyMsg=()=>({t:'lb',ps:PL.map(p=>({id:p.id,name:p.name,side:p.side,cls:p.cls,want:!!p.want,ready:p.ready,ping:p.ping})),...(GAME.save?GAME.save():{}),d:DIFF,c:CONF,sp:SPEC,ph:PHASE});
+let KEPT={};
+const keepNow=()=>({...(GAME.save?GAME.save():{}),d:DIFF,s:SPEC,pl:Object.fromEntries(PL.map(p=>[p.id,{side:p.side,cls:p.cls,want:p.want}]))});
+function drawTabs(L,k){$('gameTabs').replaceChildren(...L.map(g=>{const b=el('button',g.k===k?'on':'',g.name);b.dataset.k=g.k;b.setAttribute('aria-pressed',g.k===k);b.disabled=!HOST&&g.k!==k;b.title=HOST?g.desc:'由房主選遊戲';b.onclick=()=>{if(HOST&&g.k!==k)post({game:g.k})};return b}))}
+function pushLobby(){if(!HOST)return;post({keep:keepNow()});netAll(lobbyMsg());if(PHASE==='lobby')renderMenu()}
+for(const[id,k]of[['copyBtn','code'],['linkBtn','link']]){const b=$(id),t=b.textContent;let h=0;b.addEventListener('click',()=>{post({copy:k});b.textContent='已複製';clearTimeout(h);h=setTimeout(()=>{b.textContent=t},1500)})}
+$('goBtn').addEventListener('click',()=>{audio();if(!HOST)return toHost({t:'ready',on:!mePl().ready});if(PL.some(p=>p.id!=='host'&&!p.ready))return;PHASE='play';startMatch(PL.map(p=>({...p})),DIFF);pushLobby()});
+$('rulesBtn').addEventListener('click',()=>{$('rulesM').style.display='grid'});
+$('rulesClose').addEventListener('click',()=>{$('rulesM').style.display='none'});
+document.querySelectorAll('#ruleSeg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#ruleSeg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.rp').forEach((p,i)=>p.classList.toggle('on',i==b.dataset.p))}));
+function goHome(){PHASE='lobby';for(const p of PL)p.ready=false;closeGame();pushLobby()}
+function closeGame(){if(G){G.running=false;G.paused=false}G=null;$('setM').style.display='none';$('end').style.display='none';$('menu').style.display='grid';
+  document.querySelectorAll('.hud').forEach(e=>e.style.display='none');$('hudR').style.display='none';for(const id of['ff','hint','touch','spec'])$(id).style.display='none';$('log').innerHTML='';document.body.classList.remove('aim');$('menuGear').style.display='';renderMenu()}
+$('again').addEventListener('click',()=>{audio();if(PL.length>1)return goHome();startMatch(PL.map(p=>({...p})),DIFF);pushLobby()});
+$('toMenu').addEventListener('click',goHome);
+/* 離開房間：會影響別人或放棄比賽時要按第二下 */
+for(const[id,sure]of[['leaveBtn',()=>HOST&&PL.length>1],['quitBtn',()=>true],['endLeave',()=>false]]){const b=$(id),label=b.textContent;let at=0;b.addEventListener('click',()=>{if(sure()&&performance.now()-at>3000){at=performance.now();b.textContent=HOST&&PL.length>1?'確定？朋友會一起離開':'確定離開？';setTimeout(()=>{b.textContent=label},3000);return}b.textContent=label;at=0;post({leave:1})})}
+/* ---------- 待機室：任務設定視窗（朋友只能看） ---------- */
+function setConf(c,k){const q=GAME.presetConf&&GAME.presetConf(c,k);let s='';if(q){c=q.c;s=q.note}const n=okConf(c);if(k&&k!=='need'&&n.need<c.need)s=`任務變少了，開門需求跟著降到 ${n.need} 個`;else if(k&&k!=='win'&&n.win<c.win)s=`人類變少了，獲勝人數降到 ${n.win} 人`;else if(k==='big'&&n.norm<c.norm)s=`地圖放不下，一般任務降到 ${n.norm} 個`;CONF=n;try{localStorage.setItem(META.store+'_conf',JSON.stringify(n))}catch(e){}CONFMSG=s;pushLobby()}
+let CONFMSG='';
+function drawConf(){const d=defConf(),same=confSame(CONF,d),top=CONF.norm+CONF.big*2;
+  $('confBtn').textContent=META.confTitle+(same?'':'（已改）');$('confBtn').classList.toggle('mod',!same);
+  document.querySelectorAll('[data-c]').forEach(e=>{const k=e.dataset.c;e.textContent=k==='half'?Math.ceil(CONF.need/2):k==='lose'?N_HUMAN+1-CONF.win:CONF[k]});
+  if($('confM').style.display==='none')return;
+  const maxOf=k=>k==='need'?top:k==='norm'?ROOM_MAX-CONF.big:GAME.confMax&&GAME.confMax(k)||CF[k][3];
+  const row=k=>{const[t,u,lo,,st,df]=CF[k],v=CONF[k],r=el('div','crow'+(v!==df?' mod':'')),mk=(s,n,dis,l)=>{const b=el('button','',s);b.dataset.k=k;b.dataset.d=n;b.setAttribute('aria-label',t+l);b.disabled=!HOST||dis;b.onclick=()=>{setConf({...CONF,[k]:v+n},k);const q=document.querySelector(`#confRows button[data-k="${k}"][data-d="${n}"]`);if(q&&!q.disabled)q.focus()};return b},val=el('b','',v);val.append(el('small','',' '+u));
+    r.append(el('span','',t),mk('−',-st,v<=lo,'減少'),val,mk('+',st,v>=maxOf(k),'增加'));return r};
+  const col=(t,ks)=>{const s=el('section','kcol');s.append(el('h3','',t),...ks.map(row));return s};
+  $('confRows').replaceChildren(...GAME.confCols.map(([t,ks])=>col(t,ks)));
+  $('confSum').textContent=CONFMSG||`全部做完算 ${top} 個，完成 ${CONF.need} 個就開門`+(top===CONF.need?'（一個都不能少）':`，可以跳過 ${top-CONF.need} 個`);
+  $('confReset').style.display=HOST?'':'none';$('confReset').disabled=same;$('confNote').textContent=HOST?'有改過的項目會變成黃色，設定會記在這個瀏覽器裡':'只有房主可以修改'}
+function closeConf(){$('confM').style.display='none'}
+$('confBtn').addEventListener('click',()=>{CONFMSG='';$('confM').style.display='grid';drawConf()});
+$('confClose').addEventListener('click',closeConf);
+$('confReset').addEventListener('click',()=>setConf(defConf()));
+addEventListener('keydown',e=>{if(e.code==='Escape'&&$('confM').style.display!=='none'){e.stopImmediatePropagation();closeConf()}},true);
+/* ---------- 待機室畫面：共用的部分在這裡，選角色那一塊交給 GAME.drawPick ---------- */
+function renderMenu(){
+  const M=mePl();if(!M)return;const ok=!NETINFO.startsWith('⚠');
+  $('lobCode').textContent=CODE;$('lobNet').textContent=ok?'':NETINFO;$('lobNet').hidden=ok;$('lobWait').textContent=HOST&&NETINFO.startsWith('配對')?'連線中…':'';
+  /* 左：玩家名單 */
+  $('lobList').replaceChildren(...GAME.groups.map(([side,title,max])=>{const ps=PL.filter(p=>p.side===side),g=el('section','lgrp '+side),h=el('h3','',title);h.append(el('small','',`AI ${max-ps.length} 位`));g.append(h);
+    if(!ps.length)g.append(el('p','lnone','目前全部由 AI 扮演'));
+    for(const p of ps){const r=el('div','lrow'+(p.id===ME?' me':'')),n=el('span','ln',p.name),st=p.id==='host'?'房主':p.ready?'準備好':'選擇中',tg=GAME.tag(p);if(tg)n.append(el('small',tg[0],tg[1]));r.append(n,el('span','lping',p.id===ME?'你':p.ping>=0?p.ping+' ms':''),el('span','lst'+(p.id==='host'||p.ready?' ok':''),st));g.append(r)}
+    return g}));
+  /* 左下：兩邊的強度、觀戰模式。房主設定，所有人看得到 */
+  $('diffBox').replaceChildren(...GAME.sides.flatMap(({k,title:t,short,full})=>{const s=el('div','dseg '+k);s.append(el('span','',t));for(let d=0;d<=DIFF_MAX;d++){const b=el('button',DIFF[k]===d?'on':'',d);b.dataset.d=d;b.disabled=!HOST;b.setAttribute('aria-label',t+' '+d);b.title=full(d);b.onclick=()=>{DIFF={...DIFF,[k]:d};pushLobby()};s.append(b)}return[s,el('p','lnone',short(DIFF[k]))]}));
+  drawConf();
+  $('specBox').replaceChildren(el('span','','觀戰'),...GAME.spec.map(([v,t,tip])=>{const b=el('button',SPEC===v?'on':'',t);b.dataset.v=v;b.disabled=!HOST;b.title=tip;b.onclick=()=>{SPEC=v;pushLobby()};return b}));
+  GAME.drawPick(M);
+  const wait=PL.filter(p=>p.id!=='host'&&!p.ready).length,go=$('goBtn');go.classList.toggle('wait',!HOST&&M.ready);
+  if(PHASE==='play'){go.textContent='比賽進行中，等下一場';go.disabled=true}
+  else if(HOST){go.textContent=wait?`等待 ${wait} 人準備`:'開始遊戲';go.disabled=wait>0}
+  else{go.textContent=M.ready?'已準備（按一下取消）':'準備好';go.disabled=false}
+}

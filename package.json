@@ -1,0 +1,17 @@
+{
+  "name": "mini-games",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node build.mjs --test && bash test/run.sh" },
+  "devDependencies": {
+    "@trystero-p2p/mqtt": "^0.27.0",
+    "@trystero-p2p/nostr": "^0.27.0",
+    "@trystero-p2p/torrent": "^0.27.0",
+    "aedes": "^2.2.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.0.0",
+    "globals": "^16.0.0",
+    "websocket-stream": "^5.5.2",
+    "ws": "^8.23.4"
+  }
+}

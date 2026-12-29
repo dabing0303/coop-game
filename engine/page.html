@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>{{name}}</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hudL" class="box hud"></div>
+<div id="hudC" class="box hud"></div>
+<div id="hudR" class="hud"><button class="gear" id="gearBtn" title="設定（Esc）">⚙ 設定</button><div id="roster" class="box"></div><div class="box" style="padding:6px"><canvas id="mini"></canvas><div id="leg"></div></div><div id="mapSw"><b data-key="map">Tab</b><span id="mapTo"></span></div></div>
+<div id="log"></div>
+<div id="ban"></div>
+<div id="spec"><button id="specL" aria-label="看上一個人"><span data-key="left">A</span></button><div id="specWho"></div><button id="specR" class="r" aria-label="看下一個人"><span data-key="right">D</span></button></div>
+<div id="hint"></div>
+<button id="ff" class="btn">⏩ 快轉 ×3</button>
+<div id="touch"></div>
+<div id="rot"><div><div class="ph"></div><b>請將手機轉成橫向</b><p class="sub2">{{name}}以橫向畫面遊玩</p></div></div>
+
+<div id="menu" class="overlay lobbyw"><div class="lby">
+  <header class="lhead"><nav id="gameTabs" aria-label="選遊戲"></nav>
+    <div class="lcode"><span>房號</span><b id="lobCode"></b><span id="lobWait"></span><button id="copyBtn">複製房號</button><button id="linkBtn">複製連結</button></div>
+    <button class="lghost" id="menuGear">設定</button></header>
+  <div class="lbody">
+    <aside class="lside"><div id="lobList"></div><section id="diffBox"></section><div id="specBox"></div></aside>
+    <main class="lmain">
+      {{pick}}
+      <div id="picks"></div><div id="detail"></div>
+    </main>
+  </div>
+  <footer class="lfoot"><button class="lghost" id="leaveBtn">返回</button><button class="lghost" id="confBtn">{{confTitle}}</button><button class="lghost" id="rulesBtn">規則</button><button class="lghost" id="keysBtn">操作按鍵</button><button class="lghost" id="fsBtn">全螢幕</button><p id="lobNet" class="lwarn" hidden></p><button class="lgo" id="goBtn">開始遊戲</button></footer>
+</div></div>
+
+<div id="rulesM" class="overlay" style="display:none;background:rgba(6,3,10,.97);z-index:5"><div class="card rcard">
+  <div class="seg" id="ruleSeg"><button data-p="0" class="on">人類</button><button data-p="1">{{foe}}</button><button data-p="2">勝負與操作</button></div>
+  {{rules}}
+  <button class="btn go" id="rulesClose">知道了</button>
+</div></div>
+
+<div id="keysM" class="overlay" style="display:none;z-index:6"><div class="card kcard">
+  <h2>操作按鍵</h2>
+  <div id="keyCols"></div>
+  <p id="keyMsg" role="status"></p>
+  <p class="kfix">{{keyNote}}</p>
+  <div class="sbtns"><button class="btn" id="keysReset">恢復預設</button><button class="btn go" id="keysClose">完成</button></div>
+</div></div>
+
+<div id="confM" class="overlay" style="display:none;z-index:6"><div class="card kcard">
+  <h2>{{confTitle}}</h2>
+  <div id="confRows"></div>
+  <p id="confSum" role="status"></p>
+  <p class="kfix" id="confNote"></p>
+  <div class="sbtns"><button class="btn" id="confReset">恢復預設</button><button class="btn go" id="confClose">完成</button></div>
+</div></div>
+
+<div id="setM" class="overlay" style="display:none;z-index:6"><div class="card scard">
+  <h2 id="setT">設定</h2>
+  <div class="srow"><span>音量</span><button class="gear" id="muteBtn" style="align-self:center">🔊</button><input type="range" id="volR" min="0" max="100" step="5"><span class="sv" id="volV"></span></div>
+  <div class="sbtns"><button class="btn danger" id="homeBtn">返回首頁</button><button class="btn danger" id="quitBtn">離開房間</button><button class="btn go" id="setClose">繼續</button></div>
+</div></div>
+<div id="end" class="overlay" style="display:none"><div class="card">
+  <div id="endT" class="big"></div><div id="endS" class="sub2"></div>
+  <div class="stats" id="endStats"></div><div id="endTeam"></div>
+  <div class="btns"><button class="btn" id="again">再玩一次</button><button class="btn" id="toMenu">回待機室</button></div><p class="sub2" id="endWait">等房主回待機室，再準備下一場…</p><button class="btn" id="endLeave">離開房間</button>
+</div></div>
+
+<script>/*JS*/</script>
+</body>
+</html>
