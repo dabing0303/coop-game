@@ -2,7 +2,7 @@
    所有角色都放在 G.humans（人類 kind 'h'、殭屍 kind 'z'），G.ghosts 永遠是空的，這樣連線與畫圖的共用程式可以直接沿用。
    state：alive 活著、turning 剛被咬死正在變、corpse 殭屍屍體、gone 出局、escaped 逃出去 */
 const HV=5.6,ZV=8.5,H_SP=112,Z_SP=134,H_HP=10,Z_HP=8,TURN_T=3,REVIVE_T=1.4,REVIVE_R=46,PICK_R=20;
-const BITE={dmg:3,reach:15,arc:1.15,cd:.75,wind:.15,windAI:.34};
+const BITE={dmg:3,reach:15,arc:1.15,cd:.75,wind:.15,windAI:.22};
 const LUNGE={cd:6,t:.32,mul:3,windAI:.38},SENSE={t:4};
 const WPN={
   fist:{name:'空手',dmg:1,cd:.5,reach:20,knock:12,melee:1},
@@ -19,7 +19,7 @@ const living=k=>G.humans.filter(u=>u.kind===k&&u.state==='alive');
 const uVis=u=>isH(u)?HV*(G.gas&&G.gas.length&&inGas(u)?.55:1):ZV+(u.king?1:0)+.2*G.gB;
 const uSp=u=>{if(u.state!=='alive'||u.stun>0||G.time<(isH(u)?WAKE:GRACE))return 0;
   if(isH(u))return H_SP*(1+.015*G.hB)*(u.adr>0?1.35:1)*(u.slowH>0?.55:1)*(u.useT>0?.5:1)*(u.cdT>0&&isGun((held(u)||{}).k)?.82:1);
-  return(u.king?kSp(u):Z_SP*(nearMother(u)?1.1:1))*(u.hid>0?VEIL.sp:1)*(u.qW>0?.1:1)*(1+.015*G.gB)*(G.time>TIME_LIMIT-60?1.08:1)*(u.slowT>0?u.king?kSlow(u):.55:1)*(u.rec>0?.45:1)*(u.biW>0?.6:1)*(u.lungeW>0?.35:1)*(u.lungeT>0?LUNGE.mul:1)*(u.ai&&G.time<u.noteT?.6:1)};
+  return(u.king?kSp(u):Z_SP*(nearMother(u)?1.16:1))*(u.hid>0?VEIL.sp:1)*(u.qW>0?.1:1)*(1+.015*G.gB)*(G.time>TIME_LIMIT-60?1.08:1)*(u.slowT>0?u.king?kSlow(u):.55:1)*(u.rec>0?.45:1)*(u.biW>0?u.king?1.1:u.ai?.6:.9:1)*(u.lungeW>0?.35:1)*(u.lungeT>0?LUNGE.mul:1)*(u.ai&&G.time<u.noteT?.6:1)};
 const spdDir=u=>u.lungeT>0?{x:Math.cos(u.lungeA),y:Math.sin(u.lungeA)}:u.dir;
 
 function bodyHit(e,x,y){const test=b=>{const R=e.r+b.r-(e.kind===b.kind?5:0),dn=Math.hypot(x-b.x,y-b.y);return dn<R&&dn<Math.hypot(e.x-b.x,e.y-b.y)};
@@ -99,7 +99,9 @@ function becomeZ(h){Object.assign(h,{kind:'z',state:'alive',hp:Z_HP+G.gB,maxHp:Z
 /* 殭屍倒下後站起來：殭屍王在旁邊會快很多，沒人理也會在 CORPSE_T 秒後自己爬起來 */
 function rise(c){c.state='alive';c.hp=c.maxHp;c.rv=0;c.t=0;c.think=0;c.path=[];c.tgt=null;c.cdT=.8;c.tp++;fxRing(c.x,c.y,50,'#8fd05a',.7,4);ft(c.x,c.y-34,'復活！','#b6f06a');sfx(c,10,80,240,.4,.08,'sawtooth')}
 function biteStart(z){if(z.cdT>0||z.qW>0||z.biW>0||z.stun>0||z.lungeT>0||G.time<GRACE)return;z.biW=z.ai?BITE.windAI:BITE.wind;z.biOn=true}
-function biteHit(z,arc){let b=null,bd=1e9;for(const h of G.humans){if(h.kind!=='h'||h.state!=='alive'||h.inv>0)continue;for(const[x,y]of spots(z,h)){const d=Math.hypot(x-z.x,y-z.y);if(d<z.r+h.r+BITE.reach&&d<bd&&angDiff(Math.atan2(y-z.y,x-z.x),z.aim)<arc&&los(z.x,z.y,h.x,h.y)){bd=d;b=h}}}
+/* 真人操作時，朝游標或朝自己跑的方向都算咬得到，不用瞄得很準 */
+const biteAng=(z,a)=>Math.min(angDiff(a,z.aim),!z.ai&&Math.hypot(z.dir.x,z.dir.y)>.1?angDiff(a,Math.atan2(z.dir.y,z.dir.x)):9);
+function biteHit(z,arc){let b=null,bd=1e9;for(const h of G.humans){if(h.kind!=='h'||h.state!=='alive'||h.inv>0)continue;for(const[x,y]of spots(z,h)){const d=Math.hypot(x-z.x,y-z.y);if(d<z.r+h.r+zReach(z)&&d<bd&&biteAng(z,Math.atan2(y-z.y,x-z.x))<arc&&los(z.x,z.y,h.x,h.y)){bd=d;b=h}}}
   return b?hurtH(b,z,z.king?kBite(z):BITE.dmg):false}
 function lunge(z){if(z.king&&!kOf(z).lunge||z.qW>0||z.lungeCd>0||z.stun>0||z.lungeT>0||G.time<GRACE)return;z.lungeT=LUNGE.t;z.lungeA=z.aim;z.lungeCd=z.king?kOf(z).lunge:LUNGE.cd;z.biW=0;z.lungeHit=false;sfx(z,8,140,260,.16,.07,'sawtooth')}
 
@@ -122,7 +124,7 @@ function step(dt){STEP_DT=dt;G.time+=dt;if(G.kingU&&G.time>=GRACE)reveal();trail
     if(!awake){u.dir={x:0,y:0};u.working=false;if(u.in)doneIn(u.in);if(!u.ai)u.face=u.aim;continue}
     if(u.ai)(isH(u)?aiH:aiZ)(u,dt);else playerU(u);
     if(u.swT>0){u.swT-=dt;if(u.swT<=0)strike(u)}
-    if(u.biW>0){u.biW-=dt;if(u.biW<=0){u.cdT=BITE.cd;u.sw=.2;if(!biteHit(u,BITE.arc))u.rec=Math.max(u.rec,.25)}}
+    if(u.biW>0){u.biW-=dt;if(u.biW<=0){u.cdT=BITE.cd;u.sw=.2;if(!biteHit(u,BITE.arc))u.rec=Math.max(u.rec,u.ai?.25:.12)}}
     if(u.lungeT>0){u.lungeT-=dt;if(!u.lungeHit&&biteHit(u,1.5)){u.lungeHit=true;u.lungeT=0}if(u.lungeT<=0)u.rec=Math.max(u.rec,.4)}
     if(!u.rem){const sp=uSp(u),d=spdDir(u);if(sp>0&&!u.working){const f=u.face;moveEnt(u,d.x,d.y,sp,dt);if(!u.ai||u.aimOn)u.face=f}}
     if(isH(u)){for(const it of G.items)if(Math.hypot(it.x-u.x,it.y-u.y)<PICK_R&&!(it.by===u.i&&G.time<it.bt)&&takeItem(u,it))break;

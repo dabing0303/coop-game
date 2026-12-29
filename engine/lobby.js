@@ -14,7 +14,8 @@ const lobbyMsg=()=>({t:'lb',ps:PL.map(p=>({id:p.id,name:p.name,side:p.side,cls:p
 let KEPT={};
 const keepNow=()=>({...(GAME.save?GAME.save():{}),d:DIFF,s:SPEC,pl:Object.fromEntries(PL.map(p=>[p.id,{side:p.side,cls:p.cls,want:p.want}]))});
 function drawTabs(L,k){$('gameTabs').replaceChildren(...L.map(g=>{const b=el('button',g.k===k?'on':'',g.name);b.dataset.k=g.k;b.setAttribute('aria-pressed',g.k===k);b.disabled=!HOST&&g.k!==k;b.title=HOST?g.desc:'由房主選遊戲';b.onclick=()=>{if(HOST&&g.k!==k)post({game:g.k})};return b}))}
-function pushLobby(){if(!HOST)return;post({keep:keepNow()});netAll(lobbyMsg());if(PHASE==='lobby')renderMenu()}
+function pushLobby(){if(!HOST)return;if(PHASE==='lobby'&&CONF.total<GAME.minTotal())return setConf({...CONF,total:GAME.minTotal()},'total');      // 進來的人比設定的多，就自動加名額
+  post({keep:keepNow()});netAll(lobbyMsg());if(PHASE==='lobby')renderMenu()}
 for(const[id,k]of[['copyBtn','code'],['linkBtn','link']]){const b=$(id),t=b.textContent;let h=0;b.addEventListener('click',()=>{post({copy:k});b.textContent='已複製';clearTimeout(h);h=setTimeout(()=>{b.textContent=t},1500)})}
 $('goBtn').addEventListener('click',()=>{audio();if(!HOST)return toHost({t:'ready',on:!mePl().ready});if(PL.some(p=>p.id!=='host'&&!p.ready))return;PHASE='play';startMatch(PL.map(p=>({...p})),DIFF);pushLobby()});
 $('rulesBtn').addEventListener('click',()=>{$('rulesM').style.display='grid'});
@@ -28,15 +29,17 @@ $('toMenu').addEventListener('click',goHome);
 /* 離開房間：會影響別人或放棄比賽時要按第二下 */
 for(const[id,sure]of[['leaveBtn',()=>HOST&&PL.length>1],['quitBtn',()=>true],['endLeave',()=>false]]){const b=$(id),label=b.textContent;let at=0;b.addEventListener('click',()=>{if(sure()&&performance.now()-at>3000){at=performance.now();b.textContent=HOST&&PL.length>1?'確定？朋友會一起離開':'確定離開？';setTimeout(()=>{b.textContent=label},3000);return}b.textContent=label;at=0;post({leave:1})})}
 /* ---------- 待機室：任務設定視窗（朋友只能看） ---------- */
-function setConf(c,k){const q=GAME.presetConf&&GAME.presetConf(c,k);let s='';if(q){c=q.c;s=q.note}const n=okConf(c);if(k&&k!=='need'&&n.need<c.need)s=`任務變少了，開門需求跟著降到 ${n.need} 個`;else if(k&&k!=='win'&&n.win<c.win)s=`人類變少了，獲勝人數降到 ${n.win} 人`;else if(k==='big'&&n.norm<c.norm)s=`地圖放不下，一般任務降到 ${n.norm} 個`;CONF=n;try{localStorage.setItem(META.store+'_conf',JSON.stringify(n))}catch(e){}CONFMSG=s;pushLobby()}
+/* 改總人數（或殭屍王數量）時，還是建議值的項目就跟著換成新的建議值；自己改過的不動 */
+function presetConf(c,k){if(!GAME.recKeys.includes(k))return null;const rec=o=>{o=okConf(o);const r=GAME.rec(o),f=okConf({...o,...r});for(const q in r)r[q]=f[q];return r},a=rec(CONF),b=rec(c),n={...c},t=[];for(const q in a)if(CONF[q]===a[q]&&b[q]!==a[q]){n[q]=b[q];t.push(`${CF[q][0]} ${b[q]} ${CF[q][1]}`)}return t.length?{c:n,note:'跟著調整：'+t.join('、')}:null}
+function setConf(c,k){const q=presetConf(c,k);let s='';if(q){c=q.c;s=q.note}const n=okConf(c);if(k&&k!=='need'&&n.need<c.need)s=`任務變少了，開門需求跟著降到 ${n.need} 個`;else if(k&&k!=='win'&&n.win<c.win)s=`人類變少了，獲勝人數降到 ${n.win} 人`;else if(k==='big'&&n.norm<c.norm)s=`地圖放不下，一般任務降到 ${n.norm} 個`;CONF=n;try{localStorage.setItem(META.store+'_conf',JSON.stringify(n))}catch(e){}CONFMSG=s;pushLobby()}
 let CONFMSG='';
 function drawConf(){const d=defConf(),same=confSame(CONF,d),top=CONF.norm+CONF.big*2;
   $('confBtn').textContent=META.confTitle+(same?'':'（已改）');$('confBtn').classList.toggle('mod',!same);
-  document.querySelectorAll('[data-c]').forEach(e=>{const k=e.dataset.c;e.textContent=k==='half'?Math.ceil(CONF.need/2):k==='lose'?N_HUMAN+1-CONF.win:CONF[k]});
+  document.querySelectorAll('[data-c]').forEach(e=>{const k=e.dataset.c;e.textContent=k==='half'?Math.ceil(CONF.need/2):k==='lose'?CONF.total-N_GHOST+1-CONF.win:CONF[k]});
   if($('confM').style.display==='none')return;
   const maxOf=k=>k==='need'?top:k==='norm'?ROOM_MAX-CONF.big:GAME.confMax&&GAME.confMax(k)||CF[k][3];
   const row=k=>{const[t,u,lo,,st,df]=CF[k],v=CONF[k],r=el('div','crow'+(v!==df?' mod':'')),mk=(s,n,dis,l)=>{const b=el('button','',s);b.dataset.k=k;b.dataset.d=n;b.setAttribute('aria-label',t+l);b.disabled=!HOST||dis;b.onclick=()=>{setConf({...CONF,[k]:v+n},k);const q=document.querySelector(`#confRows button[data-k="${k}"][data-d="${n}"]`);if(q&&!q.disabled)q.focus()};return b},val=el('b','',v);val.append(el('small','',' '+u));
-    r.append(el('span','',t),mk('−',-st,v<=lo,'減少'),val,mk('+',st,v>=maxOf(k),'增加'));return r};
+    r.append(el('span','',t),mk('−',-st,v<=(k==='total'?Math.max(lo,GAME.minTotal()):lo),'減少'),val,mk('+',st,v>=maxOf(k),'增加'));return r};
   const col=(t,ks)=>{const s=el('section','kcol');s.append(el('h3','',t),...ks.map(row));return s};
   $('confRows').replaceChildren(...GAME.confCols.map(([t,ks])=>col(t,ks)));
   $('confSum').textContent=CONFMSG||`全部做完算 ${top} 個，完成 ${CONF.need} 個就開門`+(top===CONF.need?'（一個都不能少）':`，可以跳過 ${top-CONF.need} 個`);

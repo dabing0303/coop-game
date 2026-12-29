@@ -8,8 +8,8 @@ const CLS={
   thief:{name:'小偷',s:'偷',hp:10,spd:1.03,skill:'stealth',desc:'身手靈活，移動比較快；被打時丟煙霧彈讓鬼致盲。隱身：鬼看不見你，做任務也沒有聲響'}
 };
 const CLS_KEYS=Object.keys(CLS);
-const NAMES=['你','阿華','小美','志強','佳佳','阿豪','小雯','大雄','靜香','阿明','小玲','阿傑','曉晴','阿德'];
-const COLORS=['#4fc3f7','#81c784','#f06292','#ffb74d','#ba68c8','#4db6ac','#fff176','#e57373','#9575cd','#aed581','#ff8a65','#4dd0e1','#f48fb1','#dce775'];
+const NAMES=['你','阿華','小美','志強','佳佳','阿豪','小雯','大雄','靜香','阿明','小玲','阿傑','曉晴','阿德','小傑','雅婷','建宏','怡君','俊傑','淑芬','阿偉','小琪','文雄','佩佩','阿龍'];
+const COLORS=['#4fc3f7','#81c784','#f06292','#ffb74d','#ba68c8','#4db6ac','#fff176','#e57373','#9575cd','#aed581','#ff8a65','#4dd0e1','#f48fb1','#dce775','#7986cb','#26a69a','#ffcc80','#ef9a9a','#b39ddb','#80deea','#c5e1a5','#ffab91','#90caf9','#ce93d8','#fff59d'];
 /* ---------- 人物：小小的直立身形，職業看帽子和手上的東西，身體顏色分辨是誰 ---------- */
 const shade=(c,k)=>{const n=parseInt(c.slice(1),16),f=v=>clamp(Math.round(v*k),0,255);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`};
 function body(m,o){const{cls,color,fx,fy,ph}=o,OL='#130c14',up=fy<-.55,sd=fx<0?-1:1,side=Math.abs(fx)>.6,hx=fx*1.2,st=Math.sin(ph)*2.6;

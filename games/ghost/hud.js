@@ -49,7 +49,7 @@ function showEnd(){const hw=G.escaped>=WIN_ESC,me=G.role==='h'?hw:!hw;
   $('endS').textContent=(me?'你贏了！':'你輸了…')+(G.role==='h'?(G.player.state==='escaped'?` 你的${CLS[G.cls].name}成功逃出了鬼屋。`:` 你的${CLS[G.cls].name}沒能逃出去。`):` 你吸取了 ${G.player.drain} 血、擊倒 ${G.player.kills} 人；隊友擊倒 ${G.ghosts.find(q=>q!==G.player).kills} 人。`);
   if(G.diff)$('endS').textContent+=`（強度：${G.diff}）`;
   $('endStats').innerHTML=`<div><b style="color:#5dff9a">${G.escaped}</b>逃脫</div><div><b style="color:#ff3b55">${G.dead}</b>倒下</div><div><b>${Math.floor(G.time/60)}:${String(Math.floor(G.time%60)).padStart(2,'0')}</b>用時</div>`;
-  $('endTeam').innerHTML=G.humans.map(h=>`<div class="${h.state==='escaped'?'o':'x'}${h.ai?'':' p'}">${manImg(h.cls,h.color)}<b>${esc(h.name)}</b><br><small>${h.state==='escaped'?'逃脫':'出局'}</small></div>`).join('');$('ban').classList.remove('on');
+  $('endTeam').style.gridTemplateColumns=`repeat(${clamp(Math.ceil(G.humans.length/2),4,G.humans.length>16?8:7)},1fr)`;$('endTeam').innerHTML=G.humans.map(h=>`<div class="${h.state==='escaped'?'o':'x'}${h.ai?'':' p'}">${manImg(h.cls,h.color)}<b>${esc(h.name)}</b><br><small>${h.state==='escaped'?'逃脫':'出局'}</small></div>`).join('');$('ban').classList.remove('on');
   $('end').style.display='grid';$('ff').style.display='none';$('hint').style.display='none';$('spec').style.display='none';$('touch').style.display='none';
   $('again').style.display=HOST&&PL.length<2?'':'none';$('toMenu').style.display=HOST?'':'none';$('toMenu').textContent=PL.length>1?'回待機室，準備下一場':'回待機室';$('toMenu').classList.toggle('go',PL.length>1);$('endWait').style.display=$('endLeave').style.display=HOST?'none':'';
 }

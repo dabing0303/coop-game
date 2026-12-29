@@ -26,11 +26,11 @@ const KHEAD={
   hunter(m,x,y){const O='#130c14';for(const[a,h]of[[-6,5],[-3,8],[0,10],[3,8],[6,5]])poly(m,[x+a-1.8,y-5.5,x+a,y-6-h,x+a+1.8,y-5.5],'#d9cfae',O,.9);poly(m,[x-7.5,y-7,x+7.5,y-7,x+7,y-4,x-7,y-4],'#8a7a50',O,1);rc(m,'#c22a3a',x-1.2,y-6.6,2.4,2)},
   brute(m,x,y,fx,fy){const O='#130c14';poly(m,[x-7.5,y-3,x-6,y-8,x+6,y-8,x+7.5,y-3],'#5b616c',O,1.2);rc(m,'#8b93a2',x-6,y-7,12,1.4);for(const a of[-5,0,5])rc(m,'#c8ccd4',x+a-.8,y-5.2,1.6,1.6);for(const s of[-1,1])poly(m,[x+s*6.5,y-4,x+s*12,y-6,x+s*13,y-11,x+s*9.5,y-8.5,x+s*6,y-7],'#d9cfae',O,1);
     if(fy>=-.55){poly(m,[x-5+fx*2,y+3,x+5+fx*2,y+3,x+4+fx*2,y+7,x-4+fx*2,y+7],'#6a5a48',O,.9);for(const a of[-3.4,2])poly(m,[x+a+fx*2,y+4.5,x+a+1.6+fx*2,y+4.5,x+a+.8+fx*2,y+.6],'#e8e0c4')}},
-  mother(m,x,y,fx,fy){const O='#130c14',H='#1c1420';for(const s of[-1,1])poly(m,[x+s*3,y-7,x+s*7.8,y-5,x+s*9,y+6,x+s*7.4,y+15,x+s*4.6,y+9,x+s*5.4,y],H,O,.9);poly(m,[x-7.5,y-2,x-6.5,y-8,x,y-10,x+6.5,y-8,x+7.5,y-2,x+2,y-5.5,x-2,y-5.5],H,O,1);if(fy<-.55)poly(m,[x-7,y-6,x+7,y-6,x+7.5,y+13,x,y+16,x-7.5,y+13],H,O,1);
+  mother(m,x,y,fx,fy){const O='#130c14',hair='#1c1420';for(const s of[-1,1])poly(m,[x+s*3,y-7,x+s*7.8,y-5,x+s*9,y+6,x+s*7.4,y+15,x+s*4.6,y+9,x+s*5.4,y],hair,O,.9);poly(m,[x-7.5,y-2,x-6.5,y-8,x,y-10,x+6.5,y-8,x+7.5,y-2,x+2,y-5.5,x-2,y-5.5],hair,O,1);if(fy<-.55)poly(m,[x-7,y-6,x+7,y-6,x+7.5,y+13,x,y+16,x-7.5,y+13],hair,O,1);
     for(const a of[-4,0,4])poly(m,[x+a-1.2,y-8,x+a,y-13+Math.abs(a)*.4,x+a+1.2,y-8],'#e9b8cc',O,.7);rc(m,'#ff5a8a',x-1,y-8.6,2,2)},
   toxic(m,x,y,fx,fy,o){const O='#130c14',t=o.t||0;for(const[a,b,r]of[[-6,-6,3.6],[1,-9,4.4],[6.5,-4,3],[-3,-9,2.6]]){const q=r+Math.sin(t*4+a)*.4;poly(m,[x+a-q,y+b,x+a-q*.5,y+b-q,x+a+q*.5,y+b-q,x+a+q,y+b,x+a+q*.5,y+b+q,x+a-q*.5,y+b+q],'#c6f04a',O,.9);rc(m,'#f6ffc0',x+a-q*.4,y+b-q*.5,1.6,1.4)}
     if(fy>=-.55){poly(m,[x-3+fx*2.5,y+3,x+3+fx*2.5,y+3,x+2+fx*2.5,y+9,x+.4+fx*2.5,y+12,x-1.6+fx*2.5,y+8],'#b6ff3a')}},
-  shade(m,x,y,fx,fy,o){const O='#0a0710',H='#1a1426';poly(m,[x-9,y+7,x-8.5,y-4,x-4,y-11,x+1,y-14,x+5,y-10,x+8.5,y-4,x+9,y+7,x+5.5,y+4,x+5.5,y-3,x,y-6.5,x-5.5,y-3,x-5.5,y+4],H,O,1.2);if(fy<-.55)poly(m,[x-8,y-5,x+8,y-5,x+8.5,y+8,x-8.5,y+8],H,O,1);
+  shade(m,x,y,fx,fy,o){const O='#0a0710',hair='#1a1426';poly(m,[x-9,y+7,x-8.5,y-4,x-4,y-11,x+1,y-14,x+5,y-10,x+8.5,y-4,x+9,y+7,x+5.5,y+4,x+5.5,y-3,x,y-6.5,x-5.5,y-3,x-5.5,y+4],hair,O,1.2);if(fy<-.55)poly(m,[x-8,y-5,x+8,y-5,x+8.5,y+8,x-8.5,y+8],hair,O,1);
     else{m.save();m.shadowColor='#c58bff';m.shadowBlur=8;for(const s of[-1,1])poly(m,[x+fx*3+s*3.4,y-.8,x+fx*3+s*.8,y+.8,x+fx*3+s*3,y+2],'#e2c4ff');m.restore()}}};
 
 /* 指定了殭屍王時，揭曉前看不到別人的名字，也看不出誰是真人 */
@@ -53,6 +53,8 @@ function drawUnit(u,me,t){
   if(u.king){if(u.stag>1&&u.stun<=0){rc(ctx,'rgba(10,6,12,.85)',-17,top-9,34,5);rc(ctx,'#ffe08c',-16,top-8,32*Math.min(1,u.stag/kStag(u)),3)}}
   else if(me||r<1){rc(ctx,'rgba(10,6,12,.85)',-14,top,28,5);rc(ctx,z?'#a4d65e':r>.5?'#4fce7f':r>.25?'#ffb347':'#ff3b55',-13,top+1,26*r,3)}
   if(u.useT>0){rc(ctx,'rgba(10,6,12,.85)',-14,top-7,28,5);rc(ctx,'#5dff9a',-13,top-6,26*(1-u.useT/WPN.med.use),3)}
+  if(z&&me&&!u.ai&&u.sw<=0){ctx.save();ctx.globalAlpha=.3;ctx.strokeStyle='#d6f0a0';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(0,0,u.r+zReach(u)+6,Math.atan2(fy,fx)-.8,Math.atan2(fy,fx)+.8);ctx.stroke();ctx.restore()}
+  if(z&&u.sw>0){const R=u.r+zReach(u)+8,k=1-u.sw/.2,a=Math.atan2(fy,fx);ctx.save();ctx.globalAlpha=al*(1-k)*.9;ctx.lineCap='round';ctx.strokeStyle=u.king?'#ffd9c0':'#d6f0a0';for(const q of[.62,.8,.98]){ctx.lineWidth=u.king?3.2:2.2;ctx.beginPath();ctx.arc(0,-2,R*q,a-.95+k*.5,a-.95+Math.min(1.9,k*2.6+.5));ctx.stroke()}ctx.restore()}
   if(cl<.3){ctx.restore();return}
   if(z&&u.ai&&(u.lungeW>0||u.biW>0&&u.king)){const Y=top-14;ctx.save();ctx.translate(0,Y);poly(ctx,[-5,-9,5,-9,3,4,-3,4],'#ff3b55','#1a0508',2);poly(ctx,[-3,7,3,7,3,11,-3,11],'#ff3b55','#1a0508',2);ctx.restore()}
   if(u.stun>0)for(let i=0;i<3;i++){const a=t*5+i*2.09;poly(ctx,[Math.cos(a)*13-2.4,top+4+Math.sin(a)*4,Math.cos(a)*13,top+1.6+Math.sin(a)*4,Math.cos(a)*13+2.4,top+4+Math.sin(a)*4,Math.cos(a)*13,top+6.4+Math.sin(a)*4],'#ffe08c')}

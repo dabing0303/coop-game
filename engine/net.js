@@ -1,5 +1,5 @@
 /* 每個人類留 0.45 秒的走過路線；瞬移、被拉走時清掉，免得抓到殘影 */
-function trailStep(){for(const h of G.humans){const L=h.trail||(h.trail=[]),l=L[L.length-1];if(l&&Math.hypot(l[1]-h.x,l[2]-h.y)>26)L.length=0;L.push([G.time,h.x,h.y]);while(L.length&&L[0][0]<G.time-.45)L.shift()}}
+function trailStep(){for(const h of[...G.humans,...G.ghosts]){const L=h.trail||(h.trail=[]),l=L[L.length-1];if(l&&Math.hypot(l[1]-h.x,l[2]-h.y)>26)L.length=0;L.push([G.time,h.x,h.y]);while(L.length&&L[0][0]<G.time-.45)L.shift()}}
 /* 朋友畫面落後的時間＝補間 0.11＋傳送間隔約 0.05＋來回延遲，最多補 0.35 秒 */
 const lagOf=g=>{const p=PL.find(q=>q.id===g.pid);return Math.min(.35,.16+Math.max(0,p&&p.ping>0?p.ping:0)/1000)};
 /* ---------- 連線：主機運算，朋友端送操作、收快照 ---------- */

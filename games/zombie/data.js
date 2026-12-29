@@ -1,12 +1,13 @@
 /* ========== 殭屍王的種類 ==========
-   sp 速度、bite 咬多痛、stag 累積多少傷害會暈、knock 被打退多少（1 正常）、slow 被打時剩多少速度、lunge 飛撲冷卻（0 不能飛撲）、
+   reach 手多長（從身體邊緣算，32 是 1 格）、sp 速度、bite 咬多痛、stag 累積多少傷害會暈、knock 被打退多少（1 正常）、slow 被打時剩多少速度、lunge 飛撲冷卻（0 不能飛撲）、
    rev 復活手下的時間倍數、scale 體型、skin/eye/glow 顏色、cd 技能冷卻、q 技能名稱、ic 圖示 */
 const KT={
-  hunter:{name:'獵王',sp:140,bite:4,stag:18,knock:.35,slow:.55,lunge:6,rev:1,scale:1.35,skin:'#6f8f4a',eye:'#ff4632',glow:'150,220,70',cd:18,q:'感應人類',ic:'sense',trait:'各項平均，飛撲冷卻短',act:'4 秒內看到所有人類的位置',weak:'沒有特別突出的地方',warn:'躲起來也會被他感應到'},
-  brute:{name:'巨屍王',sp:126,bite:5,stag:30,knock:.08,slow:.85,lunge:0,rev:1,scale:1.7,skin:'#7f8a62',eye:'#ffb02e',glow:'220,150,60',cd:10,q:'震地',ic:'quake',trait:'咬人很痛，幾乎打不退，也很難打暈',act:'震開身邊 3 格的人，並讓他們變慢 2 秒',weak:'跑得比一般殭屍慢，不能飛撲',warn:'他跑得慢但咬人很痛，別靠近'},
-  mother:{name:'屍母',sp:141,bite:3,stag:15,knock:.35,slow:.52,lunge:5.5,rev:.5,scale:1.35,skin:'#aab79c',eye:'#ff5a8a',glow:'230,120,170',cd:12,q:'群起',ic:'rise',trait:'復活手下只要一半時間，8 格內的手下跑得更快',act:'8 格內的屍體全部站起來',weak:'咬人比較輕，沒有手下時很弱',warn:'打倒的殭屍會一起站起來，先把她打暈'},
-  toxic:{name:'毒王',sp:141,bite:3,stag:18,knock:.35,slow:.55,lunge:8,rev:1,scale:1.4,skin:'#8fbf3a',eye:'#f4ff5a',glow:'170,240,40',cd:10,q:'毒霧',ic:'gas',trait:'咬到會中毒，再扣 3 滴血',act:'往游標方向吐毒霧，留 6 秒，人在裡面會扣血、看不遠',weak:'飛撲冷卻最長，毒霧看得到也躲得掉',warn:'別待在毒霧裡，急救包可以解毒'},
-  shade:{name:'影王',sp:143,bite:4,stag:16,knock:.35,slow:.55,lunge:5,rev:1,scale:1.3,skin:'#3d3650',eye:'#c58bff',glow:'150,90,230',cd:11,q:'潛行',ic:'veil',trait:'跑得最快，離人 4 格以外很難看見',act:'隱身 3 秒並加速，咬人就現形',weak:'被打到會馬上現形，也比較容易被打暈',warn:'遠遠看不到他，聽到心跳聲就要小心'}};
+  hunter:{name:'獵王',reach:30,sp:140,bite:4,stag:18,knock:.35,slow:.55,lunge:6,rev:1,scale:1.35,skin:'#6f8f4a',eye:'#ff4632',glow:'150,220,70',cd:18,q:'感應人類',ic:'sense',trait:'各項平均，飛撲冷卻短',act:'4 秒內看到所有人類的位置',weak:'沒有特別突出的地方',warn:'躲起來也會被他感應到'},
+  brute:{name:'巨屍王',reach:38,sp:123,bite:5,stag:30,knock:.08,slow:.85,lunge:0,rev:1,scale:1.7,skin:'#7f8a62',eye:'#ffb02e',glow:'220,150,60',cd:10,q:'震地',ic:'quake',trait:'咬人很痛，幾乎打不退，也很難打暈',act:'震開身邊 3 格的人，並讓他們變慢 2 秒',weak:'跑得比一般殭屍慢，不能飛撲',warn:'他跑得慢但咬人很痛，別靠近'},
+  mother:{name:'屍母',reach:34,sp:141,bite:3,stag:18,knock:.35,slow:.52,lunge:5.5,rev:.5,scale:1.35,skin:'#aab79c',eye:'#ff5a8a',glow:'230,120,170',cd:12,q:'群起',ic:'rise',trait:'復活手下只要一半時間，8 格內的手下跑得更快',act:'8 格內的屍體全部站起來',weak:'咬人比較輕，沒有手下時很弱',warn:'打倒的殭屍會一起站起來，先把她打暈'},
+  toxic:{name:'毒王',reach:28,sp:141,bite:3,stag:18,knock:.35,slow:.55,lunge:8,rev:1,scale:1.4,skin:'#8fbf3a',eye:'#f4ff5a',glow:'170,240,40',cd:10,q:'毒霧',ic:'gas',trait:'咬到會中毒，再扣 3 滴血',act:'往游標方向吐毒霧，留 6 秒，人在裡面會扣血、看不遠',weak:'飛撲冷卻最長，毒霧看得到也躲得掉',warn:'別待在毒霧裡，急救包可以解毒'},
+  shade:{name:'影王',reach:28,sp:140,bite:4,stag:14,knock:.35,slow:.55,lunge:6.5,rev:1,scale:1.3,skin:'#3d3650',eye:'#c58bff',glow:'150,90,230',cd:11,q:'潛行',ic:'veil',trait:'離人 4 格以外很難看見',act:'隱身 3 秒並加速，咬人就現形',weak:'被打到會馬上現形，也比較容易被打暈',warn:'遠遠看不到他，聽到心跳聲就要小心'}};
+const zReach=z=>z.king?kOf(z).reach:BITE.reach;
 const KTS=Object.keys(KT),kOf=u=>KT[u.kt]||KT.hunter,QUAKE={r:3,wind:.45,slow:2,push:46},GAS={r:1.9,t:6,far:4.5,every:1.15},VEIL={t:3,sp:1.35,far:4,near:1.6};
 /* 殭屍王越多，每一隻越弱：跑得沒那麼快、咬得輕一點、比較容易被打暈，復活手下也比較慢 */
 const kStag=u=>Math.round(kOf(u).stag*[1,.56,.4][N_KING-1]),kSp=u=>kOf(u).sp-[0,10,16][N_KING-1],kBite=u=>Math.max(2,kOf(u).bite-(N_KING>1?1:0)),kRev=u=>REVIVE_T*kOf(u).rev*[1,2,3][N_KING-1],kSlow=u=>kOf(u).slow*[1,.82,.73][N_KING-1];

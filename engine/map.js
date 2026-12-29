@@ -67,7 +67,7 @@ function genMap(){
       const out=[pool.slice().sort((a,b)=>Math.hypot(a.x-r.cx,a.y-r.cy)-Math.hypot(b.x-r.cx,b.y-r.cy))[0]];
       while(out.length<n){let best=null,bd=-1;for(const p of pool){if(out.includes(p))continue;const d=Math.min(...out.map(o=>Math.hypot(o.x-p.x,o.y-p.y)));if(d>bd){bd=d;best=p}}if(!best)break;out.push(best)}
       while(out.length<n)out.push(out[out.length-1]);return out.map(p=>({x:p.x*T+T/2,y:p.y*T+T/2}))};
-    for(const r of humanRooms)r.spawns=pickSp(r,4);ghostRoom.spawns=pickSp(ghostRoom,2)}
+    for(const r of humanRooms)r.spawns=pickSp(r,6);ghostRoom.spawns=pickSp(ghostRoom,2)}
   gridVer++;
   return {tasks,exitCands:cands,spawnRooms};
 }

@@ -22,3 +22,5 @@ const angDiff=(a,b)=>{let d=Math.abs(a-b)%(Math.PI*2);return d>Math.PI?Math.PI*2
 function setHTML(el,h){if(el._h===h)return false;el._h=h;el.innerHTML=h;return true}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+/* 照表格取值，表格中間的用比例算 */
+const along=(t,x,i)=>{let a=t[0],b=t[t.length-1];for(const r of t){if(r[0]<=x)a=r;if(r[0]>=x){b=r;break}}return Math.round(a===b?a[i]:a[i]+(b[i]-a[i])*(x-a[0])/(b[0]-a[0]))};

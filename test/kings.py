@@ -25,6 +25,7 @@ async def main():
       print('  技能：冷卻',round(await h(F+'.senseCd'),1),'感應',await h('G.senseT>0'),'屍體剩',await h("G.humans.filter(u=>u.state==='corpse').length"),'房主被推',round(await h('G.player.x')-x),'變慢',await h('G.player.slowH>0'),'毒霧 房主/朋友',await h('G.gas.length'),await g('G.gas.length'),'隱身',await g('G.player.hid>0'),'房主看到的清楚度',await h('clearness('+F+',G.player).toFixed(2)'))
       if k=='shade': await h("G.player.x+=0;"+F+".x-=0"); 
       await H.screenshot(path=f'out/k_{k}1.png'); await G.screenshot(path=f'out/k_{k}2.png'); await w(1800); print('  2 秒後血量',hp,'→',await h('G.player.hp'))
+      await h("(()=>{const F="+F+",P=G.player;P.x=F.x+46;P.y=F.y;P.inv=0;P.hp=10;P.pois=0;G.gas=[];F.hid=0;F.cdT=0})()"); await w(250); await G.mouse.down(); await w(230); await G.screenshot(path=f'out/k_{k}bite.png'); await G.mouse.up(); await w(250); print('  隔 46 像素咬（以前上限 35）',10,'→',await h('G.player.hp')); await h('G.player.inv=0;G.player.pois=0;G.player.hp=10;0')
       if k=='brute': await G.keyboard.press('Space'); await w(200); print('  飛撲(應該不行)',await h(F+'.lungeT'),'格數',await gf.inner_text('.slots'))
       if k=='toxic':
         await h("(()=>{const F="+F+",P=G.player;G.gas=[];P.pois=0;P.hp=10;P.inv=0;hurtH(P,F,3)})()"); await w(6200); print('  被咬 3 滴加中毒',10,'→',await h('G.player.hp'))

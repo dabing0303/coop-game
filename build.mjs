@@ -5,12 +5,12 @@ import fs from 'fs';import path from 'path';import {buildSync,transformSync} fro
 const ROOT=import.meta.dirname,rd=(...p)=>fs.readFileSync(path.join(ROOT,...p),'utf8'),has=(...p)=>fs.existsSync(path.join(ROOT,...p));
 const esc=s=>s.replace(/<\/script/g,'<\\/script');
 /* 載入順序：遊戲設定 → 引擎 → 遊戲內容 → 啟動。全部在同一個範圍裡，彼此可以直接呼叫 */
-const ENGINE=['core','audio','path','map','scene','cast','fx','input','vision','tasks','ui','lobby','net'];
+const ENGINE=['core','audio','path','map','scene','cast','fx','input','vision','human','tasks','ui','lobby','net'];
 const GAME=['data','skills','input','ai','sim','view','hud','lobby','net'];
 const lint=new ESLint({overrideConfigFile:true,overrideConfig:[{languageOptions:{ecmaVersion:2023,sourceType:'script',globals:{...globals.browser,Net:'readonly'}},rules:{'no-undef':'error','no-redeclare':'error','no-dupe-keys':'error','no-unreachable':'error','no-const-assign':'error'}}]});
 async function check(parts,name){      // 找出打錯的名字，並指出在哪個檔案的哪一行
-  const code=parts.map(p=>p[1]).join('\n'),[r]=await lint.lintText(code);if(!r.messages.length)return code;
-  for(const m of r.messages){let l=m.line;for(const[f,s]of parts){const n=s.split('\n').length;if(l<=n){console.error(`${f}:${l}  ${m.message}`);break}l-=n}}
+  const code=parts.map(p=>p[1]).join('\n'),[r]=await lint.lintText(code);if(name!=='shell')for(const[f,t]of parts)t.split('\n').forEach((l,n)=>{const m=/(?<![\w$.])(?:const|let|var) (?:[^;(]*,)?(T|W|H|G)=/.exec(l);if(m&&!/^(let|const|var) /.test(l))r.messages.push({line:0,where:`${f}:${n+1}`,message:`${m[1]} 是共用變數（格子大小、地圖寬高、遊戲狀態），區域變數請換個名字`})});if(!r.messages.length)return code;
+  for(const m of r.messages){if(m.where){console.error(`${m.where}  ${m.message}`);continue}let l=m.line;for(const[f,s]of parts){const n=s.split('\n').length;if(l<=n){console.error(`${f}:${l}  ${m.message}`);break}l-=n}}
   console.error(`✖ ${name} 有 ${r.messages.length} 個問題，沒有產生檔案`);process.exit(1)}
 async function game(id){
   const dir='games/'+id,meta=JSON.parse(rd(dir,'game.json')),part=(...p)=>[p.join('/'),rd(...p)];
