@@ -13,41 +13,57 @@ function wHand(m,o){if(o.w==='none')return;const{fx,fy}=o,sd=fx<0?-1:1,a=Math.at
 const GART={};
 function groundSpr(k){if(GART[k])return GART[k];const n=46,c=document.createElement('canvas');c.width=c.height=n*3;const m=c.getContext('2d');m.scale(3,3);m.translate(n/2,n/2);m.rotate(k==='med'||k==='ammo'?0:-.5);m.scale(1.35,1.35);m.translate(-5,0);wpnArt(m,k);
   const o=document.createElement('canvas');o.width=o.height=c.width;const q=o.getContext('2d');for(let a=0;a<10;a++)q.drawImage(c,Math.cos(a*.6283)*5,Math.sin(a*.6283)*5);q.globalCompositeOperation='source-in';q.fillStyle=WPN[k].c;q.fillRect(0,0,o.width,o.height);return GART[k]={c,o,n}}
-const skin=o=>o.king?'#6f8f4a':'#93ad68';
+const skin=o=>o.king?kOf(o).skin:'#93ad68';
 /* 殭屍外型：同一個人，膚色發綠、衣服破爛、雙手往前伸 */
 function zHands(m,o){const{fx,fy}=o,a=Math.atan2(fy,fx),r=9+(o.reach||0)*7;m.save();m.translate(0,0);for(const s of[-1,1]){const px=Math.cos(a+s*.55),py=Math.sin(a+s*.55),x=px*5,y=py*3+1,X=Math.cos(a+s*.32)*r,Y=Math.sin(a+s*.32)*r*.8+1;m.strokeStyle='#130c14';m.lineWidth=4.6;m.lineCap='butt';m.beginPath();m.moveTo(x,y);m.lineTo(X,Y);m.stroke();m.strokeStyle=skin(o);m.lineWidth=2.8;m.beginPath();m.moveTo(x,y);m.lineTo(X,Y);m.stroke();for(const k of[-.4,0,.4])rc(m,'#e8e0c4',X+Math.cos(a+k)*2.4-.6,Y+Math.sin(a+k)*2-.6,1.3,1.3)}m.restore()}
-function zRags(m,o){poly(m,[-8,4,-5,8,-3,4,0,9,3,5,5,9,8,4,8,10,-8,10],'rgba(18,12,16,.55)');poly(m,[-6,-3,-1,0,-4,4,-7,2],'rgba(110,18,28,.8)');poly(m,[3,1,6,0,6,5,4,6],skin(o))}
+function zRags(m,o){if(o.king&&o.kt==='brute'){for(const s of[-1,1])poly(m,[s*4,-6,s*11,-5,s*12.5,1,s*8,3,s*5,-1],'#5b616c','#130c14',1.1);poly(m,[-7,1,7,1,7,4,-7,4],'#3b2a20')}else if(o.king&&o.kt==='mother')poly(m,[-7,1,7,1,10,11,5,9.5,1,12,-3,9.5,-10,11],'#d8cfd0','#130c14',1);else if(o.king&&o.kt==='shade')poly(m,[-8,-5,8,-5,11,11,6,8.5,2,12,-2,8.5,-6,12,-11,10],'#1a1426','#0a0710',1.1);
+  poly(m,[-8,4,-5,8,-3,4,0,9,3,5,5,9,8,4,8,10,-8,10],'rgba(18,12,16,.55)');poly(m,[-6,-3,-1,0,-4,4,-7,2],'rgba(110,18,28,.8)');poly(m,[3,1,6,0,6,5,4,6],skin(o))}
 function zHead(m,o,x,y){const{fx,fy}=o;if(fy>=-.55){poly(m,[x-4+fx*2,y+3,x+4+fx*2,y+3,x+3+fx*2,y+5.6,x-3+fx*2,y+5.6],'#2a0c12');for(const k of[-2.4,0,2])rc(m,'#e8e0c4',x+fx*2+k,y+3,1.2,1.4);rc(m,'#8a1422',x+fx*2-1,y+5,1.4,3)}
   poly(m,[x+1,y-6,x+5,y-5,x+4,y-2,x+2,y-3],'#7a1c2a');
-  if(o.king){const O='#130c14';for(const[a,h]of[[-6,5],[-3,8],[0,10],[3,8],[6,5]])poly(m,[x+a-1.8,y-5.5,x+a,y-6-h,x+a+1.8,y-5.5],'#d9cfae',O,.9);poly(m,[x-7.5,y-7,x+7.5,y-7,x+7,y-4,x-7,y-4],'#8a7a50',O,1);rc(m,'#c22a3a',x-1.2,y-6.6,2.4,2)}}
+  if(o.king)(KHEAD[o.kt]||KHEAD.hunter)(m,x,y,fx,fy,o)}
+/* 每種殭屍王的頭：一眼就能分辨 */
+const KHEAD={
+  hunter(m,x,y){const O='#130c14';for(const[a,h]of[[-6,5],[-3,8],[0,10],[3,8],[6,5]])poly(m,[x+a-1.8,y-5.5,x+a,y-6-h,x+a+1.8,y-5.5],'#d9cfae',O,.9);poly(m,[x-7.5,y-7,x+7.5,y-7,x+7,y-4,x-7,y-4],'#8a7a50',O,1);rc(m,'#c22a3a',x-1.2,y-6.6,2.4,2)},
+  brute(m,x,y,fx,fy){const O='#130c14';poly(m,[x-7.5,y-3,x-6,y-8,x+6,y-8,x+7.5,y-3],'#5b616c',O,1.2);rc(m,'#8b93a2',x-6,y-7,12,1.4);for(const a of[-5,0,5])rc(m,'#c8ccd4',x+a-.8,y-5.2,1.6,1.6);for(const s of[-1,1])poly(m,[x+s*6.5,y-4,x+s*12,y-6,x+s*13,y-11,x+s*9.5,y-8.5,x+s*6,y-7],'#d9cfae',O,1);
+    if(fy>=-.55){poly(m,[x-5+fx*2,y+3,x+5+fx*2,y+3,x+4+fx*2,y+7,x-4+fx*2,y+7],'#6a5a48',O,.9);for(const a of[-3.4,2])poly(m,[x+a+fx*2,y+4.5,x+a+1.6+fx*2,y+4.5,x+a+.8+fx*2,y+.6],'#e8e0c4')}},
+  mother(m,x,y,fx,fy){const O='#130c14',H='#1c1420';for(const s of[-1,1])poly(m,[x+s*3,y-7,x+s*7.8,y-5,x+s*9,y+6,x+s*7.4,y+15,x+s*4.6,y+9,x+s*5.4,y],H,O,.9);poly(m,[x-7.5,y-2,x-6.5,y-8,x,y-10,x+6.5,y-8,x+7.5,y-2,x+2,y-5.5,x-2,y-5.5],H,O,1);if(fy<-.55)poly(m,[x-7,y-6,x+7,y-6,x+7.5,y+13,x,y+16,x-7.5,y+13],H,O,1);
+    for(const a of[-4,0,4])poly(m,[x+a-1.2,y-8,x+a,y-13+Math.abs(a)*.4,x+a+1.2,y-8],'#e9b8cc',O,.7);rc(m,'#ff5a8a',x-1,y-8.6,2,2)},
+  toxic(m,x,y,fx,fy,o){const O='#130c14',t=o.t||0;for(const[a,b,r]of[[-6,-6,3.6],[1,-9,4.4],[6.5,-4,3],[-3,-9,2.6]]){const q=r+Math.sin(t*4+a)*.4;poly(m,[x+a-q,y+b,x+a-q*.5,y+b-q,x+a+q*.5,y+b-q,x+a+q,y+b,x+a+q*.5,y+b+q,x+a-q*.5,y+b+q],'#c6f04a',O,.9);rc(m,'#f6ffc0',x+a-q*.4,y+b-q*.5,1.6,1.4)}
+    if(fy>=-.55){poly(m,[x-3+fx*2.5,y+3,x+3+fx*2.5,y+3,x+2+fx*2.5,y+9,x+.4+fx*2.5,y+12,x-1.6+fx*2.5,y+8],'#b6ff3a')}},
+  shade(m,x,y,fx,fy,o){const O='#0a0710',H='#1a1426';poly(m,[x-9,y+7,x-8.5,y-4,x-4,y-11,x+1,y-14,x+5,y-10,x+8.5,y-4,x+9,y+7,x+5.5,y+4,x+5.5,y-3,x,y-6.5,x-5.5,y-3,x-5.5,y+4],H,O,1.2);if(fy<-.55)poly(m,[x-8,y-5,x+8,y-5,x+8.5,y+8,x-8.5,y+8],H,O,1);
+    else{m.save();m.shadowColor='#c58bff';m.shadowBlur=8;for(const s of[-1,1])poly(m,[x+fx*3+s*3.4,y-.8,x+fx*3+s*.8,y+.8,x+fx*3+s*3,y+2],'#e2c4ff');m.restore()}}};
 
 /* 指定了殭屍王時，揭曉前看不到別人的名字，也看不出誰是真人 */
 const noName=()=>G.hide&&G.time<GRACE;
 /* 把殭屍、拿武器的樣子套到引擎的人物上：z 是殭屍、w 是手上的東西 */
-const fig=(m,o)=>body(m,{...o,look:o.z?{hand:zHands,skin:skin(o),eye:'#ff4632',rags:zRags,head:zHead}:o.w?{hand:wHand}:null});
+const fig=(m,o)=>body(m,{...o,look:o.z?{hand:zHands,skin:skin(o),eye:o.king?kOf(o).eye:'#ff4632',rags:zRags,head:zHead}:o.w?{hand:wHand}:null});
 function drawUnit(u,me,t){
-  const z=!isH(u),K=u.king?1.35:1;ctx.save();ctx.translate(u.x,u.y);let al=1;if(u.inv>0&&Math.floor(t*10)%2)al=.45;ctx.globalAlpha=al;
+  const z=!isH(u),K=u.king?kOf(u).scale:1,cl=z?clearness(u,eyes()):1;ctx.save();ctx.translate(u.x,u.y);let al=1;if(u.inv>0&&Math.floor(t*10)%2)al=.45;al*=cl;ctx.globalAlpha=al;
   const ly=z?0:lying();
-  if(u.king){const p=.16+Math.sin(t*3)*.05,g=ctx.createRadialGradient(0,2,4,0,2,34);g.addColorStop(0,`rgba(150,220,70,${p+.12})`);g.addColorStop(1,'rgba(150,220,70,0)');ctx.fillStyle=g;ctx.fillRect(-34,-32,68,68)}
+  if(u.king){const p=.16+Math.sin(t*3)*.05,g=ctx.createRadialGradient(0,2,4,0,2,34);g.addColorStop(0,`rgba(${kOf(u).glow},${p+.12})`);g.addColorStop(1,`rgba(${kOf(u).glow},0)`);ctx.fillStyle=g;ctx.fillRect(-34,-32,68,68)}
   poly(ctx,[-10*K,9*K,-6*K,5*K,6*K,5*K,10*K,9*K,6*K,13*K,-6*K,13*K],'rgba(0,0,0,.45)');
   const anon=!me&&noName();if(me||!u.ai&&!anon)poly(ctx,[-14*K,9*K,-8*K,3*K,8*K,3*K,14*K,9*K,8*K,15*K,-8*K,15*K],null,me?'#fff':z?'#b6f06a':'#7fe0ff',1.8);
   const ph=walkPh(u),fx=Math.cos(u.face),fy=Math.sin(u.face),s=held(u);ctx.save();ctx.scale(K,K);
   if(ly>0){ctx.translate(5*ly,3*ly);ctx.rotate(1.45*ly);fig(ctx,{cls:u.cls,color:u.color,fx:.2,fy:.9,ph:0,w:'none'})}
   else{if(z){ctx.rotate(Math.sin(ph*.5)*.07);if(u.lungeT>0)ctx.translate(fx*3,fy*3)}ctx.translate(0,-Math.abs(Math.sin(ph))*1.5);
-    fig(ctx,z?{cls:u.cls,color:shade(u.color,.62),fx,fy,ph,z:1,king:u.king,reach:u.lungeT>0||u.sw>0?1:u.biW>0||u.lungeW>0?-.5:Math.sin(t*3+u.i)*.12}:{cls:u.cls,color:u.color,fx,fy,ph,w:s?s.k:'fist',sw:u.sw})}
+    fig(ctx,z?{cls:u.cls,color:shade(u.color,.62),fx,fy,ph,z:1,king:u.king,kt:u.kt,t,reach:u.qW>0?-1:u.lungeT>0||u.sw>0?1:u.biW>0||u.lungeW>0?-.5:Math.sin(t*3+u.i)*.12}:{cls:u.cls,color:u.color,fx,fy,ph,w:s?s.k:'fist',sw:u.sw})}
   if(u.hurtFx>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=u.hurtFx*3;poly(ctx,[-7,-17,7,-17,9,0,7,9,-7,9,-9,0],'rgba(255,255,255,.55)')}
   ctx.restore();ctx.globalAlpha=al;
   const top=-32*K,r=u.hp/u.maxHp;
-  if(u.king){if(u.stag>1&&u.stun<=0){rc(ctx,'rgba(10,6,12,.85)',-17,top-9,34,5);rc(ctx,'#ffe08c',-16,top-8,32*Math.min(1,u.stag/kStag()),3)}}
+  if(u.king){if(u.stag>1&&u.stun<=0){rc(ctx,'rgba(10,6,12,.85)',-17,top-9,34,5);rc(ctx,'#ffe08c',-16,top-8,32*Math.min(1,u.stag/kStag(u)),3)}}
   else if(me||r<1){rc(ctx,'rgba(10,6,12,.85)',-14,top,28,5);rc(ctx,z?'#a4d65e':r>.5?'#4fce7f':r>.25?'#ffb347':'#ff3b55',-13,top+1,26*r,3)}
   if(u.useT>0){rc(ctx,'rgba(10,6,12,.85)',-14,top-7,28,5);rc(ctx,'#5dff9a',-13,top-6,26*(1-u.useT/WPN.med.use),3)}
+  if(cl<.3){ctx.restore();return}
   if(z&&u.ai&&(u.lungeW>0||u.biW>0&&u.king)){const Y=top-14;ctx.save();ctx.translate(0,Y);poly(ctx,[-5,-9,5,-9,3,4,-3,4],'#ff3b55','#1a0508',2);poly(ctx,[-3,7,3,7,3,11,-3,11],'#ff3b55','#1a0508',2);ctx.restore()}
   if(u.stun>0)for(let i=0;i<3;i++){const a=t*5+i*2.09;poly(ctx,[Math.cos(a)*13-2.4,top+4+Math.sin(a)*4,Math.cos(a)*13,top+1.6+Math.sin(a)*4,Math.cos(a)*13+2.4,top+4+Math.sin(a)*4,Math.cos(a)*13,top+6.4+Math.sin(a)*4],'#ffe08c')}
-  const nm=u.king?'殭屍王 '+(u.ai?'':u.name):u.name,ny=(u.ai&&!u.king?24:28)*(u.king?1.2:1);ctx.font=`bold ${u.ai&&!u.king?10:12}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.strokeStyle='rgba(10,6,12,.8)';if(!anon){ctx.strokeText(nm,0,ny);ctx.fillStyle=me?'#fff':u.king?'#ffb0a0':z?'#c6e89a':u.ai?'rgba(255,255,255,.8)':'#7fe0ff';ctx.fillText(nm,0,ny)}ctx.restore()}
+  const nm=u.king?kOf(u).name+(u.ai?'':' '+u.name):u.name,ny=(u.ai&&!u.king?24:28)*(u.king?1.2:1);ctx.font=`bold ${u.ai&&!u.king?10:12}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.strokeStyle='rgba(10,6,12,.8)';if(!anon){ctx.strokeText(nm,0,ny);ctx.fillStyle=me?'#fff':u.king?'#ffb0a0':z?'#c6e89a':u.ai?'rgba(255,255,255,.8)':'#7fe0ff';ctx.fillText(nm,0,ny)}ctx.restore()}
+function drawGas(g,t){const R=GAS.r*T,a=Math.min(1,g.t/1,(GAS.t-g.t)*3+.2);ctx.save();ctx.translate(g.x,g.y);
+  for(let i=0;i<9;i++){const q=i*.7+t*(i%2?.35:-.28),d=i?R*.52:0,x=Math.cos(q+i)*d,y=Math.sin(q+i)*d*.9,r=R*(.5+.07*Math.sin(t*2+i*2)),c=ctx.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,`rgba(150,215,40,${.3*a})`);c.addColorStop(1,'rgba(120,190,30,0)');ctx.fillStyle=c;ctx.fillRect(x-r,y-r,r*2,r*2)}
+  ctx.globalAlpha=.55*a;ctx.setLineDash([7,6]);ctx.lineDashOffset=-t*14;ctx.strokeStyle='#c6f04a';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.stroke();ctx.restore();if(Math.random()<.25)fxP(g.x+(Math.random()-.5)*R*1.4,g.y+(Math.random()-.5)*R*1.4,{c:'#d6ff6a',up:26,sp:8,life:1,sz:2.2})}
 function drawLying(u,t){ctx.save();ctx.translate(u.x,u.y);poly(ctx,[-13,6,-8,1,10,1,15,6,10,11,-9,11],'rgba(0,0,0,.45)');
   if(u.state==='turning'){const k=1-u.t/TURN_T;ctx.save();ctx.translate(4+Math.sin(t*38)*k*1.6,2);ctx.rotate(1.45*(u.t<.5?u.t/.5:1));fig(ctx,{cls:u.cls,color:shade(u.color,1-k*.38),fx:.2,fy:.9,ph:0,w:'none',z:k>.45,king:false,reach:0});ctx.restore();
     rc(ctx,'rgba(10,6,12,.9)',-17,-27,34,6);rc(ctx,'#a4d65e',-16,-26,32*k,4);ctx.font='900 11px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillStyle='#d6f0a0';ctx.fillText('正在變殭屍',0,-32)}
-  else{ctx.globalAlpha=Math.min(1,u.t/3);const K=u.king?1.35:1;ctx.save();ctx.scale(K,K);poly(ctx,[-14,8,-9,3,-2,6,6,2,14,7,9,13,-2,11,-10,14],'rgba(70,96,30,.6)');ctx.translate(4,2);ctx.rotate(1.45);fig(ctx,{cls:u.cls,color:shade(u.color,.45),fx:.2,fy:.9,ph:0,z:1,reach:-.8});ctx.restore();
+  else{const wake=u.t<3?1-u.t/3:0;if(wake)ctx.translate(Math.sin(t*40)*wake*2,0);const K=u.king?1.35:1;ctx.save();ctx.scale(K,K);poly(ctx,[-14,8,-9,3,-2,6,6,2,14,7,9,13,-2,11,-10,14],'rgba(70,96,30,.6)');ctx.translate(4,2);ctx.rotate(1.45);fig(ctx,{cls:u.cls,color:shade(u.color,.45),fx:.2,fy:.9,ph:0,z:1,reach:-.8});ctx.restore();
     if(u.rv>0){rc(ctx,'rgba(10,6,12,.9)',-17,-24,34,6);rc(ctx,'#b6f06a',-16,-23,32*u.rv,4)}
     if(!isH(G.player)||!u.ai){ctx.font='bold 10px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillStyle='#c6e89a';ctx.fillText(`${u.name} ${Math.ceil(u.t)}`,0,26)}}
   ctx.restore()}
@@ -55,12 +71,12 @@ function drawLying(u,t){ctx.save();ctx.translate(u.x,u.y);poly(ctx,[-13,6,-8,1,1
 /* ---------- 觀戰 ---------- */
 function specList(){const a=G.humans.filter(u=>u.state==='alive'),s=(k)=>[...a.filter(u=>u.kind===k&&!u.ai),...a.filter(u=>u.kind===k&&u.ai)],mine=G.player.state==='escaped'?'h':'z',o=mine==='h'?'z':'h',L=s(mine);return SPEC==='team'&&L.length?L:[...L,...s(o)]}
 function camTarget(){if(!G.spectate)return G.player;const l=specList();if(!l.length)return G.player;let i=l.indexOf(G.spec);if(i<0){i=!G.spec?0:Math.min(G.specI||0,l.length-1);G.spec=l[i]}G.specI=i;return G.spec}
-const picOf=u=>unitPic(u.cls,isH(u)?u.color:shade2(u.color,.62),!isH(u),u.king);
+const picOf=u=>unitPic(u.cls,isH(u)?u.color:shade2(u.color,.62),!isH(u),u.king,u.kt);
 const shade2=(c,k)=>'#'+[1,3,5].map(i=>clamp(Math.round(parseInt(c.slice(i,i+2),16)*k),0,255).toString(16).padStart(2,'0')).join('');
-function unitPic(cls,color,z,king){const id=cls+color+(z?'z':'')+(king?'k':'');if(PIC[id])return PIC[id];const c=document.createElement('canvas');c.width=c.height=112;const m=c.getContext('2d');m.scale(king?3:3.5,king?3:3.5);m.translate(king?18.5:16,king?26:22);fig(m,{cls,color,fx:.45,fy:.6,ph:0,z,king,reach:0,w:'none'});return PIC[id]=c.toDataURL()}
+function unitPic(cls,color,z,king,kt){const id=cls+color+(z?'z':'')+(king?'k'+kt:'');if(PIC[id])return PIC[id];const c=document.createElement('canvas');c.width=c.height=112;const m=c.getContext('2d');m.scale(king?3:3.5,king?3:3.5);m.translate(king?18.5:16,king?26:22);fig(m,{cls,color,fx:.45,fy:.6,ph:0,z,king,kt,reach:0,w:'none'});return PIC[id]=c.toDataURL()}
 const uImg=u=>`<img src="${picOf(u)}" alt="">`;
 function specBar(){const on=G.spectate&&G.running;$('spec').style.display=on?'flex':'none';$('hudL').style.display=on?'none':'flex';if(!on)return;const e=camTarget(),l=specList();
-  setHTML($('specWho'),`<span class="sp">${uImg(e)}</span><span class="st"><b${e.ai?'':' class="p"'}>${esc(e.name)}</b>${isH(e)?'人類':e.king?'殭屍王':'殭屍'}<em${isH(e)?'':' class="bad"'}>${e.king?'打不死':e.hp+' / '+e.maxHp+' 血'}</em></span><small>${G.specI+1} / ${l.length}</small>`)}
+  setHTML($('specWho'),`<span class="sp">${uImg(e)}</span><span class="st"><b${e.ai?'':' class="p"'}>${esc(e.name)}</b>${isH(e)?'人類':e.king?kOf(e).name:'殭屍'}<em${isH(e)?'':' class="bad"'}>${e.king?'打不死':e.hp+' / '+e.maxHp+' 血'}</em></span><small>${G.specI+1} / ${l.length}</small>`)}
 function viewTick(dt){const P=G.player;G.role=P.kind;G.spectate=P.state==='gone'||P.state==='escaped';$('ff').style.display=G.spectate&&G.solo&&HOST&&G.running?'block':'none';
   for(const f of G.fts)f.age+=dt;G.fts=G.fts.filter(f=>f.age<1.2);for(const b of G.tr)b.age+=dt;G.tr=G.tr.filter(b=>b.age<.12);G.pulse=Math.max(0,G.pulse-dt*2);G.catchFx=Math.max(0,G.catchFx-dt*1.5);
   if(isH(P)&&P.state==='alive'){let d=1e9;for(const z of G.humans)if(z.kind==='z'&&z.state==='alive')d=Math.min(d,dist(P,z));const R=7*T;if(d<R){G.hb-=dt;if(G.hb<=0){G.hb=.3+d/R*.9;G.pulse=1;thump(.22*(1-d/R)+.04)}}}}
@@ -79,6 +95,8 @@ function render(time){
   if(G.running&&rdt>0){for(const t of G.tasks)if(!t.done&&Math.random()<rdt*14&&G.humans.some(h=>h.working&&h.state==='alive'&&dist(h,t)<taskR(t)))fxP(t.x,t.y-4,{c:Math.random()<.5?'#ffd28a':'#fff7c0',sh:'line',a:-Math.PI/2,spread:2.4,sp:170,g:420,life:.5,sz:1.5});
     if(viewer&&Math.random()<rdt*6){const a=Math.random()*6.28,r=Math.random()*vR;fxP(viewer.x+Math.cos(a)*r,viewer.y+Math.sin(a)*r,{c:isH(viewer)?'#ffd7a0':'#a8d870',sp:8,up:6,life:4,sz:1.1,drag:.2})}}
   for(const it of G.items){if(!onScr(it.x,it.y,30)||!inView(it.x,it.y,8))continue;const S=groundSpr(it.k),b=Math.sin(time*3+it.x)*1.2,d=viewer&&!isH(viewer);ctx.save();ctx.translate(it.x,it.y);poly(ctx,[-10,6,-6,3,7,3,11,6,7,9,-6,9],'rgba(0,0,0,.4)');ctx.globalAlpha=d?.35:.55+Math.sin(time*4+it.y)*.25;if(!d)ctx.drawImage(S.o,-S.n/2,-S.n/2+b,S.n,S.n);ctx.globalAlpha=d?.5:1;ctx.drawImage(S.c,-S.n/2,-S.n/2+b,S.n,S.n);ctx.restore()}
+  for(const g of G.gas)if(onScr(g.x,g.y,80))drawGas(g,time);
+  for(const u of G.humans)if(u.qW>0&&onScr(u.x,u.y,120)){const k=1-u.qW/QUAKE.wind;ctx.save();ctx.globalAlpha=.16+.2*k;ctx.fillStyle='#ff9a3a';ctx.beginPath();ctx.arc(u.x,u.y,QUAKE.r*T*k,0,7);ctx.fill();ctx.globalAlpha=.8;ctx.strokeStyle='#ffb02e';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(u.x,u.y,QUAKE.r*T,0,7);ctx.stroke();ctx.restore()}
   const vis=G.humans.filter(u=>onScr(u.x,u.y,60)&&see(u));
   for(const u of vis)if(u.state==='corpse'||u.state==='turning')drawLying(u,time);
   for(const u of vis.filter(u=>u.state==='alive').sort((a,b)=>a.y-b.y))drawUnit(u,u===cam,time);
@@ -114,7 +132,7 @@ function drawMini(){
   for(const u of G.humans){if(u===v||u.state==='gone'||u.state==='escaped')continue;const s=v&&dist(v,u)<uVis(v)*T&&los(v.x,v.y,u.x,u.y);
     if(isH(u)){if(!v||s||!isH(v)&&G.senseT>0)dot(u,zv&&v?'#ff3b55':u.color,6.5)}
     else if(u.state==='corpse'){if(zv||s)P(X(u),Y(u),[-6,-2,-2,-2,-2,-6,2,-6,2,-2,6,-2,6,2,2,2,2,6,-2,6,-2,2,-6,2],'#b6f06a',OL,2)}
-    else if(zv||s)P(X(u),Y(u),tri(u.king?12:8.5),u.king?'#ff6a4a':'#8fd05a',OL,2)}
+    else if(zv||s&&spotted(v,u))P(X(u),Y(u),tri(u.king?12:8.5),u.king?'#ff6a4a':'#8fd05a',OL,2)}
   if(v){const a=v.face||0,x=X(v),y=Y(v),c=Math.cos(a),s=Math.sin(a),q=(u,w)=>[u*c-w*s,u*s+w*c];P(x,y,[...q(13,0),...q(-8,-9),...q(-4,0),...q(-8,9)],'#fff',OL,2.5)}}
 
 function beginView(){const P=G.player;G.snapT=0;SEL=0;resize();

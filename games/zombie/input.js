@@ -10,7 +10,7 @@ function readLocal(){const P=G.player,I=P.in||(P.in=blankIn());I.d=inDir();const
   I.s=P.sel=isH(P)?SEL:0;for(const k in pressed)pressed[k]=0;return I}
 function playerU(u){const I=u.in||(u.in=blankIn());u.dir=I.d;u.face=u.aim;u.sel=I.s|0;
   if(isH(u)){const t=nearTask(u);u.working=!!(t&&I.e&&!I.f);if(I.G)dropSlot(u,u.sel);if(I.F){const it=nearItem(u);if(it)takeItem(u,it,true)}if(I.f||I.A)fire(u,!!I.A)}
-  else{if(I.L)lunge(u);if(I.Q)sense(u);if(I.f||I.A)biteStart(u)}
+  else{if(I.L)lunge(u);if(I.Q)kingSkill(u);if(I.f||I.A)biteStart(u)}
   doneIn(I)}
 
 cv.addEventListener('mousedown',e=>{if(!G||!G.running||G.paused)return;mouse.x=e.clientX;mouse.y=e.clientY;audio();

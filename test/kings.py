@@ -1,0 +1,35 @@
+"""五種殭屍王：待機室選種類、技能效果、兩邊畫面一致，並輸出截圖到 out/"""
+import asyncio
+from playwright.async_api import async_playwright
+E1='c=>window.__E(c)'
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--disable-features=WebRtcHideLocalIpsWithMdns'])
+    async def mk(n):
+      c=await b.new_context(viewport={'width':1180,'height':664}); g=await c.new_page(); g.on('pageerror',lambda e:print(n,'ERR',str(e)[:300])); await g.goto('file:///home/claude/mini-games/test/test.html'); await g.fill('#name',n); return g
+    H=await mk('大冰'); G=await mk('朋友'); await H.click('#btnHost'); await H.wait_for_timeout(1500); await H.frames[-1].click('#gameTabs button[data-k=zombie]'); await H.wait_for_timeout(1200); hf=H.frames[-1]; code=await hf.inner_text('#lobCode')
+    await G.fill('#code',code); await G.click('#btnJoin'); await G.wait_for_selector('#gameFrame',timeout=45000); await G.wait_for_timeout(2000); gf=G.frames[-1]
+    h=lambda c:hf.evaluate(E1,c); g=lambda c:gf.evaluate(E1,c); w=G.wait_for_timeout; F="G.humans.find(u=>u.pid&&u.pid!=='host')"
+    for k in ('brute','mother','toxic','shade','hunter'):
+      if k=='brute': await gf.click('#kingBox button:has-text("我要當")')
+      await gf.click(f'.kkind button[data-k={k}]'); await w(300)
+      if k=='toxic': await G.screenshot(path='out/k_lobby.png')
+      await gf.click('#goBtn'); await w(400); await hf.click('#goBtn'); await w(600)
+      # 其他人先停住，直接跳到揭曉
+      await h("window.__a||=[aiH,aiZ];aiH=u=>{u.dir={x:0,y:0}};aiZ=aiH;G.time=9.6;0"); await w(1000)
+      print(k,'種類 房主/朋友',await h(F+'.kt'),await g('G.player.kt'),'|',(await hf.inner_text('#ban')).replace('\n',' ｜ '),'|',(await gf.inner_text('#ban')).replace('\n',' ｜ '))
+      await h("""(()=>{const F="""+F+""",P=G.player;let best=null;for(const c of G.cells){const x=(c%W)*32+16,y=((c/W)|0)*32+16;let n=0;for(let a=0;a<12;a++)if(clearLine(x,y,x+Math.cos(a*.52)*120,y+Math.sin(a*.52)*120,12))n++;if(!best||n>best[0])best=[n,x,y]}
+        const O=G.humans.filter(u=>u.ai);O.forEach((u,i)=>{const c=G.cells[(i*37)%G.cells.length];u.x=(c%W)*32+16;u.y=((c/W)|0)*32+16});F.x=best[1];F.y=best[2];F.tp++;F.senseCd=0;P.x=best[1]+78;P.y=best[2]+6;P.sl[0]={k:'shotgun',a:5};SEL=0;P.aim=3.1;
+        O[0].x=best[1]-60;O[0].y=best[2]-50;becomeZ(O[0]);O[1].x=best[1]-70;O[1].y=best[2]+50;becomeZ(O[1]);hurtZ(O[1],99,0,0,0,null);hurtZ(O[0],99,0,0,0,null);O[2].x=best[1]+20;O[2].y=best[2]+80})()""")
+      await H.mouse.move(300,332); await G.mouse.move(590+200,332+16); await w(2600); hp=await h('G.player.hp'); x=await h('G.player.x'); await G.keyboard.press('q'); await w(260); await G.screenshot(path=f'out/k_{k}0.png'); await w(650)
+      print('  技能：冷卻',round(await h(F+'.senseCd'),1),'感應',await h('G.senseT>0'),'屍體剩',await h("G.humans.filter(u=>u.state==='corpse').length"),'房主被推',round(await h('G.player.x')-x),'變慢',await h('G.player.slowH>0'),'毒霧 房主/朋友',await h('G.gas.length'),await g('G.gas.length'),'隱身',await g('G.player.hid>0'),'房主看到的清楚度',await h('clearness('+F+',G.player).toFixed(2)'))
+      if k=='shade': await h("G.player.x+=0;"+F+".x-=0"); 
+      await H.screenshot(path=f'out/k_{k}1.png'); await G.screenshot(path=f'out/k_{k}2.png'); await w(1800); print('  2 秒後血量',hp,'→',await h('G.player.hp'))
+      if k=='brute': await G.keyboard.press('Space'); await w(200); print('  飛撲(應該不行)',await h(F+'.lungeT'),'格數',await gf.inner_text('.slots'))
+      if k=='toxic':
+        await h("(()=>{const F="+F+",P=G.player;G.gas=[];P.pois=0;P.hp=10;P.inv=0;hurtH(P,F,3)})()"); await w(6200); print('  被咬 3 滴加中毒',10,'→',await h('G.player.hp'))
+      if k=='shade':
+        await h(F+".hid=0;"+F+".rvl=0;G.player.x="+F+".x+175"); await w(300); print('  5 格外清楚度',await h('clearness('+F+',G.player).toFixed(2)')); await H.screenshot(path='out/k_shade3.png'); await h("hurtZ("+F+",3,0,0,0,null)"); await w(300); print('  被打後',await h('clearness('+F+',G.player).toFixed(2)'))
+      await h("aiH=window.__a[0];aiZ=window.__a[1];goHome()"); await w(700)
+    await b.close()
+asyncio.run(main())

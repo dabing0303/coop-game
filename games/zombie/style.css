@@ -12,3 +12,6 @@ body.aim canvas#c{cursor:none}.hud.box,#hudR{pointer-events:none}#hudR button,.h
 #lobList .lrow:last-child{border-bottom:0}
 #endTeam .z{opacity:.9}#endTeam .z img{filter:none}#endTeam .z small{color:#b6e08a}
 #kingBox h3{display:flex;align-items:center;gap:12px;justify-content:flex-start;margin-bottom:4px}#kingBox h3 small{margin-left:auto}.kseg{display:flex;gap:4px}#kingBox .kseg button{padding:1px 10px;font-size:13px}#kingBox .kseg button.on{background:var(--ink);color:#17131f}
+#kingBox{height:138px}.kchips{width:100%;height:68px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.kkind{width:100%;display:flex;gap:5px;align-items:center}.kkind span{font-size:13px;color:var(--mut);margin-right:auto;white-space:nowrap}#kingBox .kkind button{display:flex;align-items:center;gap:3px;padding:0 9px 0 4px;height:30px;font-size:13.5px;max-width:none}#kingBox .kkind button[data-k=""]{padding:0 10px}.kkind img{width:27px;height:27px;display:block}.kkind button{overflow:visible!important}
+#detail .dhead{font-size:17px;margin-bottom:3px}#detail .drow2{padding:2.5px 0;font-size:13.5px;line-height:1.45}#detail{padding-top:9px}.lmain{gap:12px}
