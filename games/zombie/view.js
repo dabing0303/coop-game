@@ -110,8 +110,9 @@ function render(time){
   if(viewer){for(const t of G.tasks)if(dist(viewer,t)>vR*.8)drawTask(t,time,true);if(G.exitOpen)for(const ex of G.exits)if(dist(viewer,ex)>vR*.8){ctx.fillStyle='#5dff9a';ctx.font='bold 13px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('出口',ex.x-ex.dx*38,ex.y-ex.dy*38+4)}}
   if(viewer&&!isH(viewer)){
     for(const u of G.humans)if(ally(u)&&u.state==='corpse'&&!see(u)&&viewer.king){const p=.6+Math.sin(time*4)*.2;ctx.save();ctx.translate(u.x,u.y);ctx.globalAlpha=p;poly(ctx,[-9,0,0,-9,9,0,0,9],null,'#b6f06a',2);ctx.fillStyle='#d6f0a0';ctx.font='bold 11px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('屍體 '+Math.ceil(u.t),0,-14);ctx.restore()}
-    if(G.senseT>0)for(const u of G.humans)if(isH(u)&&u.state==='alive'&&!see(u)){ctx.save();ctx.translate(u.x,u.y);ctx.globalAlpha=Math.min(1,G.senseT)*(.65+Math.sin(time*8)*.25);poly(ctx,[-6,-16,6,-16,9,0,7,10,-7,10,-9,0],'rgba(255,59,85,.45)','#ff3b55',2);ctx.restore()}
-    for(const p of G.pings){const a=1-p.age/1.6,r=8+p.age*(p.big?60:30);ctx.strokeStyle=`rgba(255,${p.big?90:150},110,${a})`;ctx.lineWidth=p.big?3:2;poly(ctx,[p.x-r,p.y,p.x-r*.5,p.y-r*.8,p.x+r*.5,p.y-r*.8,p.x+r,p.y,p.x+r*.5,p.y+r*.8,p.x-r*.5,p.y+r*.8],null,ctx.strokeStyle,ctx.lineWidth)}}
+    /* 感應和聲響的位置只有殭屍王知道 */
+    if(viewer.king&&G.senseT>0)for(const u of G.humans)if(isH(u)&&u.state==='alive'&&!see(u)){ctx.save();ctx.translate(u.x,u.y);ctx.globalAlpha=Math.min(1,G.senseT)*(.65+Math.sin(time*8)*.25);poly(ctx,[-6,-16,6,-16,9,0,7,10,-7,10,-9,0],'rgba(255,59,85,.45)','#ff3b55',2);ctx.restore()}
+    if(viewer.king)for(const p of G.pings){const a=1-p.age/1.6,r=8+p.age*(p.big?60:30);ctx.strokeStyle=`rgba(255,${p.big?90:150},110,${a})`;ctx.lineWidth=p.big?3:2;poly(ctx,[p.x-r,p.y,p.x-r*.5,p.y-r*.8,p.x+r*.5,p.y-r*.8,p.x+r,p.y,p.x+r*.5,p.y+r*.8,p.x-r*.5,p.y+r*.8],null,ctx.strokeStyle,ctx.lineWidth)}}
   ctx.textAlign='center';ctx.font='900 14px "Noto Sans TC",sans-serif';for(const f of G.fts)if(inView(f.x,f.y,20)){ctx.globalAlpha=1-f.age/1.2;ctx.fillStyle='#000';ctx.fillText(f.txt,f.x+1,f.y-f.age*24+1);ctx.fillStyle=f.c;ctx.fillText(f.txt,f.x,f.y-f.age*24)}
   ctx.globalAlpha=1;guide(viewer,ox,oy,s,time);
   ctx.setTransform(1,0,0,1,0,0);const P=G.player,cw=cv.width,ch=cv.height,vig=(c,a)=>{const v=ctx.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.32,cw/2,ch/2,Math.max(cw,ch)*.7);v.addColorStop(0,`rgba(${c},0)`);v.addColorStop(1,`rgba(${c},${a})`);ctx.fillStyle=v;ctx.fillRect(0,0,cw,ch)};
@@ -124,21 +125,22 @@ function render(time){
 function drawMini(){
   const sc=8,MW=W*sc,MH=H*sc;if(mini.width!==MW){mini.width=MW;mini.height=MH}
   const c0=camTarget(),z=NEARBY&&c0?2.6:1,vw=MW/z,vh=MH/z,vx=z>1?clamp(c0.x/T*sc-vw/2,0,MW-vw):0,vy=z>1?clamp(c0.y/T*sc-vh/2,0,MH-vh):0,f=z>1?1.5/z:1,edge=(x,y)=>[clamp(x,vx+13*f,vx+vw-13*f),clamp(y,vy+13*f,vy+vh-13*f)];
-  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);const v=eyes(),time=G.lastRT||0,hv=!v||isH(v),zv=!v||!isH(v);mx.imageSmoothingEnabled=false;mx.drawImage(miniBase,0,0,W*sc,H*sc);
+  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);const v=eyes(),time=G.lastRT||0,hv=!v||isH(v),zv=!v||!isH(v),kv=!v||v.king;mx.imageSmoothingEnabled=false;mx.drawImage(miniBase,0,0,W*sc,H*sc);
   const P=(x,y,p,c,o,w)=>poly(mx,p.map((q,i)=>q*f+(i%2?y:x)),c,o,w*f),OL='#0d0814',di=r=>[0,-r,r,0,0,r,-r,0],tri=r=>[0,-r,r,r*.8,-r,r*.8],X=e=>e.x/T*sc,Y=e=>e.y/T*sc;
   for(const t of G.tasks){let x=X(t),y=Y(t);if(t.done){P(x,y,di(4),'#3f7a58');continue}if(t===G.near&&!G.exitOpen&&hv){[x,y]=edge(x,y);P(x,y,di(13+Math.sin(time*5)*2.5),null,'#fff',2.5)}if(t.big)P(x,y,[-11,0,-5.5,-10,5.5,-10,11,0,5.5,10,-5.5,10],'#ffb347',OL,2);else P(x,y,di(7.5),'#ffb347',OL,2)}
   if(G.exitOpen)for(const ex of G.exits){const[x,y]=edge(ex.tx*sc+4,ex.ty*sc+4),k=1+Math.sin(time*6)*.15;P(x,y,[-10*k,-10*k,10*k,-10*k,10*k,10*k,-10*k,10*k],'#5dff9a',OL,2)}
   const dot=(e,c,r)=>P(X(e),Y(e),[-r*.5,-r,r*.5,-r,r,-r*.5,r,r*.5,r*.5,r,-r*.5,r,-r,r*.5,-r,-r*.5],c,OL,2);
   if(hv)for(const it of G.items)if(!v||dist(v,it)<uVis(v)*T&&los(v.x,v.y,it.x,it.y))P(X(it),Y(it),[-5,-5,5,-5,5,5,-5,5],OL,WPN[it.k].c,3);
-  if(zv)for(const p of G.pings){const r=6+p.age*(p.big?14:8);P(X(p),Y(p),di(r),null,`rgba(255,90,90,${1-p.age/1.6})`,2.5)}
+  /* 遠處的提示（聲響、感應到的人、同伴、屍體）只有殭屍王看得到，小殭屍只看得到自己視野內的 */
+  if(kv)for(const p of G.pings){const r=6+p.age*(p.big?14:8);P(X(p),Y(p),di(r),null,`rgba(255,90,90,${1-p.age/1.6})`,2.5)}
   for(const u of G.humans){if(u===v||u.state==='gone'||u.state==='escaped')continue;const s=v&&dist(v,u)<uVis(v)*T&&los(v.x,v.y,u.x,u.y);
-    if(isH(u)){if(!v||s||!isH(v)&&G.senseT>0)dot(u,zv&&v?'#ff3b55':u.color,6.5)}
-    else if(u.state==='corpse'){if(zv||s)P(X(u),Y(u),[-6,-2,-2,-2,-2,-6,2,-6,2,-2,6,-2,6,2,2,2,2,6,-2,6,-2,2,-6,2],'#b6f06a',OL,2)}
-    else if(zv||s&&spotted(v,u))P(X(u),Y(u),tri(u.king?12:8.5),u.king?'#ff6a4a':'#8fd05a',OL,2)}
+    if(isH(u)){if(!v||s||v.king&&G.senseT>0)dot(u,zv&&v?'#ff3b55':u.color,6.5)}
+    else if(u.state==='corpse'){if(kv||s)P(X(u),Y(u),[-6,-2,-2,-2,-2,-6,2,-6,2,-2,6,-2,6,2,2,2,2,6,-2,6,-2,2,-6,2],'#b6f06a',OL,2)}
+    else if(kv||s&&spotted(v,u))P(X(u),Y(u),tri(u.king?12:8.5),u.king?'#ff6a4a':'#8fd05a',OL,2)}
   if(v){const a=v.face||0,x=X(v),y=Y(v),c=Math.cos(a),s=Math.sin(a),q=(u,w)=>[u*c-w*s,u*s+w*c];P(x,y,[...q(13,0),...q(-8,-9),...q(-4,0),...q(-8,9)],'#fff',OL,2.5)}}
 
 function beginView(){const P=G.player;G.snapT=0;SEL=0;resize();
   $('menu').style.display='none';$('end').style.display='none';$('menuGear').style.display='none';$('setM').style.display='none';document.querySelectorAll('.hud').forEach(e=>e.style.display='block');$('hudR').style.display='flex';$('hudL').style.display='flex';closeKeys();closeConf();setNearby(NEARBY);for(const k in pressed)pressed[k]=0;$('ban').classList.remove('on');$('ff').style.display='none';$('log').innerHTML='';$('touch').style.display='none';document.body.classList.add('aim');
   if(G.time>GRACE){addLog('重新連上了，繼續','#5dff9a',1);return}
-  if(!confSame(G.conf,defConf()))addLog(`這場用自訂設定：完成 ${NEED} 個任務開門，${WIN_ESC} 人逃出就贏`,'#ffd36b',1);if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);
+  if(!ruleSame(G.conf))addLog(`這場用自訂設定：完成 ${NEED} 個任務開門，${WIN_ESC} 人逃出就贏`,'#ffd36b',1);if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);
   addLog('找武器、解任務、活著出去。左鍵攻擊，滾輪或數字鍵換武器','#ffb347',1);addLog(`這裡面有 ${N_KING} 個殭屍王，${GRACE} 秒後變身`,'#ff8c5a',1)}

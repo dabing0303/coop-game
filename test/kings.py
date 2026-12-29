@@ -32,5 +32,10 @@ async def main():
       if k=='shade':
         await h(F+".hid=0;"+F+".rvl=0;G.player.x="+F+".x+175"); await w(300); print('  5 格外清楚度',await h('clearness('+F+',G.player).toFixed(2)')); await H.screenshot(path='out/k_shade3.png'); await h("hurtZ("+F+",3,0,0,0,null)"); await w(300); print('  被打後',await h('clearness('+F+',G.player).toFixed(2)'))
       await h("aiH=window.__a[0];aiZ=window.__a[1];goHome()"); await w(700)
+    # 小殭屍看不到遠處提示、殭屍王看得到
+    await gf.click('#goBtn'); await w(400); await hf.click('#goBtn'); await w(600); await h("aiH=u=>{u.dir={x:0,y:0}};aiZ=aiH;noise=()=>{};G.time=9.6;0"); await w(1200)
+    cnt="(()=>{let n=0;const o=poly;poly=(m,p,c,...a)=>{if(m===mx&&(c==='#ff3b55'||c==='#8fd05a'||c==='#ff6a4a'||c==='#b6f06a'||typeof a[0]==='string'&&a[0].startsWith('rgba(255,90')))n++;return o(m,p,c,...a)};drawMini();poly=o;return n})()"
+    await h("(()=>{const O=G.humans.filter(u=>u.ai);becomeZ(O[0]);G.senseT=30;0})()"); keep="G.senseT=30;G.pings=[{x:900,y:900,age:0,big:1}];0"
+    await h(keep); await w(150); print('殭屍王看到的提示數',await g(cnt)); await h(F+'.king=false;0'); await h(keep); await w(150); await h(keep); await w(150); print('變成小殭屍後',await g(cnt)); await G.screenshot(path='out/k_small.png')
     await b.close()
 asyncio.run(main())

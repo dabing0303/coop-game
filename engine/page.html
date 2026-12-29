@@ -25,7 +25,7 @@
     <div class="lcode"><span>房號</span><b id="lobCode"></b><span id="lobWait"></span><button id="copyBtn">複製房號</button><button id="linkBtn">複製連結</button></div>
     <button class="lghost" id="menuGear">設定</button></header>
   <div class="lbody">
-    <aside class="lside"><div id="lobList"></div><section id="diffBox"></section><div id="specBox"></div></aside>
+    <aside class="lside"><div id="lobList"></div><div id="pwBox"><span>強度</span><button id="pwBtn" title="在遊戲設定裡調整"></button></div><div id="specBox"></div></aside>
     <main class="lmain">
       <div class="lseg" id="sideSeg"></div>
       <div id="picks"></div><div id="detail"></div>
@@ -50,6 +50,7 @@
 
 <div id="confM" class="overlay" style="display:none;z-index:6"><div class="card kcard">
   <h2>{{confTitle}}</h2>
+  <div class="lseg" id="confSeg"><button data-t="rule">規則</button><button data-t="power">強度</button></div>
   <div id="confRows"></div>
   <p id="confSum" role="status"></p>
   <p class="kfix" id="confNote"></p>

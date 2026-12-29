@@ -23,8 +23,8 @@ function placeCargo(tasks,spawnRooms){const start=rooms[0].cy*W+rooms[0].cx;
       if(!best)continue;used.add(best.a);used.add(best.b);
       cargos.push({name:names[k],fx:fxs[k],col:CARGO_C[k%CARGO_C.length],x:(best.a%W)*T+T/2,y:((best.a/W)|0)*T+T/2,bx:(best.b%W)*T+T/2,by:((best.b/W)|0)*T+T/2,btx:best.b%W,bty:(best.b/W)|0,len:best.d,state:'hidden',carrier:null,courier:null})}}
   gridVer++;return cargos}
-const newGame=(role,cls)=>startMatch([{id:ME,name:'你',side:role,cls:cls||pick(role==='g'?GCLS_KEYS:CLS_KEYS)}],0);
-function startMatch(players,diff){
+const newGame=(role,cls)=>startMatch([{id:ME,name:'你',side:role,cls:cls||pick(role==='g'?GCLS_KEYS:CLS_KEYS)}]);
+function startMatch(players){
   const conf=okConf(CONF);applyConf(conf);const {tasks,exitCands,spawnRooms}=genMap(),cargos=placeCargo(tasks,spawnRooms);
   conf.need=NEED=Math.min(NEED,tasks.reduce((a,t)=>a+(t.big?2:1),0));      // 萬一有任務放不下，也一定開得了門
   renderMap();
@@ -43,9 +43,9 @@ function startMatch(players,diff){
     const gp=shuffle(Object.keys(GPERS));ghosts.forEach((g,i)=>{g.persKey=gp[i];g.pers=GPERS[gp[i]];g.zone=i===0?1:0;g.visited={};g.waitT=0;g.waited=false})}
   const itemCands=[];{const sd0=bfs(tIdx(humans[0].x,humans[0].y)),noR=[rooms[0],rooms[1],rooms[RX],rooms[RX+1],gs];for(let i=0;i<W*H;i++){if(sd0[i]<0)continue;const tx=i%W,ty=(i/W)|0;if(noR.some(r=>Math.abs(tx-r.cx)<=RW/2&&Math.abs(ty-r.cy)<=RH/2))continue;if(collideW(tx*T+T/2,ty*T+T/2,11)||tasks.some(t=>Math.abs(t.tx-tx)+Math.abs(t.ty-ty)<2))continue;itemCands.push(i)}}
   G={role,cls,humans,ghosts,tasks,items:[],itemCands,itemT:15,cargos,courierT:0,parts:[],shake:0,exit:null,exitCands,done:0,exitOpen:false,exitD:null,time:0,pings:[],graves:[],arrows:[],fts:[],wards:[],smokes:[],hooks:[],traps:[],wisps:[],flashes:[],barriers:[],flareT:0,flareFx:0,escaped:0,dead:0,ghostDowns:0,over:false,running:true,ff:false,player:mine,spectate:false,pulse:0,hb:0,warned:false,catchFx:0};
-  const df=okDiff(diff);G.hB=df.h;G.gB=df.g;G.diff=df.h||df.g?diffText(df):'';      // 房主分別設定兩邊的強度
+  G.diff=pwText(conf);
   G.players=players;G.solo=players.length===1;G.conf=conf;
-  for(const h of humans){h.maxHp+=G.hB;h.hp=h.maxHp}for(const g of ghosts)g.drain=G.gB;
+  for(const h of humans){h.maxHp+=pw('h','hp');h.hp=h.maxHp}for(const g of ghosts)g.drain=pw('g','blood');
   for(let i=0;i<4;i++)spawnItem();
   beginView();
   if(!G.solo)netAll(goMsg());
@@ -64,8 +64,8 @@ function openExit(){
 function touches(g,x,y,h,R){if(Math.hypot(x-h.x,y-h.y)<R)return true;if(!g.rem||!h.trail)return false;const t0=G.time-lagOf(g)-(h.rem?.05:0);return h.trail.some(p=>p[0]>=t0&&Math.hypot(x-p[1],y-p[2])<R+4)}
 function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem);for(const e of rem){e.rx=e.x;e.ry=e.y}
   const P=G.player,GH=G.ghosts;G.time+=dt;
-  for(const h of G.humans){h.inv=Math.max(0,h.inv-dt);h.boostT=Math.max(0,h.boostT-dt);h.stealthT=Math.max(0,h.stealthT-dt);h.leapT=Math.max(0,h.leapT-dt);h.silenceT=Math.max(0,(h.silenceT||0)-dt);h.sprintT=Math.max(0,(h.sprintT||0)-dt);h.adrT=Math.max(0,(h.adrT||0)-dt);h.rootT=Math.max(0,h.rootT-dt);h.chargeT=Math.max(0,h.chargeT-dt);h.skillCd=Math.max(0,h.skillCd-dt*(1+.04*G.hB));h.arrowCd=Math.max(0,h.arrowCd-dt);h.flee=Math.max(0,h.flee-dt);h.slow=Math.max(0,h.slow-dt);if(h.blinkFx){h.blinkFx.age+=dt;if(h.blinkFx.age>.6)h.blinkFx=null}if(h.holyFx)h.holyFx=Math.max(0,h.holyFx-dt*1.5)}
-  for(const g of GH){for(const k of['stun','dashCd','dashT','senseCd','senseT','howlCd','slowT','blindT','lurkT'])g[k]=Math.max(0,g[k]-dt*(k.endsWith('Cd')?1+.04*G.gB:1));g.howlFx=Math.max(0,g.howlFx-dt*1.5);if(g.repelFx){g.repelFx.age+=dt;if(g.repelFx.age>.5)g.repelFx=null}g.hurtFx=Math.max(0,g.hurtFx-dt*3)}
+  for(const h of G.humans){h.inv=Math.max(0,h.inv-dt);h.boostT=Math.max(0,h.boostT-dt);h.stealthT=Math.max(0,h.stealthT-dt);h.leapT=Math.max(0,h.leapT-dt);h.silenceT=Math.max(0,(h.silenceT||0)-dt);h.sprintT=Math.max(0,(h.sprintT||0)-dt);h.adrT=Math.max(0,(h.adrT||0)-dt);h.rootT=Math.max(0,h.rootT-dt);h.chargeT=Math.max(0,h.chargeT-dt);h.skillCd=Math.max(0,h.skillCd-dt*(1+.04*pw('h','cd')));h.arrowCd=Math.max(0,h.arrowCd-dt);h.flee=Math.max(0,h.flee-dt);h.slow=Math.max(0,h.slow-dt);if(h.blinkFx){h.blinkFx.age+=dt;if(h.blinkFx.age>.6)h.blinkFx=null}if(h.holyFx)h.holyFx=Math.max(0,h.holyFx-dt*1.5)}
+  for(const g of GH){for(const k of['stun','dashCd','dashT','senseCd','senseT','howlCd','slowT','blindT','lurkT'])g[k]=Math.max(0,g[k]-dt*(k.endsWith('Cd')?1+.04*pw('g','cd'):1));g.howlFx=Math.max(0,g.howlFx-dt*1.5);if(g.repelFx){g.repelFx.age+=dt;if(g.repelFx.age>.5)g.repelFx=null}g.hurtFx=Math.max(0,g.hurtFx-dt*3)}
   for(const h of G.humans)if(G.time<WAKE){h.dir={x:0,y:0};h.working=false;if(h.in)doneIn(h.in)}else if(h.state==='alive')h.ai?aiHuman(h,dt):playerHuman(h);else if(h.in)doneIn(h.in);
   for(const t of G.tasks)if(t.sabCd>0)t.sabCd-=dt;
   for(const g of GH){g.ai?aiGhost(g,dt):playerGhost(g);if(g.down<=0)autoSab(g)}
@@ -121,7 +121,7 @@ function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem
     if(near&&h.hp<h.maxHp){h.healT+=dt;if(h.healT>=HEAL_TIME){h.healT=0;h.hp++;ft(h.x,h.y-22,'+1','#5dff9a')}}else h.healT=0}
   // 任務
   for(const t of G.tasks){if(t.done)continue;const ws=G.humans.filter(h=>h.state==='alive'&&h.working&&dist(h,t)<taskR(t));if(!ws.length)continue;
-    t.prog+=dt/(t.big?BIG_TIME:TASK_TIME)*(1+.03*G.hB)*(G.taskMul||1)*Math.min(3.5,ws.reduce((a,w)=>a+(w.cls==='engineer'?1.5:1),0));
+    t.prog+=dt/(t.big?BIG_TIME:TASK_TIME)*(1+.03*pw('h','task'))*(G.taskMul||1)*Math.min(3.5,ws.reduce((a,w)=>a+(w.cls==='engineer'?1.5:1),0));
     for(const w of ws){const before=lvOf(w);w.xp=(w.xp||0)+dt*(w.cls==='engineer'?1.5:1);const after=lvOf(w);if(after>before){w.maxHp+=LV_HP*(after-before);w.hp+=LV_HP*(after-before);ft(w.x,w.y-36,'Lv.'+after+'！','#7fe0ff');fxRing(w.x,w.y,50,'#7fe0ff',.8,4);fxP(w.x,w.y,{n:22,c:'#7fe0ff',sh:'star',sp:40,up:90,life:1.2,sz:2.5,jit:24,drag:1});if(!w.ai){addLog(`你升到 Lv.${after}！`,'#7fe0ff',1,w);sfx(w,0,880,1320,.2,.06)}}}
     for(const w of ws){w.pingT-=dt;if(w.pingT<=0){w.pingT=2.5;if(hidden(w))continue;G.pings.push({x:t.x,y:t.y,age:0});for(const g of GH)if(dist(t,g)<(g.pers?g.pers.hear:16)*T)g.heard={x:t.x,y:t.y,t:G.time}}}
     if(t.prog>=1){t.prog=1;t.done=true;G.done+=t.big?2:1;fxP(t.x,t.y,{n:30,c:'#5dff9a',sp:220,up:120,g:260,life:1.1,sz:2.5,drag:1.5});fxRing(t.x,t.y,60,'#5dff9a',.8,4);fxP(t.x,t.y,{n:10,c:'#fff7c0',sh:'star',sp:80,up:60,life:1,sz:3});sfx(null,0,660,990,.25,.07);

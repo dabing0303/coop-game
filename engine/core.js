@@ -24,3 +24,5 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 /* 照表格取值，表格中間的用比例算 */
 const along=(t,x,i)=>{let a=t[0],b=t[t.length-1];for(const r of t){if(r[0]<=x)a=r;if(r[0]>=x){b=r;break}}return Math.round(a===b?a[i]:a[i]+(b[i]-a[i])*(x-a[0])/(b[0]-a[0]))};
+/* 這場的強度等級：pw('h','sp') 是人類的速度等級。項目在各遊戲 config.js 的 GAME.power */
+const pw=(side,k)=>G&&G.conf&&G.conf[side+'_'+k]||0;

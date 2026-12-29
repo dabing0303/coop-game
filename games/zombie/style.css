@@ -11,3 +11,4 @@ body.aim canvas#c{cursor:none}.hud.box,#hudR{pointer-events:none}#hudR button,.h
 
 /* 待機室：跟鬼屋同一個版面，只有殭屍這邊換成綠色 */
 #sideSeg button[data-side=g].on{background:#34491f;color:#e2f5c4}.lpicks.g{grid-template-columns:repeat(3,minmax(0,1fr))}.g .pk2.on i{color:#b6e08a}
+.kcol.pw.g h3{color:#b6e08a}

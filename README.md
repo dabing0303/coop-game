@@ -48,7 +48,7 @@
 | 項目 | 意思 |
 |---|---|
 | `mouseWalk` | 按住左鍵是不是走路 |
-| `sides` | 兩邊的名稱和強度說明 |
+| `power` | 兩邊的名稱和強度項目（遊戲設定的「強度」分頁自動產生），規則裡用 `pw('h','sp')` 取等級 |
 | `groups()` | 玩家名單分幾組：`{side, title, note, ps, empty, tag, btn…}` |
 | `spec`、`keyCols`、`confCols` | 觀戰選項、按鍵和設定視窗怎麼分欄 |
 | `drawPick(M)` | 待機室右邊：把陣營、角色、說明交給 `drawPicker`，每款遊戲版面就會一樣 |

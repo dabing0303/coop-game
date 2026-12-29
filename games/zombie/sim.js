@@ -16,10 +16,10 @@ const WPN={
 const WK=Object.keys(WPN),LOOT=WK.filter(k=>WPN[k].w),isGun=k=>!!(k&&WPN[k].range);
 const isH=u=>u.kind==='h',held=u=>u.sl[u.sel],armed=u=>u.sl.some(s=>s&&isGun(s.k)&&s.a>0);
 const living=k=>G.humans.filter(u=>u.kind===k&&u.state==='alive');
-const uVis=u=>isH(u)?HV*(G.gas&&G.gas.length&&inGas(u)?.55:1):ZV+(u.king?1:0)+.2*G.gB;
+const uVis=u=>isH(u)?HV*(G.gas&&G.gas.length&&inGas(u)?.55:1):ZV+(u.king?1:0)+.2*pw('g','vis');
 const uSp=u=>{if(u.state!=='alive'||u.stun>0||G.time<(isH(u)?WAKE:GRACE))return 0;
-  if(isH(u))return H_SP*(1+.015*G.hB)*(u.adr>0?1.35:1)*(u.slowH>0?.55:1)*(u.useT>0?.5:1)*(u.cdT>0&&isGun((held(u)||{}).k)?.82:1);
-  return(u.king?kSp(u):Z_SP*(nearMother(u)?1.16:1))*(u.hid>0?VEIL.sp:1)*(u.qW>0?.1:1)*(1+.015*G.gB)*(G.time>TIME_LIMIT-60?1.08:1)*(u.slowT>0?u.king?kSlow(u):.55:1)*(u.rec>0?.45:1)*(u.biW>0?u.king?1.1:u.ai?.6:.9:1)*(u.lungeW>0?.35:1)*(u.lungeT>0?LUNGE.mul:1)*(u.ai&&G.time<u.noteT?.6:1)};
+  if(isH(u))return H_SP*(1+.015*pw('h','sp'))*(u.adr>0?1.35:1)*(u.slowH>0?.55:1)*(u.useT>0?.5:1)*(u.cdT>0&&isGun((held(u)||{}).k)?.82:1);
+  return(u.king?kSp(u):Z_SP*(nearMother(u)?1.16:1))*(u.hid>0?VEIL.sp:1)*(u.qW>0?.1:1)*(1+.015*pw('g','sp'))*(G.time>TIME_LIMIT-60?1.08:1)*(u.slowT>0?u.king?kSlow(u):.55:1)*(u.rec>0?.45:1)*(u.biW>0?u.king?1.1:u.ai?.6:.9:1)*(u.lungeW>0?.35:1)*(u.lungeT>0?LUNGE.mul:1)*(u.ai&&G.time<u.noteT?.6:1)};
 const spdDir=u=>u.lungeT>0?{x:Math.cos(u.lungeA),y:Math.sin(u.lungeA)}:u.dir;
 
 function bodyHit(e,x,y){const test=b=>{const R=e.r+b.r-(e.kind===b.kind?5:0),dn=Math.hypot(x-b.x,y-b.y);return dn<R&&dn<Math.hypot(e.x-b.x,e.y-b.y)};
@@ -35,7 +35,7 @@ const pool=()=>[...(KINGS.includes('ai')?['ai']:[]),...PL.filter(p=>p.want||KING
 function pickKings(E){const c=pool(),ai=()=>pick(E.filter(u=>u.ai&&!out.includes(u))),out=[];
   for(const id of shuffle(c.slice()).slice(0,N_KING))out.push(id==='ai'?ai():E.find(u=>u.pid===id)||ai());
   while(out.length<N_KING)out.push(c.includes('ai')?ai():pick([...E.filter(u=>u.pid&&!out.includes(u)),null])||ai());return out}
-function startMatch(players,diff){
+function startMatch(players){
   const conf=okConf(CONF);applyConf(conf);const {tasks,exitCands}=genMap();
   conf.need=NEED=Math.min(NEED,tasks.reduce((a,t)=>a+(t.big?2:1),0));renderMap();
   players=players.slice(0,N_HUMAN);const aiN=['小明',...NAMES.slice(1)].filter(n=>!players.some(p=>p.name===n));
@@ -43,15 +43,14 @@ function startMatch(players,diff){
   const sd=bfs(tIdx(rooms[0].spawns[0].x,rooms[0].spawns[0].y)),cells=[],E=[],cl=shuffle(CLS_KEYS.concat(CLS_KEYS)),order=shuffle(players.concat(Array(N_HUMAN-players.length).fill(null)));let ci=0;
   for(let i=0;i<W*H;i++)if(sd[i]>=0&&!collideW((i%W)*T+T/2,((i/W)|0)*T+T/2,11)&&!tasks.some(t=>Math.hypot(t.x-(i%W)*T-16,t.y-((i/W)|0)*T-16)<44))cells.push(i);
   for(let i=0;i<N_HUMAN;i++){const p=order[i];let x=0,y=0;for(let n=0;n<200;n++){const c=pick(cells);x=(c%W)*T+T/2;y=((c/W)|0)*T+T/2;const gap=(9-n*.045)*T;if(!E.some(u=>Math.hypot(u.x-x,u.y-y)<gap))break}
-    E.push(mkUnit(i,{cls:p?p.cls:cl[i%cl.length],name:p?p.name:aiN[ci++%aiN.length],pid:p?p.id:null,ai:!p,rem:!!p&&p.id!==ME,x,y,lx:x,ly:y,hp:H_HP+DIFF0(diff).h,maxHp:H_HP+DIFF0(diff).h}))}
+    E.push(mkUnit(i,{cls:p?p.cls:cl[i%cl.length],name:p?p.name:aiN[ci++%aiN.length],pid:p?p.id:null,ai:!p,rem:!!p&&p.id!==ME,x,y,lx:x,ly:y,hp:H_HP+conf.h_hp,maxHp:H_HP+conf.h_hp}))}
   const kingU=pickKings(E);giveKinds(kingU);
-  const mine=E.find(e=>e.pid===ME)||E[0],df=okDiff(diff);
+  const mine=E.find(e=>e.pid===ME)||E[0];
   G={gas:[],role:mine.kind,cls:mine.cls,humans:E,ghosts:[],tasks,items:[],exitCands,done:0,exitOpen:false,exits:null,time:0,parts:[],shake:0,pings:[],fts:[],tr:[],senseT:0,escaped:0,over:false,running:true,ff:false,player:mine,spectate:false,pulse:0,hb:0,catchFx:0,lootT:12,cells,kingU,hide:pool().length>0,
-    hB:df.h,gB:df.g,diff:df.h||df.g?diffText(df):'',players,solo:players.length===1,conf};
+    diff:pwText(conf),players,solo:players.length===1,conf};
   // 每種武器先保底放幾件，其餘照機率
   const first=['knife','knife','bat','pistol','pistol','shotgun','rifle','med','ammo','ammo'];for(let i=0;i<N_LOOT;i++)spawnLoot(i<first.length?first[i]:null);
   beginView();if(!G.solo)netAll(goMsg())}
-const DIFF0=d=>okDiff(d);
 function rollLoot(){let s=Math.random()*LOOT.reduce((a,k)=>a+WPN[k].w,0);for(const k of LOOT){s-=WPN[k].w;if(s<=0)return k}return'ammo'}
 function spawnLoot(k){k=k||rollLoot();for(let n=0;n<40;n++){const c=pick(G.cells),x=(c%W)*T+T/2,y=((c/W)|0)*T+T/2;if(G.items.some(i=>Math.hypot(i.x-x,i.y-y)<3*T)||G.humans.some(u=>u.state==='alive'&&Math.hypot(u.x-x,u.y-y)<(G.time?5:2)*T))continue;G.items.push({k,a:WPN[k].ammo||0,x,y});return}}
 
@@ -68,7 +67,7 @@ const nearItem=(u,R)=>{let b=null,bd=R||28;for(const it of G.items){const d=Math
 
 /* ---------- 戰鬥 ---------- */
 function tracer(x,y,x2,y2,c){if(REC)EV.push(['b',Math.round(x),Math.round(y),Math.round(x2),Math.round(y2),c]);G.tr.push({x,y,x2,y2,c,age:0})}
-function noise(x,y,R){G.pings.push({x,y,age:0,big:R>8});for(const z of G.humans)if(z.kind==='z'&&z.ai&&z.state==='alive'&&Math.hypot(z.x-x,z.y-y)<R*T&&!z.tgt)z.heard={x:x+(Math.random()-.5)*60,y:y+(Math.random()-.5)*60,t:G.time}}
+function noise(x,y,R){G.pings.push({x,y,age:0,big:R>8});for(const z of G.humans)if(z.king&&z.ai&&z.state==='alive'&&Math.hypot(z.x-x,z.y-y)<R*T&&!z.tgt)z.heard={x:x+(Math.random()-.5)*60,y:y+(Math.random()-.5)*60,t:G.time}}
 function shove(u,a,d){const f=u.face;moveEnt(u,Math.cos(a),Math.sin(a),d,1);u.face=f}
 function hurtZ(z,d,a,kn,stun,by){
   z.hurtFx=.18;fxP(z.x,z.y-4,{n:5,c:'#7fae4a',sp:120,a,spread:1.2,life:.35,sz:2.2,add:false,g:200});if(kn)shove(z,a,z.king?kn*kOf(z).knock:kn);
@@ -95,7 +94,7 @@ function hurtH(h,z,d){if(h.inv>0||h.state!=='alive')return false;h.hp-=d;h.inv=.
   downH(h,z);return true}
 /* 血歸零：倒下，三秒後變成殭屍 */
 function downH(h,z){if(h.hp<=0&&h.state==='alive'){h.pois=0;h.hp=0;h.state='turning';h.t=TURN_T;h.by=z.i;h.working=false;h.dir={x:0,y:0};z.kills++;for(let i=0;i<4;i++)dropSlot(h,i,true);addLog(`${h.name} 被${z.king?kOf(z).name:' '+z.name+' '}咬死了…`,'#ff8ca0',1);sfx(null,0,300,60,.6,.07,'sawtooth')}}
-function becomeZ(h){Object.assign(h,{kind:'z',state:'alive',hp:Z_HP+G.gB,maxHp:Z_HP+G.gB,t:0,sel:0,sl:[null,null,null,null],stun:0,inv:0,adr:0,path:[],tgt:null,task:null,heard:null,lungeCd:2,noteT:0,sawT:-9,rec:0,pois:0,slowH:0,hid:0,rvl:0,qW:0});if(h===G.player)G.role='z';fxRing(h.x,h.y,44,'#8fd05a',.7);fxP(h.x,h.y,{n:18,c:'#8fd05a',sh:'smoke',add:false,sp:60,life:1,sz:5,grow:8});sfx(h,12,90,200,.4,.08,'sawtooth')}
+function becomeZ(h){Object.assign(h,{kind:'z',state:'alive',hp:Z_HP+pw('g','hp'),maxHp:Z_HP+pw('g','hp'),t:0,sel:0,sl:[null,null,null,null],stun:0,inv:0,adr:0,path:[],tgt:null,task:null,heard:null,lungeCd:2,noteT:0,sawT:-9,rec:0,pois:0,slowH:0,hid:0,rvl:0,qW:0});if(h===G.player)G.role='z';fxRing(h.x,h.y,44,'#8fd05a',.7);fxP(h.x,h.y,{n:18,c:'#8fd05a',sh:'smoke',add:false,sp:60,life:1,sz:5,grow:8});sfx(h,12,90,200,.4,.08,'sawtooth')}
 /* 殭屍倒下後站起來：殭屍王在旁邊會快很多，沒人理也會在 CORPSE_T 秒後自己爬起來 */
 function rise(c){c.state='alive';c.hp=c.maxHp;c.rv=0;c.t=0;c.think=0;c.path=[];c.tgt=null;c.cdT=.8;c.tp++;fxRing(c.x,c.y,50,'#8fd05a',.7,4);ft(c.x,c.y-34,'復活！','#b6f06a');sfx(c,10,80,240,.4,.08,'sawtooth')}
 function biteStart(z){if(z.cdT>0||z.qW>0||z.biW>0||z.stun>0||z.lungeT>0||G.time<GRACE)return;z.biW=z.ai?BITE.windAI:BITE.wind;z.biOn=true}
@@ -135,12 +134,12 @@ function step(dt){STEP_DT=dt;G.time+=dt;if(G.kingU&&G.time>=GRACE)reveal();trail
   if(G.gas.length||E.some(h=>h.pois>0))poison(dt);
   // 任務
   for(const t of G.tasks){if(t.done)continue;const ws=E.filter(h=>h.working&&h.state==='alive'&&dist(h,t)<taskR(t));if(!ws.length)continue;
-    t.prog+=dt/(t.big?BIG_TIME:TASK_TIME)*(1+.03*G.hB)*Math.min(3.5,ws.length);if(Math.random()<dt*.8){noise(t.x,t.y,6);sfx(ws[0],6,500,700,.05,.03)}
+    t.prog+=dt/(t.big?BIG_TIME:TASK_TIME)*(1+.03*pw('h','task'))*Math.min(3.5,ws.length);if(Math.random()<dt*.8){noise(t.x,t.y,6);sfx(ws[0],6,500,700,.05,.03)}
     if(t.prog>=1){t.prog=1;t.done=true;G.done+=t.big?2:1;for(const h of ws)h.working=false;fxRing(t.x,t.y,50,'#5dff9a',.7);fxP(t.x,t.y,{n:20,c:'#b8ffcf',sp:120,up:60,life:.9,sz:2.5});addLog(`「${t.name}」完成！（${Math.min(G.done,NEED)}/${NEED}）`,'#5dff9a',!0);sfx(null,0,520,1040,.2,.07);if(G.done>=NEED&&!G.exitOpen)openExit()}}
   G.lootT-=dt;if(G.lootT<=0){G.lootT=9;if(G.items.length<N_LOOT)spawnLoot(Math.random()<.6?pick(['ammo','ammo','med']):null)}
   for(const u of E)if(u.rem&&(Math.abs(u.x-u.rx)>.01||Math.abs(u.y-u.ry)>.01))u.tp++;
   if(G.time>=TIME_LIMIT)for(const h of E)if(h.kind==='h'&&(h.state==='alive'||h.state==='turning'))h.state='gone';
   if(!E.some(h=>h.kind==='h'&&(h.state==='alive'||h.state==='turning'))){G.over=true;G.running=false;if(!G.solo){G.snapT=0;netAll(snapMsg(true));netAll({t:'end'})}showEnd()}}
-const newGame=()=>startMatch([{id:ME,name:'你',cls:pick(CLS_KEYS)}],DIFF);
+const newGame=()=>startMatch([{id:ME,name:'你',cls:pick(CLS_KEYS)}]);
 /* 測試用：全部交給 AI 打完一場 */
 window.__sim=(secs,conf,king,dt)=>{CONF={...defConf(),...conf};KINGS=king||['ai'];newGame();G.player.ai=true;let t=0;while(G.running&&t<secs){update(dt||.05);t+=dt||.05}return{t:G.time|0,done:G.done,open:G.exitOpen,esc:G.escaped,win:G.escaped>=WIN_ESC,turned:G.humans.filter(u=>u.kind==='z').length-N_KING-N_ZX,kills:G.humans.reduce((a,u)=>a+u.kills,0)}};

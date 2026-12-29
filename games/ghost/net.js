@@ -2,7 +2,7 @@ const eid=e=>e==null?-1:typeof e==='string'?e:e.kind==='h'?e.i:100+e.gi,ent=c=>c
 const forMe=w=>w==null||w===G.player||w==='h'&&G.player.kind==='h'||w==='g'&&G.player.kind==='g';
 const HF=['hp','maxHp','inv','boostT','stealthT','chargeT','slow','silenceT','rootT','adrT','sprintT','skillCd','arrowCd','xp','downT','revP','healT','stillT','flee'];
 const GF=['stun','dashCd','dashT','senseCd','senseT','howlCd','slowT','blindT','blindMul','lurkT','drain','hits','kills','hurtFx','howlFx','down','wind'];
-function goMsg(){return{t:'go',c:G.conf,n:F2(G.time),x:G.exitOpen?G.exits:0,grid:grid.map(r=>r.join('')),rooms:rooms.map(r=>[r.x0,r.y0]),diff:[G.diff,G.hB,G.gB],
+function goMsg(){return{t:'go',c:G.conf,n:F2(G.time),x:G.exitOpen?G.exits:0,grid:grid.map(r=>r.join('')),rooms:rooms.map(r=>[r.x0,r.y0]),diff:G.diff,
   H:G.humans.map(h=>[h.name,h.cls,h.pid,R1(h.x),R1(h.y),h.hp,h.maxHp]),Q:G.ghosts.map(g=>[g.name,g.cls,g.pid,R1(g.x),R1(g.y),g.r]),
   T:G.tasks.map(t=>[t.tx,t.ty,t.x,t.y,t.big?1:0,t.name]),C:G.cargos.map(c=>[c.name,c.fx,c.col,c.x,c.y,c.bx,c.by,c.btx,c.bty])}}
 function snapMsg(slow){const m={t:'s',n:F2(G.time),g:[G.done,G.escaped,G.dead,F2(G.flareT),F2(G.flareFx),G.flareP?[R1(G.flareP.x),R1(G.flareP.y)]:0,F2(G.revealT||0)],
@@ -24,7 +24,7 @@ function buildReplica(m){grid=m.grid.map(r=>Uint8Array.from(r,Number));rooms=m.r
   const ghosts=m.Q.map(([name,cls,pid,x,y,r],gi)=>({...base,buf:[],kind:'g',gi,name,cls,pid,ai:!pid,x,y,r,...Object.fromEntries(GF.map(k=>[k,0])),blindMul:1}));
   const mine=[...humans,...ghosts].find(e=>e.pid===ME);if(!mine)return false;
   G={remote:true,role:mine.kind,cls:mine.cls,player:mine,humans,ghosts,tasks:m.T.map(([tx,ty,x,y,big,name])=>({tx,ty,x,y,big:!!big,name,prog:0,done:false})),cargos:m.C.map(([name,fx,col,x,y,bx,by,btx,bty])=>({name,fx,col,x,y,bx,by,btx,bty,state:'hidden',carrier:null})),
-    items:[],parts:[],shake:0,exits:null,exitOpen:false,done:0,time:0,pings:[],graves:[],arrows:[],fts:[],wards:[],smokes:[],hooks:[],traps:[],wisps:[],flashes:[],barriers:[],flareT:0,flareFx:0,flareP:null,revealT:0,escaped:0,dead:0,over:false,running:true,spectate:false,pulse:0,hb:0,catchFx:0,diff:m.diff[0],hB:m.diff[1],gB:m.diff[2]};
+    items:[],parts:[],shake:0,exits:null,exitOpen:false,done:0,time:0,pings:[],graves:[],arrows:[],fts:[],wards:[],smokes:[],hooks:[],traps:[],wisps:[],flashes:[],barriers:[],flareT:0,flareFx:0,flareP:null,revealT:0,escaped:0,dead:0,over:false,running:true,spectate:false,pulse:0,hb:0,catchFx:0,diff:m.diff};
   applyConf(G.conf=m.c);G.time=m.n||0;if(m.x){G.exits=m.x;G.exitOpen=true}
   beginView();return true}
 function applySnap(m){if(!G||!G.remote)return;const P=G.player,at=srcTime(G,m.n*1000,performance.now());G.time=m.n;[G.done,G.escaped,G.dead,G.flareT,G.flareFx]=m.g;G.flareP=m.g[5]?{x:m.g[5][0],y:m.g[5][1]}:null;G.revealT=m.g[6];

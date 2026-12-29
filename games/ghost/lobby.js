@@ -1,5 +1,3 @@
-const diffDesc=(k,d)=>!d?'標準':k==='g'?`速度 +${(d*1.5).toFixed(1)}%、視野 +${(d*.2).toFixed(1)} 格、冷卻快 ${d*4}%、抗性 +${d*2}%、開場已吸 ${d} 血`:`速度 +${(d*1.5).toFixed(1)}%、生命 +${d}、任務快 ${d*3}%、技能冷卻快 ${d*4}%`;
-const diffShort=(k,d)=>!d?'標準':k==='g'?`速度、視野、冷卻、抗性提升，先吸 ${d} 血`:`速度、任務、冷卻提升，生命 +${d}`;
 function fromGuest(id,m){const p=PL.find(q=>q.id===id);if(!p)return;
   if(m.t==='pick'){const D=m.side==='g'?GCLS:CLS;if(!D[m.cls]||m.side==='g'&&PL.filter(q=>q!==p&&q.side==='g').length>=N_GHOST)return pushLobby();p.side=m.side==='g'?'g':'h';p.cls=m.cls;p.ready=false;pushLobby()}
   else if(m.t==='ready'){p.ready=!!m.on;pushLobby()}

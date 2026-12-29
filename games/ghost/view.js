@@ -7,7 +7,7 @@ function beginView(){const role=G.role,cls=G.player.cls,g1=G.ghosts[0].cls,g2=G.
   document.querySelectorAll('.hud').forEach(e=>e.style.display='block');$('hudR').style.display='flex';$('hudL').style.display='flex';closeKeys();closeConf();setNearby(NEARBY);for(const k in pressed)pressed[k]=false;$('ban').classList.remove('on');
   $('ff').style.display='none';$('log').innerHTML='';
   buildTouch();if(G.time>GRACE){addLog('重新連上了，繼續','#5dff9a',1);return}
-  if(!confSame(G.conf,defConf()))addLog(`這場用自訂任務設定：完成 ${NEED} 個開門，${WIN_ESC} 人逃出就贏`,'#ffd36b',1);
+  if(!ruleSame(G.conf))addLog(`這場用自訂任務設定：完成 ${NEED} 個開門，${WIN_ESC} 人逃出就贏`,'#ffd36b',1);
   if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);
   if(role==='h'&&!AUTO.on)addLog(isTouch?'按右下「自動」鍵可讓技能自動施放':'按 {auto} 鍵可讓技能自動施放','#7fe0ff',1);
   if(role==='h'){addLog(`你是${CLS[cls].name}。找到任務點，按住 {task} 修復…`,'#ffb347',1);addLog(`這場的兩隻鬼是「${GCLS[g1].name}」和「${GCLS[g2].name}」`,'#ff8c5a',1)}

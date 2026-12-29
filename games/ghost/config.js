@@ -21,7 +21,9 @@ const REC_T=[[8,4,2],[12,8,4],[16,13,6],[20,18,10],[24,23,13]];
 /* 引擎會來問的事（每一項的意思寫在 README.md） */
 const GAME={
   mouseWalk:true,
-  sides:[{k:'h',name:'人類',title:'人類強度',short:d=>diffShort('h',d),full:d=>diffDesc('h',d)},{k:'g',name:'鬼',title:'鬼強度',short:d=>diffShort('g',d),full:d=>diffDesc('g',d)}],
+  /* 強度項目：[代號, 名稱, 第 n 級的效果文字]；效果寫在規則裡用 pw(陣營,代號) 的地方 */
+  power:{h:{name:'人類',items:[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','走路速度',n=>`+${(n*1.5).toFixed(1)}%`],['hp','生命',n=>`+${n}`],['task','做任務速度',n=>`+${n*3}%`],['cd','技能冷卻',n=>`快 ${n*4}%`]]},
+    g:{name:'鬼',items:[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','移動速度',n=>`+${(n*1.5).toFixed(1)}%`],['vis','視野',n=>`+${(n*.2).toFixed(1)} 格`],['cd','技能冷卻',n=>`快 ${n*4}%`],['res','抗性',n=>`+${n*2}%`],['blood','開場已吸血',n=>`${n} 滴`]]}},
   keepSide:true,      // 斷線回來時照原本的陣營
   groups:()=>[['h','人類',CONF.total-N_GHOST],['g','鬼',N_GHOST]].map(([side,title,max])=>{const ps=PL.filter(p=>p.side===side);return{side,title,ps,note:`AI ${max-ps.length} 位`,empty:'目前全部由 AI 扮演',tag:p=>(p.side==='h'?CLS:GCLS)[p.cls].name}}),
   spec:[['all','看全場','出局或逃脫後看得到整間鬼屋，也能看鬼'],['team','只看隊友','只能看還在場上的隊友，而且只看得到他的視野']],

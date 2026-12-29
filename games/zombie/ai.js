@@ -35,7 +35,7 @@ function aiH(u,dt){u.think-=dt;if(u.think<=0){u.think=.2+Math.random()*.08;think
   if(u.melee&&z&&dist(u,z)<36)u.dir={x:0,y:0}}
 /* ---------- 殭屍 ---------- */
 function thinkZ(u){
-  const vis=noticed(u,G.humans.filter(h=>h.kind==='h'&&h.state==='alive'&&(seen(u,h,uVis(u))||G.senseT>0&&dist(u,h)<18*T))).sort((a,b)=>dist(u,a)-(a===u.tgt?50:0)-dist(u,b)+(b===u.tgt?50:0)),h=vis[0];
+  const vis=noticed(u,G.humans.filter(h=>h.kind==='h'&&h.state==='alive'&&(seen(u,h,uVis(u))||u.king&&G.senseT>0&&dist(u,h)<18*T))).sort((a,b)=>dist(u,a)-(a===u.tgt?50:0)-dist(u,b)+(b===u.tgt?50:0)),h=vis[0];
   if(u.king&&clickNow(u))kingThink(u,h,vis);
   const cps=u.king?G.humans.filter(c=>c.state==='corpse'):[];
   if(cps.length){const sd=bfs(tileOf(u)),c=cps.map(c=>[sd[tileOf(c)],c]).filter(a=>a[0]>=0&&a[0]*T/kSp(u)<a[1].t).sort((a,b)=>a[0]-b[0])[0];if(c&&c[0]<34&&(!h||dist(u,h)>3*T)){u.tgt=null;if(dist(u,c[1])<REVIVE_R*.7)u.path=[];else u.path=buildPath(sd,tileOf(c[1]));return}}

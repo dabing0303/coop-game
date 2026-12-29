@@ -35,9 +35,9 @@ async def main():
     await G.screenshot(path='out/a5.png')
     await hf.click('#toMenu'); await H.wait_for_timeout(500); print('back to lobby',await hf.is_visible('#menu'),await gf.is_visible('#menu'),await gf.inner_text('#goBtn'))
     # second match: both human
-    await gf.click('#sideSeg [data-side=h]'); await G.wait_for_timeout(200); await gf.click('.pk2[data-k=mage]'); await G.wait_for_timeout(200); await gf.click('#goBtn'); await H.wait_for_timeout(300); await hf.click('.dseg.g button >> nth=3'); await H.wait_for_timeout(200); await hf.click('#goBtn'); await H.wait_for_timeout(1500)
+    await gf.click('#sideSeg [data-side=h]'); await G.wait_for_timeout(200); await gf.click('.pk2[data-k=mage]'); await G.wait_for_timeout(200); await gf.click('#goBtn'); await H.wait_for_timeout(300); await hf.click('#pwBtn'); await hf.click('.pseg button[data-side=g] >> nth=3'); await hf.click('#confClose'); await H.wait_for_timeout(200); await hf.click('#goBtn'); await H.wait_for_timeout(1500)
     P="__G().humans.find(h=>h.pid&&h.pid!=='host')"
-    print('2nd: guest',await gf.evaluate("__G().role+' '+__G().player.cls+' diff '+__G().diff"),'gB',await hf.evaluate('__G().gB'))
+    print('2nd: guest',await gf.evaluate("__G().role+' '+__G().player.cls+' diff '+__G().diff"),'gB',await hf.evaluate('__G().conf.g_sp'))
     a=await hf.evaluate(f'[{P}.x,{P}.y]'); await hf.evaluate(f'{P}.skillCd=0'); await G.wait_for_timeout(200); await G.mouse.click(590,200); await G.keyboard.press('Shift'); await G.wait_for_timeout(600); c=await hf.evaluate(f'[{P}.x,{P}.y]'); d=await gf.evaluate('[__G().player.x,__G().player.y]'); print('blink dist tiles',round(((c[0]-a[0])**2+(c[1]-a[1])**2)**.5/32,1),'desync',round(abs(c[0]-d[0])+abs(c[1]-d[1]),1))
     await hf.evaluate(f"(()=>{{const G=__G(),h={P},t=G.tasks[0];h.x=t.x;h.y=t.y+4;h.tp++;h.inv=9}})()"); await G.wait_for_timeout(400); await G.keyboard.down('e'); await G.wait_for_timeout(1800); await G.screenshot(path='out/a6.png'); print('task prog',await hf.evaluate('__G().tasks[0].prog.toFixed(3)'),'guest',await gf.evaluate('__G().tasks[0].prog'),'hint',await gf.inner_text('#hint')); await G.keyboard.up('e')
     await G.close(); await H.wait_for_timeout(13000); print('after leave ai=',await hf.evaluate("__G().humans.filter(h=>!h.ai).length"),(await hf.evaluate("__G().running")))
