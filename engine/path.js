@@ -17,10 +17,17 @@ function collideW(x,y,r){const x0=tile(x-r),x1=tile(x+r),y0=tile(y-r),y1=tile(y+
   for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(!walk(tx,ty)){const cx=clamp(x,tx*T,tx*T+T),cy=clamp(y,ty*T,ty*T+T);if((x-cx)**2+(y-cy)**2<r*r)return true}return false}
 function clearLine(x1,y1,x2,y2,r){const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/6));for(let i=1;i<=n;i++)if(collideW(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n,r+1))return false;return true}
 function los(x1,y1,x2,y2){const d=Math.hypot(x2-x1,y2-y1),n=Math.ceil(d/8);for(let i=1;i<n;i++)if(opaque(tile(x1+(x2-x1)*i/n),tile(y1+(y2-y1)*i/n)))return false;return true}
+/* 圓形碰到的牆裡陷最深的那一點：往外的方向 nx,ny、陷多深 pen、是不是牆角 */
+function wallTouch(x,y,r){let b=null;const x0=tile(x-r),x1=tile(x+r),y0=tile(y-r),y1=tile(y+r);
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(!walk(tx,ty)){const cx=clamp(x,tx*T,tx*T+T),cy=clamp(y,ty*T,ty*T+T),d=Math.hypot(x-cx,y-cy);if(d<r&&d>0&&(!b||r-d>b.pen))b={nx:(x-cx)/d,ny:(y-cy)/d,pen:r-d,corner:Math.abs(x-cx)>.01&&Math.abs(y-cy)>.01}}return b}
 function moveEnt(e,dx,dy,sp,dt){const len=Math.hypot(dx,dy);if(len<.05)return;const m=Math.min(1,len);dx/=len;dy/=len;
   const hit=(x,y)=>collideW(x,y,e.r)||bodyHit(e,x,y);
   const total=sp*m*dt,steps=Math.ceil(total/3),s=total/steps;
-  for(let i=0;i<steps;i++){const nx=e.x+dx*s;if(!hit(nx,e.y))e.x=nx;else if(Math.abs(dy)<.3){const a=e.y+2,b=e.y-2;if(!hit(nx,a))e.y=a;else if(!hit(nx,b))e.y=b}
+  for(let i=0;i<steps;i++){
+    /* 碰到牆角：沿著圓邊滑過去，不會卡住。正面撞平的牆不會滑 */
+    const c=wallTouch(e.x+dx*s,e.y+dy*s,e.r);
+    if(c&&c.corner){const d=-c.ny*dx+c.nx*dy;if(Math.abs(d)>.04){const k=Math.sign(d)*Math.max(Math.abs(d),.55)*s,x=e.x-c.ny*k,y=e.y+c.nx*k;if(!hit(x,y)){e.x=x;e.y=y;continue}if(!hit(x+c.nx*c.pen,y+c.ny*c.pen)){e.x=x+c.nx*c.pen;e.y=y+c.ny*c.pen;continue}}}
+    const nx=e.x+dx*s;if(!hit(nx,e.y))e.x=nx;else if(Math.abs(dy)<.3){const a=e.y+2,b=e.y-2;if(!hit(nx,a))e.y=a;else if(!hit(nx,b))e.y=b}
     const ny=e.y+dy*s;if(!hit(e.x,ny))e.y=ny;else if(Math.abs(dx)<.3){const a=e.x+2,b=e.x-2;if(!hit(a,ny))e.x=a;else if(!hit(b,ny))e.x=b}}
   e.face=Math.atan2(dy,dx)}
 function followPath(e){
