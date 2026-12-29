@@ -41,7 +41,7 @@
 | `net.js` | 快照：`goMsg`／`buildReplica` 開局、`snapMsg`／`applySnap` 每秒約 20 次、`applyIn` 收操作、`clientTick` 朋友端每一格 |
 | `view.js`、`hud.js` | 畫面 `render`、介面 `hud`、結算 `showEnd` |
 | `lobby.js` | `drawPick` 待機室右邊那塊、`fromGuest` 處理朋友的選擇 |
-| `pick.html`、`rules.html`、`style.css` | 待機室右上區塊、規則說明、額外樣式 |
+| `rules.html`、`style.css` | 規則說明、額外樣式 |
 
 `GAME` 是引擎會來問的事：
 
@@ -49,10 +49,9 @@
 |---|---|
 | `mouseWalk` | 按住左鍵是不是走路 |
 | `sides` | 兩邊的名稱和強度說明 |
-| `groups` | 玩家名單分幾組：`[代號, 標題, 人數]` |
+| `groups()` | 玩家名單分幾組：`{side, title, note, ps, empty, tag, btn…}` |
 | `spec`、`keyCols`、`confCols` | 觀戰選項、按鍵和設定視窗怎麼分欄 |
-| `tag(p)` | 玩家名字後面的小字，`[樣式, 文字]` 或 `null` |
-| `drawPick(M)` | 畫待機室右邊 |
+| `drawPick(M)` | 待機室右邊：把陣營、角色、說明交給 `drawPicker`，每款遊戲版面就會一樣 |
 | `seize()` | 斷線的人回來接手時要清掉的 AI 狀態 |
 | `fixConf`、`confMax`、`presetConf` | 可省略：設定的額外限制和連動 |
 | `save`、`load`、`onLeft`、`release` | 可省略：待機室額外的資料，切換遊戲時會記住 |

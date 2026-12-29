@@ -20,11 +20,11 @@ const ACT={up:['往上','m','KeyW'],down:['往下','m','KeyS'],left:['往左','m
 const GAME={
   mouseWalk:true,
   sides:[{k:'h',name:'人類',title:'人類強度',short:d=>diffShort('h',d),full:d=>diffDesc('h',d)},{k:'g',name:'鬼',title:'鬼強度',short:d=>diffShort('g',d),full:d=>diffDesc('g',d)}],
-  groups:[['h','人類',N_HUMAN],['g','鬼',N_GHOST]],
+  keepSide:true,      // 斷線回來時照原本的陣營
+  groups:()=>[['h','人類',N_HUMAN],['g','鬼',N_GHOST]].map(([side,title,max])=>{const ps=PL.filter(p=>p.side===side);return{side,title,ps,note:`AI ${max-ps.length} 位`,empty:'目前全部由 AI 扮演',tag:p=>(p.side==='h'?CLS:GCLS)[p.cls].name}}),
   spec:[['all','看全場','出局或逃脫後看得到整間鬼屋，也能看鬼'],['team','只看隊友','只能看還在場上的隊友，而且只看得到他的視野']],
   keyCols:[['m','移動與地圖'],['h','當人類'],['g','當鬼']],
   confCols:[['任務',['need','norm','big','nt','bt']],['其他',['cargo','exits','win','time']]],
-  tag:p=>['',(p.side==='h'?CLS:GCLS)[p.cls].name],
   drawPick:M=>drawPick(M),
   seize:()=>({working:false,reviving:null,rescueTg:null,resting:false,flee:0,chase:null,wk:null,wind:0})      // 斷線的人回來接手時要清掉的 AI 狀態
 };

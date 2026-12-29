@@ -17,7 +17,7 @@ async function game(id){
   const code=await check([['(自動)',`const META=${JSON.stringify({id,...meta})};`],part(dir,'config.js'),...ENGINE.map(f=>part('engine',f+'.js')),...GAME.filter(f=>has(dir,f+'.js')).map(f=>part(dir,f+'.js')),part('engine','main.js')],id);
   const js=transformSync(code,{format:'iife',minifyWhitespace:true,treeShaking:true,charset:'utf8',logLevel:'error'}).code;
   const css=transformSync(rd('engine','base.css')+(has(dir,'style.css')?rd(dir,'style.css'):''),{loader:'css',minifyWhitespace:true,charset:'utf8',logLevel:'error'}).code;
-  const html=rd('engine','page.html').replace(/\{\{(\w+)\}\}/g,(m,k)=>k==='pick'||k==='rules'?rd(dir,k+'.html').trim():meta[k]).replace('/*CSS*/',()=>css).replace('/*JS*/',()=>esc(js));
+  const html=rd('engine','page.html').replace(/\{\{(\w+)\}\}/g,(m,k)=>k==='rules'?rd(dir,'rules.html').trim():meta[k]).replace('/*CSS*/',()=>css).replace('/*JS*/',()=>esc(js));
   return{id,meta,html}}
 const games=(await Promise.all(fs.readdirSync(path.join(ROOT,'games')).filter(d=>has('games',d,'game.json')).map(game))).sort((a,b)=>a.meta.order-b.meta.order);
 const net=buildSync({entryPoints:[path.join(ROOT,'shell/net.js')],bundle:true,minify:true,format:'iife',globalName:'Net',write:false,logLevel:'error'}).outputFiles[0].text;

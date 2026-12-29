@@ -11,8 +11,8 @@ async def main():
     await G.fill('#code',code); await G.click('#btnJoin'); await G.wait_for_selector('#gameFrame',timeout=45000); await G.wait_for_timeout(2000); gf=G.frames[-1]
     h=lambda c:hf.evaluate(E1,c); g=lambda c:gf.evaluate(E1,c); w=G.wait_for_timeout; F="G.humans.find(u=>u.pid&&u.pid!=='host')"
     for k in ('brute','mother','toxic','shade','hunter'):
-      if k=='brute': await gf.click('#kingBox button:has-text("我要當")')
-      await gf.click(f'.kkind button[data-k={k}]'); await w(300)
+      if k=='brute': await gf.click('#sideSeg button[data-side=g]')
+      await gf.click(f'#picks button[data-k={k}]'); await w(300)
       if k=='toxic': await G.screenshot(path='out/k_lobby.png')
       await gf.click('#goBtn'); await w(400); await hf.click('#goBtn'); await w(600)
       # 其他人先停住，直接跳到揭曉

@@ -16,14 +16,13 @@ const zStr=d=>`速度 +${(d*1.5).toFixed(1)}%、生命 +${d}、視野 +${(d*.2).
 const GAME={
   mouseWalk:false,
   sides:[{k:'h',name:'人類',title:'人類強度',short:d=>d?hStr(d):'標準',full:d=>d?hStr(d):'標準'},{k:'g',name:'殭屍',title:'殭屍強度',short:d=>d?zStr(d):'標準',full:d=>d?zStr(d):'標準'}],
-  groups:[['h','玩家',N_HUMAN]],
-  spec:[['all','看全場','出局或逃脫後看得到整張地圖'],['team','只看同伴','只能看還在場上的同伴，而且只看得到他的視野']],
+  groups:()=>kingGroups(),
+  spec:[['all','看全場','出局或逃脫後看得到整張地圖'],['team','只看隊友','只能看還在場上的隊友，而且只看得到他的視野']],
   keyCols:[['m','移動與地圖'],['h','當人類'],['g','當殭屍']],
   confCols:[['任務',['need','norm','big','nt','bt']],['殭屍、物資和勝負',['kings','zx','loot','corpse','exits','win','time']]],
   fixConf:o=>{o.win=Math.min(o.win,N_HUMAN-o.kings-o.zx)},
   confMax:k=>k==='win'?N_HUMAN-CONF.kings-CONF.zx:0,
   presetConf:(c,k)=>{const o=CONF,q=KSET[o.kings];if(k!=='kings'||!KSET[c.kings]||c.kings===o.kings||o.need!==q[0]||o.win!==q[1])return null;const[a,b]=KSET[c.kings];return{c:{...c,need:a,win:b},note:`配合 ${c.kings} 隻殭屍王，改成完成 ${a} 個開門、逃出 ${b} 人獲勝`}},
-  tag:p=>pool().includes(p.id)?['kg',KINGS.includes(p.id)?'指定當王':'自願當王']:null,
   drawPick:M=>drawPick(M),
   save:()=>({kg:KINGS}),load:q=>{KINGS=q.kg||[]},onLeft:id=>{KINGS=KINGS.filter(k=>k!==id)},
   seize:()=>({working:false,tgt:null,flee:false,lungeW:0}),release:u=>{u.tgt=null}

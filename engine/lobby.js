@@ -51,10 +51,11 @@ function renderMenu(){
   const M=mePl();if(!M)return;const ok=!NETINFO.startsWith('⚠');
   $('lobCode').textContent=CODE;$('lobNet').textContent=ok?'':NETINFO;$('lobNet').hidden=ok;$('lobWait').textContent=HOST&&NETINFO.startsWith('配對')?'連線中…':'';
   /* 左：玩家名單 */
-  $('lobList').replaceChildren(...GAME.groups.map(([side,title,max])=>{const ps=PL.filter(p=>p.side===side),g=el('section','lgrp '+side),h=el('h3','',title);h.append(el('small','',`AI ${max-ps.length} 位`));g.append(h);
-    if(!ps.length)g.append(el('p','lnone','目前全部由 AI 扮演'));
-    for(const p of ps){const r=el('div','lrow'+(p.id===ME?' me':'')),n=el('span','ln',p.name),st=p.id==='host'?'房主':p.ready?'準備好':'選擇中',tg=GAME.tag(p);if(tg)n.append(el('small',tg[0],tg[1]));r.append(n,el('span','lping',p.id===ME?'你':p.ping>=0?p.ping+' ms':''),el('span','lst'+(p.id==='host'||p.ready?' ok':''),st));g.append(r)}
-    return g}));
+  $('lobList').replaceChildren(...GAME.groups().map(({side,title,note,ps,empty,extra=[],tag,btn,foot})=>{const g=el('section','lgrp '+side),h=el('h3','',title);h.append(typeof note==='string'?el('small','',note):note);g.append(h);
+    if(!ps.length&&!extra.length)g.append(el('p','lnone',empty));
+    const row=(p,ai)=>{const r=el('div','lrow'+(p.id===ME?' me':'')),n=el('span','ln',p.name),st=ai?'':p.id==='host'?'房主':p.ready?'準備好':'選擇中',tg=tag&&tag(p),b=btn&&HOST?btn(p):null;if(tg)n.append(el('small','',tg));
+      r.append(n,b||el('span'),el('span','lping',p.id===ME?'你':p.ping>=0?p.ping+' ms':''),el('span','lst'+(p.id==='host'||p.ready?' ok':''),st));return r};
+    g.append(...extra.map(p=>row(p,true)),...ps.map(p=>row(p)));if(foot&&(ps.length||extra.length))g.append(el('p','lnone',foot));return g}));
   /* 左下：兩邊的強度、觀戰模式。房主設定，所有人看得到 */
   $('diffBox').replaceChildren(...GAME.sides.flatMap(({k,title:t,short,full})=>{const s=el('div','dseg '+k);s.append(el('span','',t));for(let d=0;d<=DIFF_MAX;d++){const b=el('button',DIFF[k]===d?'on':'',d);b.dataset.d=d;b.disabled=!HOST;b.setAttribute('aria-label',t+' '+d);b.title=full(d);b.onclick=()=>{DIFF={...DIFF,[k]:d};pushLobby()};s.append(b)}return[s,el('p','lnone',short(DIFF[k]))]}));
   drawConf();
@@ -65,3 +66,10 @@ function renderMenu(){
   else if(HOST){go.textContent=wait?`等待 ${wait} 人準備`:'開始遊戲';go.disabled=wait>0}
   else{go.textContent=M.ready?'已準備（按一下取消）':'準備好';go.disabled=false}
 }
+/* 待機室右邊，每款遊戲長得一樣：上面兩個陣營、中間選角色、下面說明。
+   tabs [[代號,文字,不能按的原因]]、cards [[代號,名稱,圖片 html]]、rows [[左邊小字,標題或內容,內容]] */
+function drawPicker({tabs,tab,onTab,cards,card,onCard,name,sub,rows}){
+  $('sideSeg').replaceChildren(...tabs.map(([k,t,no])=>{const b=el('button',k===tab?'on':'',t);b.dataset.side=k;b.disabled=!!no&&k!==tab;b.title=no||'';b.setAttribute('aria-pressed',k===tab);b.onclick=()=>{if(k!==tab)onTab(k)};return b}));
+  const pk=$('picks');pk.className='lpicks '+tab;pk.replaceChildren(...cards.map(([k,t,img])=>{const b=el('button','pk2'+(k===card?' on':'')),i=el('i');i.innerHTML=img;b.dataset.k=k;b.setAttribute('aria-pressed',k===card);b.append(i,t);b.onclick=()=>onCard(k);return b}));
+  const head=el('div','dhead',name);head.append(el('small','',sub));
+  $('detail').replaceChildren(head,...rows.map(([a,b,x])=>{const r=el('div','drow2'),v=el('span');if(x)v.append(el('b','',b),el('br'),x);else v.textContent=b;r.append(el('span','dl2',a),v);return r}))}

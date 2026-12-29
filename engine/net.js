@@ -20,7 +20,7 @@ let inT=0;
 const KEEP={},note=(t,c)=>{const r=REC;REC=!G.solo;addLog(t,c,1);REC=r};
 addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
   if(m.t==='init'){HOST=m.host;ME=m.me;CODE=m.code;drawTabs(m.games||[],m.k);const q=m.keep;if(HOST&&q){DIFF=okDiff(q.d);SPEC=q.s==='team'?'team':'all';KEPT=q.pl;if(GAME.load)GAME.load(q)}}
-  else if(m.t==='add'){const q=PHASE==='play'&&G&&!G.remote&&m.key?[...G.humans,...G.ghosts].find(q=>q.ai&&q.back===m.key):null,was=q?{side:GAME.groups.length>1?q.kind:'h',cls:q.cls}:KEEP[m.key]||KEPT[m.id]||{side:'h',cls:CLS_KEYS[PL.length%CLS_KEYS.length]};
+  else if(m.t==='add'){const q=PHASE==='play'&&G&&!G.remote&&m.key?[...G.humans,...G.ghosts].find(q=>q.ai&&q.back===m.key):null,was=q?{side:GAME.keepSide?q.kind:'h',cls:q.cls}:KEEP[m.key]||KEPT[m.id]||{side:'h',cls:CLS_KEYS[PL.length%CLS_KEYS.length]};
     const full=was.side==='g'&&PL.filter(p=>p.side==='g').length>=N_GHOST;PL.push({id:m.id,key:m.key,name:m.name,side:full?'h':was.side,cls:full?CLS_KEYS[0]:was.cls,ready:false,want:!!was.want,ping:-1});
     if(q){Object.assign(q,{pid:m.id,ai:false,rem:true,name:m.name,in:blankIn(),path:[],...GAME.seize(),dir:{x:0,y:0},rb:null,off:null,back:null});q.tp++;note(`${m.name} 重新連上了`,'#5dff9a')}
     pushLobby();if(q)netTo(m.id,goMsg())}

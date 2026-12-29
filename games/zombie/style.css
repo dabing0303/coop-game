@@ -6,12 +6,8 @@ body.aim canvas#c{cursor:none}.hud.box,#hudR{pointer-events:none}#hudR button,.h
 .slots .slot:not(.cur) .sq{border-color:var(--ed)}
 .vs{display:flex;justify-content:space-between;gap:12px;margin-top:7px;font-size:12px;color:var(--mu);white-space:nowrap}.vs b{font-size:14px;color:inherit}.vs .a{color:#9fd8f0}.vs .z{color:#b6e08a}
 #hudC .gr3{color:#b6e08a}#leg i.d.z{background:#8fd05a}#leg i.c{background:#9fc4e8}#leg i.x{background:#b6f06a;clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
-#kingBox{flex:none;height:112px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}#kingBox h3{width:100%;margin-bottom:2px}#kingBox button{background:#241e30;padding:5px 14px;font-size:14px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kingBox button.on{background:#a4d65e;color:#141a0c;font-weight:700}#kingBox button:disabled:not(.on){opacity:.45}
-.pk2{padding:5px 8px!important;gap:6px}.pk2 i{width:36px!important;height:36px!important;border-radius:5px!important}.pk2 i img{width:34px;height:34px;display:block}
-.ln small.kg{color:#a4d65e;font-weight:700}.dseg.g span{color:#b6e08a}.drow2{grid-template-columns:58px minmax(0,1fr)}
-#lobList .lrow:last-child{border-bottom:0}
+.dseg.g span,.lgrp.g h3{color:#b6e08a}
 #endTeam .z{opacity:.9}#endTeam .z img{filter:none}#endTeam .z small{color:#b6e08a}
-#kingBox h3{display:flex;align-items:center;gap:12px;justify-content:flex-start;margin-bottom:4px}#kingBox h3 small{margin-left:auto}.kseg{display:flex;gap:4px}#kingBox .kseg button{padding:1px 10px;font-size:13px}#kingBox .kseg button.on{background:var(--ink);color:#17131f}
-#kingBox{height:138px}.kchips{width:100%;height:68px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
-.kkind{width:100%;display:flex;gap:5px;align-items:center}.kkind span{font-size:13px;color:var(--mut);margin-right:auto;white-space:nowrap}#kingBox .kkind button{display:flex;align-items:center;gap:3px;padding:0 9px 0 4px;height:30px;font-size:13.5px;max-width:none}#kingBox .kkind button[data-k=""]{padding:0 10px}.kkind img{width:27px;height:27px;display:block}.kkind button{overflow:visible!important}
-#detail .dhead{font-size:17px;margin-bottom:3px}#detail .drow2{padding:2.5px 0;font-size:13.5px;line-height:1.45}#detail{padding-top:9px}.lmain{gap:12px}
+
+/* 待機室：跟鬼屋同一個版面，只有殭屍這邊換成綠色 */
+#sideSeg button[data-side=g].on{background:#34491f;color:#e2f5c4}.lpicks.g{grid-template-columns:repeat(3,minmax(0,1fr))}.g .pk2.on i{color:#b6e08a}

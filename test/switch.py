@@ -12,7 +12,7 @@ async def main():
     async def st(t): print(t,'|',await F(H).inner_text('#gameTabs .on'),await F(G).inner_text('#gameTabs .on'),await F(G).inner_text('#lobCode'),'PL',await h('PL.map(p=>p.name+p.side+p.cls+p.ready).join()'),'| guest PL',await g('PL.length'),'DIFF',await h('JSON.stringify(DIFF)'),await g('JSON.stringify(DIFF)'),'frames',len(H.frames),len(G.frames))
     async def sw(k): await F(H).click(f'#gameTabs button[data-k={k}]'); await w(1200)
     await F(G).click('#sideSeg button[data-side=g]'); await F(H).click('.dseg.h button >> nth=2'); await F(G).click('#goBtn'); await w(400); await st('ghost'); await H.screenshot(path='out/w1.png'); print('guest tab disabled',await F(G).is_disabled('#gameTabs button[data-k=zombie]'))
-    await sw('zombie'); await st('→zombie'); await F(G).click('#kingBox button:has-text("我要當")'); await F(H).click('#kingBox button[data-v=ai]'); await w(300); await G.screenshot(path='out/w2.png')
+    await sw('zombie'); await st('→zombie'); await F(G).click('#sideSeg button[data-side=g]'); await F(H).click('#lobList button[data-ai]'); await w(300); await G.screenshot(path='out/w2.png')
     await sw('ghost'); await st('→ghost'); await sw('zombie'); await st('→zombie'); print('pool kept',await h('pool()'),await g('pool()'))
     await F(G).click('#goBtn'); await w(400); await F(H).click('#goBtn'); await w(2500); print('zombie playing',await g('G.running+" "+G.humans.length'),await h('G.humans.length')); await h("for(const u of G.humans)u.state='gone';0"); await w(1500); await F(H).click('#toMenu'); await w(700)
     await sw('ghost'); await F(G).click('#goBtn'); await w(400); await F(H).click('#goBtn'); await w(2500); print('ghost playing',await g('G.running+" "+G.player.kind+" "+G.ghosts.length'))
