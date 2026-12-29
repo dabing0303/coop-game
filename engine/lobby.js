@@ -16,18 +16,24 @@ const mePl=()=>PL.find(p=>p.id===ME);
 const lobbyMsg=()=>({t:'lb',ps:PL.map(p=>({id:p.id,name:p.name,side:p.side,cls:p.cls,want:!!p.want,ready:p.ready,ping:p.ping})),...(GAME.save?GAME.save():{}),c:CONF,sp:SPEC,ph:PHASE});
 let KEPT={};
 const keepNow=()=>({...(GAME.save?GAME.save():{}),c:CONF,s:SPEC,pl:Object.fromEntries(PL.map(p=>[p.id,{side:p.side,cls:p.cls,want:p.want}]))});
-function drawTabs(L,k){$('gameTabs').replaceChildren(...L.map(g=>{const b=el('button',g.k===k?'on':'',g.name);b.dataset.k=g.k;b.setAttribute('aria-pressed',g.k===k);b.disabled=!HOST&&g.k!==k;b.title=HOST?g.desc:'由房主選遊戲';b.onclick=()=>{if(HOST&&g.k!==k)post({game:g.k})};return b}))}
+function drawTabs(L,k){$('gameTabs').replaceChildren(...L.map(g=>{const b=el('button',g.k===k?'on':'',g.name);b.dataset.k=g.k;b.setAttribute('aria-pressed',g.k===k);b.disabled=!HOST&&g.k!==k;b.title=HOST?g.desc:'由房主選遊戲';b.onclick=()=>{if(!HOST)return;for(const q of $('gameTabs').children)q.classList.toggle('on',q===b);post({game:g.k})};return b}))}
 function pushLobby(){if(!HOST)return;if(PHASE==='lobby'&&CONF.total<GAME.minTotal())return setConf({...CONF,total:GAME.minTotal()},'total');      // 進來的人比設定的多，就自動加名額
   post({keep:keepNow()});netAll(lobbyMsg());if(PHASE==='lobby')renderMenu()}
 for(const[id,k]of[['copyBtn','code'],['linkBtn','link']]){const b=$(id),t=b.textContent;let h=0;b.addEventListener('click',()=>{post({copy:k});b.textContent='已複製';clearTimeout(h);h=setTimeout(()=>{b.textContent=t},1500)})}
-$('goBtn').addEventListener('click',()=>{audio();if(!HOST)return toHost({t:'ready',on:!mePl().ready});if(PL.some(p=>p.id!=='host'&&!p.ready))return;PHASE='play';startMatch(PL.map(p=>({...p})));pushLobby()});
+/* 開場過場：先讓畫面有反應，等它蓋滿了才去產生地圖，畫好前幾格再淡出。朋友收到 load 會同時出現 */
+let loadT=0,LOADING=false;
+function loadOn(){$('load').classList.add('on');clearTimeout(loadT);loadT=setTimeout(loadOff,6000)}
+function loadOff(){clearTimeout(loadT);$('load').classList.remove('on')}
+function loadDone(){clearTimeout(loadT);loadT=setTimeout(loadOff,1000);let n=0;const f=()=>++n<4?requestAnimationFrame(f):loadOff();requestAnimationFrame(f)}
+function begin(){if(LOADING)return;LOADING=true;PHASE='play';loadOn();netAll({t:'load'});setTimeout(()=>{LOADING=false;try{startMatch(PL.map(p=>({...p})));pushLobby()}finally{loadDone()}},170)}
+$('goBtn').addEventListener('click',()=>{audio();if(!HOST)return toHost({t:'ready',on:!mePl().ready});if(PL.some(p=>p.id!=='host'&&!p.ready))return;begin()});
 $('rulesBtn').addEventListener('click',()=>{$('rulesM').style.display='grid'});
 $('rulesClose').addEventListener('click',()=>{$('rulesM').style.display='none'});
 document.querySelectorAll('#ruleSeg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#ruleSeg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.rp').forEach((p,i)=>p.classList.toggle('on',i==b.dataset.p))}));
 function goHome(){PHASE='lobby';for(const p of PL)p.ready=false;closeGame();pushLobby()}
 function closeGame(){if(G){G.running=false;G.paused=false}G=null;$('setM').style.display='none';$('end').style.display='none';$('menu').style.display='grid';
   document.querySelectorAll('.hud').forEach(e=>e.style.display='none');$('hudR').style.display='none';for(const id of['ff','hint','touch','spec'])$(id).style.display='none';$('log').innerHTML='';document.body.classList.remove('aim');$('menuGear').style.display='';renderMenu()}
-$('again').addEventListener('click',()=>{audio();if(PL.length>1)return goHome();startMatch(PL.map(p=>({...p})));pushLobby()});
+$('again').addEventListener('click',()=>{audio();if(PL.length>1)return goHome();begin()});
 $('toMenu').addEventListener('click',goHome);
 /* 離開房間：會影響別人或放棄比賽時要按第二下 */
 for(const[id,sure]of[['leaveBtn',()=>HOST&&PL.length>1],['quitBtn',()=>true],['endLeave',()=>false]]){const b=$(id),label=b.textContent;let at=0;b.addEventListener('click',()=>{if(sure()&&performance.now()-at>3000){at=performance.now();b.textContent=HOST&&PL.length>1?'確定？朋友會一起離開':'確定離開？';setTimeout(()=>{b.textContent=label},3000);return}b.textContent=label;at=0;post({leave:1})})}

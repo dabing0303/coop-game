@@ -23,7 +23,9 @@ addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
   else if(m.t==='add'){const q=PHASE==='play'&&G&&!G.remote&&m.key?[...G.humans,...G.ghosts].find(q=>q.ai&&q.back===m.key):null,was=q?{side:GAME.keepSide?q.kind:'h',cls:q.cls}:KEEP[m.key]||KEPT[m.id]||{side:'h',cls:CLS_KEYS[PL.length%CLS_KEYS.length]};
     const full=was.side==='g'&&PL.filter(p=>p.side==='g').length>=N_GHOST;PL.push({id:m.id,key:m.key,name:m.name,side:full?'h':was.side,cls:full?CLS_KEYS[0]:was.cls,ready:false,want:!!was.want,ping:-1});
     if(q){Object.assign(q,{pid:m.id,ai:false,rem:true,name:m.name,in:blankIn(),path:[],...GAME.seize(),dir:{x:0,y:0},rb:null,off:null,back:null});q.tp++;note(`${m.name} 重新連上了`,'#5dff9a')}
-    pushLobby();if(q)netTo(m.id,goMsg())}
+    /* 比賽中才進來的人先觀戰。房主原本單人玩時不會送畫面出去，有人來看就開始送 */
+    const live=PHASE==='play'&&G&&!G.remote&&G.running;if(live&&!q&&m.id!=='host'){G.solo=false;G.ff=false;G.paused=false;note(`${m.name} 進來觀戰`,'#7fe0ff')}
+    pushLobby();if(q||live&&m.id!=='host')netTo(m.id,goMsg())}
   else if(m.t==='left'){const w=PL.find(p=>p.id===m.id);if(w&&w.key)KEEP[w.key]={side:w.side,cls:w.cls};PL=PL.filter(p=>p.id!==m.id);if(GAME.onLeft)GAME.onLeft(m.id);if(G&&!G.remote)for(const q of[...G.humans,...G.ghosts])if(q.pid===m.id){if(G.running)note(`${q.name} 斷線，先由 AI 接手`,'#ffb347');q.back=w&&w.key;q.ai=true;q.rem=false;q.dir={x:0,y:0};q.pid=null;q.think=0;q.path=[];q.lx=q.x;q.ly=q.y;if(GAME.release)GAME.release(q)}pushLobby()}
   else if(m.t==='ping'){const p=PL.find(q=>q.id===m.id);if(p)p.ping=m.n}
   else if(m.t==='net'){NETINFO=m.s;pushLobby();if(!HOST)renderMenu()}
@@ -31,6 +33,10 @@ addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
   else if(m.t==='from')fromGuest(m.id,m.m);
   else if(m.t==='host'){const q=m.m;
     if(q.t==='lb'){PL=q.ps;CONF=okConf(q.c);SPEC=q.sp==='team'?'team':'all';if(GAME.load)GAME.load(q);PHASE=q.ph;if(PHASE==='lobby'&&G)closeGame();if(!G)renderMenu()}
-    else if(q.t==='go'){$('rulesM').style.display='none';buildReplica(q)}
+    else if(q.t==='load'){if(!G)loadOn()}
+    else if(q.t==='go'){$('rulesM').style.display='none';buildReplica(q);loadDone();if(G&&G.watch){document.body.classList.remove('aim');ban('比賽進行中','你先觀戰，等這場結束就能一起玩','#ffd98a')}}
     else if(q.t==='s')applySnap(q);
-    else if(q.t==='end'&&G){G.running=false;showEnd()}}});
+    else if(q.t==='end'&&G){G.running=false;showEnd();if(G.watch)$('endS').textContent='你這場是觀戰，下一場就能一起玩。'}}});
+/* 觀戰的人不在場上，用一個替身當「自己」：什麼都不能做，只負責記位置（聲音遠近） */
+const watcher=(u,state)=>({...u,buf:[],path:[],dir:{x:0,y:0},i:-1,pid:ME,ai:false,king:false,item:null,name:'觀戰',state});
+const specHint=t=>G.watch?'比賽進行中，先觀戰。等這場結束就能一起玩':t;

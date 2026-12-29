@@ -71,7 +71,7 @@ function drawLying(u,t){ctx.save();ctx.translate(u.x,u.y);poly(ctx,[-13,6,-8,1,1
   ctx.restore()}
 
 /* ---------- 觀戰 ---------- */
-function specList(){const a=G.humans.filter(u=>u.state==='alive'),s=(k)=>[...a.filter(u=>u.kind===k&&!u.ai),...a.filter(u=>u.kind===k&&u.ai)],mine=G.player.state==='escaped'?'h':'z',o=mine==='h'?'z':'h',L=s(mine);return SPEC==='team'&&L.length?L:[...L,...s(o)]}
+function specList(){const a=G.humans.filter(u=>u.state==='alive'),s=(k)=>[...a.filter(u=>u.kind===k&&!u.ai),...a.filter(u=>u.kind===k&&u.ai)],mine=G.watch||G.player.state==='escaped'?'h':'z',o=mine==='h'?'z':'h',L=s(mine);return SPEC==='team'&&L.length&&!G.watch?L:[...L,...s(o)]}
 function camTarget(){if(!G.spectate)return G.player;const l=specList();if(!l.length)return G.player;let i=l.indexOf(G.spec);if(i<0){i=!G.spec?0:Math.min(G.specI||0,l.length-1);G.spec=l[i]}G.specI=i;return G.spec}
 const picOf=u=>unitPic(u.cls,isH(u)?u.color:shade2(u.color,.62),!isH(u),u.king,u.kt);
 const shade2=(c,k)=>'#'+[1,3,5].map(i=>clamp(Math.round(parseInt(c.slice(i,i+2),16)*k),0,255).toString(16).padStart(2,'0')).join('');
@@ -141,6 +141,6 @@ function drawMini(){
 
 function beginView(){const P=G.player;G.snapT=0;SEL=0;resize();
   $('menu').style.display='none';$('end').style.display='none';$('menuGear').style.display='none';$('setM').style.display='none';document.querySelectorAll('.hud').forEach(e=>e.style.display='block');$('hudR').style.display='flex';$('hudL').style.display='flex';closeKeys();closeConf();setNearby(NEARBY);for(const k in pressed)pressed[k]=0;$('ban').classList.remove('on');$('ff').style.display='none';$('log').innerHTML='';$('touch').style.display='none';document.body.classList.add('aim');
-  if(G.time>GRACE){addLog('重新連上了，繼續','#5dff9a',1);return}
+  if(G.time>GRACE){addLog(G.watch?'中途進來，先觀戰':'重新連上了，繼續','#5dff9a',1);return}
   if(!ruleSame(G.conf))addLog(`這場用自訂設定：完成 ${NEED} 個任務開門，${WIN_ESC} 人逃出就贏`,'#ffd36b',1);if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);
   addLog('找武器、解任務、活著出去。左鍵攻擊，滾輪或數字鍵換武器','#ffb347',1);addLog(`這裡面有 ${N_KING} 個殭屍王，${GRACE} 秒後變身`,'#ff8c5a',1)}

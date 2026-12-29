@@ -34,7 +34,7 @@ const pool=()=>[...(KINGS.includes('ai')?['ai']:[]),...PL.filter(p=>p.want||KING
 /* 候選人比名額多就抽籤；不夠的名額，有選 AI 就由 AI 補，沒選就從其他人（含 AI）隨機抽 */
 function pickKings(E){const c=pool(),ai=()=>pick(E.filter(u=>u.ai&&!out.includes(u))),out=[];
   for(const id of shuffle(c.slice()).slice(0,N_KING))out.push(id==='ai'?ai():E.find(u=>u.pid===id)||ai());
-  while(out.length<N_KING)out.push(c.includes('ai')?ai():pick([...E.filter(u=>u.pid&&!out.includes(u)),null])||ai());return out}
+  while(out.length<N_KING)out.push(c.includes('ai')?ai():pick(E.filter(u=>!out.includes(u))));return out}
 function startMatch(players){
   const conf=okConf(CONF);applyConf(conf);const {tasks,exitCands}=genMap();
   conf.need=NEED=Math.min(NEED,tasks.reduce((a,t)=>a+(t.big?2:1),0));renderMap();

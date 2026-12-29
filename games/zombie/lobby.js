@@ -8,7 +8,7 @@ function fromGuest(id,m){const p=PL.find(q=>q.id===id);if(!p)return;
 function kingGroups(){const po=pool(),nk=CONF.kings,A=PL.filter(p=>!po.includes(p.id)),B=PL.filter(p=>po.includes(p.id)),mk=(t,on,f)=>{const b=el('button',on?'on':'',t);b.onclick=f;return b};
   const set=(id,on)=>{KINGS=KINGS.filter(k=>k!==id);const p=PL.find(q=>q.id===id);if(on)KINGS=[...KINGS,id];else if(p)p.want=false;pushLobby()};
   const note=el('span');for(let n=1;n<=CF.kings[3];n++){const b=mk(n,nk===n,()=>setConf({...CONF,kings:n},'kings'));b.dataset.n=n;b.disabled=!HOST;b.setAttribute('aria-label',n+' 隻殭屍王');note.append(b)}note.append(el('small','','隻'));
-  const n=po.length,tip=n>nk?`${n} 人搶 ${nk} 個名額，開場用抽的`:n<nk?po.includes('ai')?'不夠的由 AI 補':n?`還差 ${nk-n} 隻，開場隨機抽`:'還沒有人選，開場隨機抽':'';
+  const n=po.length,tip=n>nk?`${n} 人搶 ${nk} 個名額，開場用抽的`:n<nk?po.includes('ai')?'不夠的由 AI 補':n?`還差 ${nk-n} 隻，開場從所有人抽（含 AI）`:'還沒有人選，開場從所有人抽（含 AI）':'';
   if(HOST&&!po.includes('ai')){const b=mk('加 AI',false,()=>set('ai',true));b.dataset.ai=1;note.prepend(b)}
   return[{side:'h',title:'人類',ps:A,note:`AI ${CONF.total-PL.length} 位`,empty:'大家都想當殭屍王',tag:p=>CLS[p.cls].name,btn:p=>p.id===ME?null:mk('設為王',false,()=>set(p.id,true))},
     {side:'g',title:'殭屍王',ps:B,note,empty:tip,extra:po.includes('ai')?[{id:'ai',name:'AI',ping:-1}]:[],tag:p=>p.id==='ai'?'':KINGS.includes(p.id)?'房主指定':'自願',btn:p=>p.id===ME?null:mk('取消',false,()=>set(p.id,false)),foot:tip}]}

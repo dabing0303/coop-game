@@ -278,3 +278,10 @@ body.mob #spec{transform:translateX(-50%) scale(.8);transform-origin:50% 100%}
 #confSeg{width:300px;margin:-4px auto 12px}#confSeg button{font:inherit;font-weight:700;border:0;border-radius:8px;cursor:pointer;color:var(--mu)}#confSeg button.on{color:var(--ink)}#confM h2{margin-bottom:12px}
 #confRows{min-height:354px}#confRows.pw{grid-template-columns:1fr 1fr}.pw .crow{grid-template-columns:1fr 34px 92px 34px}.pw .crow b{font-size:15px}
 .pseg{display:grid;grid-template-columns:44px repeat(6,1fr);gap:4px;align-items:center;margin:2px 0 8px;padding-bottom:10px;border-bottom:1px solid #2b2536;font-size:14px;font-weight:700;color:var(--mu)}.pseg button{font:inherit;color:var(--ink);background:#2b2439;border:0;border-radius:6px;height:30px;cursor:pointer}.pseg button:hover:not(:disabled){background:#3a314c}.pseg button.on{background:var(--ink);color:#17131f}.pseg button:disabled{cursor:default}.pseg button:disabled:not(.on){opacity:.45}.kcol.pw.g h3{color:#ff8ca0}
+
+/* ---------- 開場過場：只用透明度和位移做動畫，產生地圖的那一下也不會停 ---------- */
+#load{position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:14px;background:#08060b;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease-out,visibility 0s .35s}
+#load.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .12s linear}
+#load b{font-size:34px;font-weight:900;letter-spacing:.12em;color:#f2ecf8}#load span{font-size:14px;color:var(--mu)}
+#load i{position:relative;display:block;width:220px;height:3px;overflow:hidden;background:#2a2333}#load i::after{content:"";position:absolute;inset:0;width:40%;background:#ffb347;will-change:transform}#load.on i::after{animation:loadbar .9s linear infinite}
+@keyframes loadbar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}

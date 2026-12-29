@@ -38,7 +38,7 @@ function hud(){
   else if(G.role==='h'&&P.state==='alive'&&nearCargo(P)&&!nearTask(P)){const c=nearCargo(P);ht=`${isTouch?'按「任務」':'按 '+kh('task')} 搬起「${c.name}」・送達觸發「${CARGO_FX[c.fx].name}」：${CARGO_FX[c.fx].desc}`}
   else if(G.role==='h'&&P.state==='alive'){const t=nearTask(P);if(t)ht=P.working?`${t.name}${t.big?'（大型）':''}… ${Math.floor(t.prog*100)}%`:`${isTouch?'按住「任務」':'按住 '+kh('task')} ${t.name}${t.big?'（大型任務：60 秒，完成算 2 個）':''}`;else if(P.healT>0)ht=`回血中… ${Math.ceil(HEAL_TIME-P.healT)}`}
   if(G.role==='g'&&!G.spectate){const t=sabTarget(P);if(t)ht=t.sabCd>0?`「${t.name}」剛被破壞過，${t.sabCd.toFixed(1)} 秒後才能再破壞（還能扣 ${Math.round((SAB_MAX-(t.lost||0))*100)}%）`:`靠近任務自動破壞「${t.name}」`}
-  if(G.spectate)ht=(G.player.state==='escaped'?'你已逃脫':'你已出局')+'，觀戰中';
+  if(G.spectate)ht=specHint((G.player.state==='escaped'?'你已逃脫':'你已出局')+'，觀戰中');
   setHint(ht);
   if(isTouch){document.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.k;let cd=0,max=1,on=true;
     if(G.role==='h'){if(k==='ShiftLeft'){cd=P.skillCd;max=skillCdMax(P)}if(k==='KeyF'){on=!!P.item;const nm=P.item?ITEMS[P.item].ic+'<br>'+ITEMS[P.item].name:'道具';if(b.dataset.nm!==nm){b.dataset.nm=nm;b.innerHTML=nm+'<i></i>'}}}else{const s=k==='Space'?'dash':k==='KeyQ'?'sense':'howl';on=has(g,s);cd=g[s+'Cd'];max=s==='dash'?dashCd(g):s==='sense'?senseCd(g):howlCd(g)}

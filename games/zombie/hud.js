@@ -26,7 +26,7 @@ function hud(){const P=G.player,hu=isH(P);let L='';
   else if(hu&&P.state==='alive'){const it=nearItem(P),full=P.sl.every(s=>s),t=nearTask(P);if(it&&it.k!=='ammo'&&full&&!P.working)ht=`按 ${kh('swap')} 用手上的換「${WPN[it.k].name}」`;else if(t)ht=P.working?`${t.name}${t.big?'（大型）':''}… ${Math.floor(t.prog*100)}%`:`按住 ${kh('task')} ${t.name}${t.big?'（大型任務，完成算 2 個）':''}`}
   else if(P.king&&P.state==='alive'){const c=G.humans.find(c=>c.state==='corpse'&&dist(c,P)<REVIVE_R);if(c)ht=`復活 ${c.name}… ${Math.floor(c.rv*100)}%`}
   if(!ht&&hu&&G.time<GRACE&&pool().includes(ME))ht=pool().length>N_KING?`你是殭屍王候選人，${Math.ceil(GRACE-G.time)} 秒後揭曉有沒有抽中`:`${Math.ceil(GRACE-G.time)} 秒後你會變成殭屍王`;
-  if(G.spectate)ht=(P.state==='escaped'?'你逃出去了':'你已出局')+'，觀戰中';setHint(ht)}
+  if(G.spectate)ht=specHint((P.state==='escaped'?'你逃出去了':'你已出局')+'，觀戰中');setHint(ht)}
 function showEnd(){const hw=G.escaped>=WIN_ESC,P=G.player,me=isH(P)?hw&&P.state==='escaped':!hw;
   $('endT').textContent=hw?'人類勝利':'殭屍勝利';$('endT').style.color=hw?'#5dff9a':'#a4d65e';
   $('endS').textContent=(isH(P)?(P.state==='escaped'?'你活著逃出去了！':'你沒能逃出去。')+` 打倒 ${P.kills} 隻殭屍。`:`你是${P.king?kOf(P).name:'殭屍'}，咬死 ${P.kills} 人。${me?'殭屍贏了！':'太多人類跑掉了。'}`)+(G.diff?`（強度：${G.diff}）`:'');

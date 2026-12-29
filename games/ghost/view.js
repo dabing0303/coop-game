@@ -6,7 +6,7 @@ function beginView(){const role=G.role,cls=G.player.cls,g1=G.ghosts[0].cls,g2=G.
   $('menu').style.display='none';$('end').style.display='none';$('menuGear').style.display='none';$('setM').style.display='none';
   document.querySelectorAll('.hud').forEach(e=>e.style.display='block');$('hudR').style.display='flex';$('hudL').style.display='flex';closeKeys();closeConf();setNearby(NEARBY);for(const k in pressed)pressed[k]=false;$('ban').classList.remove('on');
   $('ff').style.display='none';$('log').innerHTML='';
-  buildTouch();if(G.time>GRACE){addLog('重新連上了，繼續','#5dff9a',1);return}
+  buildTouch();if(G.time>GRACE){addLog(G.watch?'中途進來，先觀戰':'重新連上了，繼續','#5dff9a',1);return}
   if(!ruleSame(G.conf))addLog(`這場用自訂任務設定：完成 ${NEED} 個開門，${WIN_ESC} 人逃出就贏`,'#ffd36b',1);
   if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);
   if(role==='h'&&!AUTO.on)addLog(isTouch?'按右下「自動」鍵可讓技能自動施放':'按 {auto} 鍵可讓技能自動施放','#7fe0ff',1);

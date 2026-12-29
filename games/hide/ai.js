@@ -45,8 +45,9 @@ function findJob(u){const m=G.mis,sd=bfs(tileOf(u)),L=[],D=o=>{const d=sd[tileOf
   if(!u.item){const it=remembers(u,G.items,i=>dist(u,i)<uVis(u)*T&&los(u.x,u.y,i.x,i.y)).map(i=>[D(i)+8,i]).sort((a,b)=>a[0]-b[0])[0];if(it&&it[0]<22)L.push([it[0]+(m?12:0),{k:'item',o:it[1]}])}
   L.sort((a,b)=>a[0]-b[0]);return L.length&&L[0][0]<900?L[0][1]:null}
 function jobOk(u){const j=u.job,m=G.mis;if(!j)return false;if(j.k==='jail')return jailed();if(j.k==='item')return!u.item&&G.items.includes(j.o);if(j.k==='goal')return m&&(u.carry||u.pc);if(j.k==='go')return m?j.o&&(!j.z||inZone(u,m.zone)):!j.z;if(j.k==='hunt')return u.item==='charm'&&m&&m.k==='charm';return m&&m.k===j.k&&(j.o.st===0||j.k==='lever')}
-function thinkH(u){const zs=noticed(u,foes().filter(g=>g.stun<=0&&spotFoe(u,g)),u.working).sort((a,b)=>dist(u,a)-dist(u,b)),bad=zs.filter(g=>g.run?dist(u,g)<9*T:dist(u,g)<(angDiff(Math.atan2(u.y-g.y,u.x-g.x),g.face)<1.3?6.5:2.6)*T);u.aimG=null;
-  if(u.hide>=0){if(u.hideT<1.5)return;if(zs.length){u.calmT=G.time+1.2+Math.random()*2;if(u.hideT<BREATH+3)return}if(G.time<(u.calmT||0)&&u.hideT<BREATH+1)return;leaveCloset(u);return}
+/* 被定住的鬼也算危險：趁他不能動的時候跑遠，不會待在旁邊等他醒 */
+function thinkH(u){const zs=noticed(u,foes().filter(g=>!(g.goneT>0)&&spotFoe(u,g)),u.working).sort((a,b)=>dist(u,a)-dist(u,b)),bad=zs.filter(g=>g.stun>0?dist(u,g)<7*T:g.run?dist(u,g)<9*T:dist(u,g)<(angDiff(Math.atan2(u.y-g.y,u.x-g.x),g.face)<1.3?6.5:2.6)*T);u.aimG=null;
+  if(u.hide>=0){if(u.hideT<1.5)return;if(zs.some(g=>g.stun<=0)){u.calmT=G.time+1.2+Math.random()*2;if(u.hideT<BREATH+3)return}if(G.time<(u.calmT||0)&&u.hideT<BREATH+1)return;leaveCloset(u);return}
   if(bad.length){const g=bad[0],d=dist(u,g);u.working=false;u.fleeT=G.time+1.8+Math.random();if(u.carry&&d<5*T&&g.run)dropCarry(u);
     if(u.item==='charm'&&d<4.6*T&&(g.run||G.mis&&G.mis.k==='charm')){u.aimG=g}
     else if(u.item==='smoke'&&g.run&&d<3.5*T&&clickNow(u))useItem(u);else if(u.item==='shoe'&&g.run&&d<4.5*T&&clickNow(u))useItem(u);

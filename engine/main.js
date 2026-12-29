@@ -10,9 +10,11 @@ function autoQuality(gap){if(qa.off||!G||!G.running||G.paused||document.hidden||
   if(avg>24&&qa.lv<QL.length-1){qa.was=avg;set(qa.lv+1)}}
 function frame(ts){const gap=ts-last,dt=Math.min(.25,gap/1000||0);last=ts;autoQuality(gap);requestAnimationFrame(frame);
   const paused=isTouch&&VH>VW&&(!G||G.solo);if(!G)return render(ts/1000);
-  if(G.running&&!paused&&!G.paused){if(G.remote)clientTick(dt);else{runHost(dt);lastSim=performance.now()}if(G){viewTick(dt);hudT-=dt;if(hudT<=0){hudT=.1;hud()}}}
+  if(G.running&&!paused&&!G.paused){if(G.remote){clientTick(dt);if(G.watch){const c=camTarget();if(c){G.player.x=c.x;G.player.y=c.y}}}else{runHost(dt);lastSim=performance.now()}if(G){viewTick(dt);hudT-=dt;if(hudT<=0){hudT=.1;hud()}}}
   draw(ts/1000)}
 requestAnimationFrame(frame);
 post({ready:1});
+/* 待機室（或比賽）真的畫好、圖片也載完，才通知外殼把這個畫面換上去 */
+(async()=>{while(!G&&!$('lobList').childElementCount)await new Promise(r=>setTimeout(r,15));await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));requestAnimationFrame(()=>requestAnimationFrame(()=>post({shown:1})))})();
 window.__G=()=>G;
 window.__step=dt=>update(dt);

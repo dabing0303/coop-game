@@ -23,19 +23,25 @@ let frameEl = null, frameKind = '', frameReady = false, frameQ = [], onFrame = (
 const closeFrames = but => { for (const f of document.querySelectorAll('.gameFrame')) if (f !== but) f.remove(); if (!but) { frameEl = null; frameReady = false; frameQ = []; } };
 const toFrame = m => { if (frameReady) frameEl.contentWindow.postMessage(m, '*'); else frameQ.push(m); };
 function openFrame(k, init) {
-  if (frameEl) frameEl.removeAttribute('id');      // 舊的先留在畫面上，新的準備好才拿掉，不會閃一下黑畫面
+  /* 舊的先留在畫面上。新的在背後（透明）把待機室畫好，說 shown 了才淡入換上，不會閃一下空白 */
+  if (frameEl) { frameEl.removeAttribute('id'); if (!frameEl.classList.contains('show')) frameEl.remove(); }
   frameReady = false; frameQ = []; frameKind = k;
   frameEl = document.createElement('iframe'); frameEl.id = 'gameFrame'; frameEl.className = 'gameFrame'; frameEl.title = GAMES[k].name; frameEl.allow = 'fullscreen; autoplay';
   frameEl.srcdoc = $(GAMES[k].src).textContent.replaceAll('<\\/script', '</' + 'script'); document.body.append(frameEl);
   toFrame({ t: 'init', k, games: Object.entries(GAMES).filter(([, g]) => g.src && !g.hidden).map(([k, g]) => ({ k, name: g.name, desc: g.desc })), keep: keeps[k], ...init }); $('room').hidden = true; frameEl.onload = () => frameEl.contentWindow.focus();
 }
+function showFrame(f) {
+  if (f !== frameEl || f.classList.contains('show')) return;
+  f.classList.add('show'); f.contentWindow.focus(); setTimeout(() => { if (f === frameEl) closeFrames(f); }, 180);
+}
 addEventListener('message', e => {
+  if (e.data && e.data.ghost && e.data.game && [...document.querySelectorAll('.gameFrame')].some(f => f.contentWindow === e.source)) return switchGame(e.data.game);      // 還沒換好時又點了別款，舊畫面上的點擊也要算
   if (!frameEl || e.source !== frameEl.contentWindow || !e.data || !e.data.ghost) return;
   if (e.data.leave) return leaveRoom();
   if (e.data.keep) { keeps[frameKind] = e.data.keep; return; }
-  if (e.data.game) return switchGame(e.data.game);
+  if (e.data.shown) return showFrame(frameEl);
   if (e.data.copy) return copyText(e.data.copy === 'link' ? roomLink() : codeNow());
-  if (e.data.ready) { frameReady = true; for (const m of frameQ) toFrame(m); frameQ = []; const f = frameEl; setTimeout(() => { if (f === frameEl) closeFrames(f); }, 80); } else onFrame(e.data);
+  if (e.data.ready) { frameReady = true; for (const m of frameQ) toFrame(m); frameQ = []; const f = frameEl; setTimeout(() => showFrame(f), 1500); } else onFrame(e.data);
 });
 class FrameGame {
   constructor(k, code, to) {

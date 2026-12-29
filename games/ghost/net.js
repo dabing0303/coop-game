@@ -22,8 +22,8 @@ function buildReplica(m){grid=m.grid.map(r=>Uint8Array.from(r,Number));rooms=m.r
   const base={dir:{x:0,y:0},face:0,path:[],tp:0,buf:[]};
   const humans=m.H.map(([name,cls,pid,x,y,hp,maxHp],i)=>({...base,buf:[],kind:'h',i,name,cls,skill:CLS[cls].skill,pid,ai:!pid,color:COLORS[i],x,y,r:10,hp,maxHp,spd:CLS[cls].spd||1,state:'alive',item:null,carry:null,...Object.fromEntries(HF.slice(2).map(k=>[k,0]))}));
   const ghosts=m.Q.map(([name,cls,pid,x,y,r],gi)=>({...base,buf:[],kind:'g',gi,name,cls,pid,ai:!pid,x,y,r,...Object.fromEntries(GF.map(k=>[k,0])),blindMul:1}));
-  const mine=[...humans,...ghosts].find(e=>e.pid===ME);if(!mine)return false;
-  G={remote:true,role:mine.kind,cls:mine.cls,player:mine,humans,ghosts,tasks:m.T.map(([tx,ty,x,y,big,name])=>({tx,ty,x,y,big:!!big,name,prog:0,done:false})),cargos:m.C.map(([name,fx,col,x,y,bx,by,btx,bty])=>({name,fx,col,x,y,bx,by,btx,bty,state:'hidden',carrier:null})),
+  const own=[...humans,...ghosts].find(e=>e.pid===ME),mine=own||watcher(humans[0],'dead');
+  G={remote:true,watch:!own,role:mine.kind,cls:mine.cls,player:mine,humans,ghosts,tasks:m.T.map(([tx,ty,x,y,big,name])=>({tx,ty,x,y,big:!!big,name,prog:0,done:false})),cargos:m.C.map(([name,fx,col,x,y,bx,by,btx,bty])=>({name,fx,col,x,y,bx,by,btx,bty,state:'hidden',carrier:null})),
     items:[],parts:[],shake:0,exits:null,exitOpen:false,done:0,time:0,pings:[],graves:[],arrows:[],fts:[],wards:[],smokes:[],hooks:[],traps:[],wisps:[],flashes:[],barriers:[],flareT:0,flareFx:0,flareP:null,revealT:0,escaped:0,dead:0,over:false,running:true,spectate:false,pulse:0,hb:0,catchFx:0,diff:m.diff};
   applyConf(G.conf=m.c);G.time=m.n||0;if(m.x){G.exits=m.x;G.exitOpen=true}
   beginView();return true}
