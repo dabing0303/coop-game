@@ -93,7 +93,7 @@ function step(dt){STEP_DT=dt;G.time+=dt;trailStep();unstack(dt);const E=G.humans
     if(G.time<WAKE){u.dir={x:0,y:0};u.working=false;if(u.in)doneIn(u.in);if(!u.ai)u.face=u.aim;continue}
     if(u.hide>=0){u.hideT+=dt;if(u.hideT>BREATH&&!(G.time<u.brT)){u.brT=G.time+3.5;noise(u.x,u.y,6);sfx(u,7,140,110,.4,.05,'triangle');if(!u.ai)addLog('躲太久了，喘氣聲會引來鬼','#ffb347',1,u)}}
     if(u.ai)(u.state==='jail'?aiJail:aiH)(u,dt);else playerU(u);
-    if(u.ai&&!u.working&&u.state==='alive'&&u.hide<0)apart(u);
+    if(u.ai&&!u.working&&u.state==='alive'&&u.hide<0&&!giveWay(u,dt))apart(u);
     if(!u.rem){const sp=uSp(u);if(sp>0&&!u.working){const f=u.face;moveEnt(u,u.dir.x,u.dir.y,sp,dt);if(!u.ai||u.aimOn)u.face=f}}
     if(free(u)&&u.hide<0&&!u.item&&G.time-(u.got||-9)>.6)for(const it of G.items)if(Math.hypot(it.x-u.x,it.y-u.y)<22){u.item=it.k;G.items=G.items.filter(x=>x!==it);ft(u.x,u.y-30,ITM[it.k].name,ITM[it.k].c);sfx(u,0,620,880,.09,.05);break}}
   if(E.some(u=>u.out)){for(const u of E)if(u.out)fxP(u.x,u.y,{n:30,c:'#d9d4de',sh:'smoke',add:false,sp:60,life:1,sz:5,grow:9});dropFoe()}

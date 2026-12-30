@@ -21,7 +21,7 @@ function hud(){
   }else{const mul=gC(g).drainMul||1,need=v=>Math.ceil(v/mul),sk=gC(g).skill;
     const all=[[UNLOCK.dash,SKG[sk],has(g,'dash')],[UNLOCK.sense,'感知',has(g,'sense')],[UNLOCK.howl,'鬼嚎',has(g,'howl')],[T_RADAR,'狩獵本能',hasRadar(g)],[T_EVO,'進化',evo(g)]].map(([v,n,ok])=>({v:need(v),n,ok}));
     const i=all.findIndex(a=>!a.ok),nx=all[i],from=i>0?all[i-1].v:0,k=nx?clamp((g.drain-from)/(nx.v-from),0,1):1;
-    const st=g.stun>0?`暈眩 ${g.stun.toFixed(1)}`:g.blindT>0?`致盲 ${g.blindT.toFixed(1)}`:g.slowT>0?`緩速 ${g.slowT.toFixed(1)}`:'',sab=Math.max(0,(sabTarget(g)||{}).sabCd||0);
+    const st=g.stun>0?`暈眩 ${g.stun.toFixed(1)}`:g.blindT>0?`致盲 ${g.blindT.toFixed(1)}`:g.hitT>0?`遲緩 ${g.hitT.toFixed(1)}`:g.slowT>0?`緩速 ${g.slowT.toFixed(1)}`:'',sab=Math.max(0,(sabTarget(g)||{}).sabCd||0);
     L=`<div class="who gh">${ghoImg(g.cls)}</div><div class="vit"><div class="nm">${gC(g).name}${st?`<span style="color:#ffd28a">${st}</span>`:''}<strong>${g.drain}<small> 血</small></strong></div><div class="hpb gr"><i style="width:${k*100}%"></i></div><div class="nx">${nx?`再吸 ${Math.max(1,nx.v-g.drain)} 血：${nx.n}`:'能力全部覺醒'}<span>攻擊 ${gDmg(g)}　抗性 ${Math.round(gRes(g)*100)}%</span></div></div><div class="slots">`+
       slot({key:atkKey(),ic:'claw',name:'揮爪',cd:g.cdT,max:CLAW.cd,col:'#ff8ca0'})+[[kn('gskill'),sk,SKG[sk],'dash',g.dashCd,dashCd(g)],[kn('sense'),'sense','感知','sense',g.senseCd,senseCd(g)],[kn('howl'),'howl','鬼嚎','howl',g.howlCd,howlCd(g)]].map(([key,ic,name,id,cd,max])=>has(g,id)?slot({key,ic,name,cd,max}):slot({sm:1,on:false,ic:'lock',name})).join('')+
       slot({sm:1,ic:'sab',name:'破壞任務',cd:sab,max:SAB_CD,tag:'自動'})+(hasRadar(g)?slot({sm:1,ic:'radar',name:'狩獵本能',cls:'pas'}):'')+(evo(g)?slot({sm:1,ic:'evo',name:'已進化',cls:'pas'}):'')+'</div>';

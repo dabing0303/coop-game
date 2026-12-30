@@ -38,7 +38,7 @@ const inWard=h=>G.wards.some(w=>Math.hypot(h.x-w.x,h.y-w.y)<WARD_R*T);
 const gC=g=>GCLS[g.cls];
 const gD=g=>g.drain*(gC(g).drainMul||1);
 const gH=g=>Math.min(gD(g),40);
-const gVis=g=>(GVIS+gC(g).vis+0.07*gH(g)+.2*pw('g','vis'))*(g.blindT>0?g.blindMul:1);
+const gVis=g=>(GVIS+gC(g).vis+0.07*gH(g)+.2*pw('g','vis'))*(g.blindT>0?g.blindMul:1)*hitVis(g);
 const gSpd=g=>GSPD*gC(g).spd*(1+0.008*gH(g))*(1+.015*pw('g','sp'));
 const gDmg=g=>Math.min(9+gC(g).dmg,6+gC(g).dmg+Math.floor(gD(g)/12));
 const dashCd=g=>{const d=gD(g);return({dash:Math.max(3,7-0.1*d),lurk:Math.max(11,19-0.15*d),hook:Math.max(7,13-0.12*d),web:Math.max(4,7-0.08*d),wisp:Math.max(4.5,7.5-0.08*d)})[gC(g).skill]};
@@ -163,4 +163,4 @@ function autoCast(h){
   const seen=(d<hVis(h)*T&&los(h.x,h.y,g.x,g.y)&&!(g.lurkT>0&&d>1.2*T))||d<1.5*T||(lit(g)&&d<9*T);if(!seen)return;
   tryCast(h,g,d)}
 const humSp=h=>{if(G.time<WAKE)return 0;CUR=h;let sp=HSPD*h.spd*(1+(lvOf(h)-1)*LV_SPD)*(1+.015*pw('h','sp'));if(h.boostT>0)sp*=boostMul();if(h.chargeT>0)sp*=chargeMul();if(h.sprintT>0)sp*=1.3;if(h.adrT>0)sp*=1.4;if(h.carry)sp*=CARGO_SPD;if(h.inv>0)sp*=1.25;if(h.slow>0)sp*=.55;if(h.working||h.reviving||h.rootT>0)sp=0;return sp};
-const ghoSp=g=>{let sp=gSpd(g);if(G.time>TIME_LIMIT-90)sp*=1.08;if(g.dashT>0)sp*=2.2;if(g.lurkT>0)sp*=1.2;if(g.ai&&G.time<g.noteT)sp*=.6;if(g.wind>0&&g.wk==='hook')sp*=.4;if(g.slowT>0)sp*=.6;if(g.rec>0)sp*=.5;if(g.stun>0||G.time<GRACE)sp=0;return sp};
+const ghoSp=g=>{let sp=gSpd(g);if(G.time>TIME_LIMIT-90)sp*=1.08;if(g.dashT>0)sp*=2.2;if(g.lurkT>0)sp*=1.2;if(g.ai&&G.time<g.noteT)sp*=.6;if(g.wind>0&&g.wk==='hook')sp*=.4;if(g.slowT>0)sp*=.6;if(g.rec>0)sp*=.5;sp*=hitSp(g);if(g.stun>0||G.time<GRACE)sp=0;return sp};

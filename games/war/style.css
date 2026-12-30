@@ -14,3 +14,5 @@ body.aim canvas#c{cursor:none}.hud.box,#hudR{pointer-events:none}#hudR button,.h
 #endTeam .th{background:#14243c}#endTeam .tg{background:#381816}#endTeam .th b{color:#cfe5ff}#endTeam .tg b{color:#ffd3ce}
 #leg i.v{background:#ffd98a;transform:none;clip-path:polygon(0 25%,27% 55%,50% 0,73% 55%,100% 25%,86% 100%,14% 100%)}
 .lpicks.g{grid-template-columns:repeat(4,minmax(0,1fr))}
+#hudC .rs{display:flex;gap:9px;margin-top:3px}#hudC .rs span{display:flex;gap:3px}#hudC .rs .h{flex-direction:row-reverse}#hudC .rs i{width:9px;height:9px;background:#3a3344}#hudC .rs .h i.on{background:#3f86e0}#hudC .rs .g i.on{background:#d8443e}
+.vit .arm{font-style:normal;color:#9fd0ff;font-size:15px;margin-left:6px}

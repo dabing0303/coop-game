@@ -29,7 +29,7 @@ function startMatch(players){
   const spawnR=[rooms[0],rooms[1],rooms[RX],rooms[RX+1]],slots=[[-2,-1],[2,-1],[-2,1],[2,1]];
   const humans=Array.from({length:N_HUMAN},(_,i)=>{const pl=ph[i],n=pl?pl.name:aiNames[i-ph.length]||'路人',r=spawnR[i%4],sp=r.spawns[Math.floor(i/4)%6],x=sp.x,y=sp.y,c=classes[i],C=CLS[c];
     return{kind:'h',i,cls:c,skill:C.skill,name:n,pid:pl?pl.id:null,rem:!!pl&&pl.id!==ME,tp:0,color:COLORS[i],x,y,r:10,hp:C.hp,maxHp:C.hp,spd:C.spd||1,state:'alive',inv:0,boostT:0,stealthT:0,skillCd:2,arrowCd:0,healT:0,slow:0,ai:!pl,think:Math.random()*.2,path:[],taskIdx:-1,flee:0,mem:null,working:false,resting:false,dir:{x:0,y:0},face:Math.PI/2,lx:x,ly:y,stuckT:0,nudgeT:0,pingT:0,blinkFx:null,leapT:0,leapDir:null,chargeT:0,chargeHit:false,rootT:0}});
-  const mkGhost=(gc,room,pl,ox)=>({kind:'g',gi:ox<0?0:1,name:pl?pl.name:'',pid:pl?pl.id:null,rem:!!pl&&pl.id!==ME,tp:0,cls:gc,lurkT:0,aim:null,x:room.spawns[ox<0?0:1].x,y:room.spawns[ox<0?0:1].y,r:gc==='butcher'?14:12,hp:G_HP,maxHp:G_HP,down:0,slowT:0,hits:0,drain:0,kills:0,stun:0,blindT:0,blindMul:1,dashCd:0,dashT:0,senseCd:0,senseT:0,howlCd:0,howlFx:0,ai:!pl,think:Math.random()*.2,path:[],lastSeen:null,heard:null,patrol:-1,chase:null,dir:{x:0,y:0},face:0,lx:0,ly:0,stuckT:0,nudgeT:0,hurtFx:0,cdT:0,biW:0,sw:0,rec:0});
+  const mkGhost=(gc,room,pl,ox)=>({kind:'g',gi:ox<0?0:1,name:pl?pl.name:'',pid:pl?pl.id:null,rem:!!pl&&pl.id!==ME,tp:0,cls:gc,lurkT:0,aim:null,x:room.spawns[ox<0?0:1].x,y:room.spawns[ox<0?0:1].y,r:gc==='butcher'?14:12,hp:G_HP,maxHp:G_HP,down:0,slowT:0,hits:0,drain:0,kills:0,stun:0,blindT:0,blindMul:1,dashCd:0,dashT:0,senseCd:0,senseT:0,howlCd:0,howlFx:0,ai:!pl,think:Math.random()*.2,path:[],lastSeen:null,heard:null,patrol:-1,chase:null,dir:{x:0,y:0},face:0,lx:0,ly:0,stuckT:0,nudgeT:0,hurtFx:0,cdT:0,biW:0,sw:0,rec:0,hitT:0});
   const ghosts=[mkGhost(g1,gs,pg[0],-2),mkGhost(g2,gs,pg[1],2)],mine=[...humans,...ghosts].find(e=>e.pid===ME)||humans[0],role=mine.kind,cls=mine.cls;
   {const pk=Object.keys(HPERS),zones=shuffle(rooms.slice(1));let k=0;const order=shuffle(pk.slice());
     humans.forEach((h,i)=>{h.pers=AIF.pers?HPERS[order[i%order.length]]:{name:'',det:1,flee:1,crowd:7,zone:0,avoid:0,rest:.5};const z=zones[i%zones.length];h.zone={x:z.cx*T+T/2,y:z.cy*T+T/2};h.exitPref=rnd(0,2);h.taskT=0;h.hitsTaken=0});
@@ -57,7 +57,7 @@ function openExit(){
 function touches(g,x,y,h,R){if(Math.hypot(x-h.x,y-h.y)<R)return true;if(!g.rem||!h.trail)return false;const t0=G.time-lagOf(g)-(h.rem?.05:0);return h.trail.some(p=>p[0]>=t0&&Math.hypot(x-p[1],y-p[2])<R+4)}
 /* 鬼打中人：扣血、吸血成長、解鎖能力，打完自己要停一下 */
 function gHit(g,h){if(h.fake)return popDouble(g,h);const P=G.player;
-    const amb=g.cls==='shade'&&evo(g)&&g.lurkT>0;if(amb){g.lurkT=0;ft(g.x,g.y-56,'偷襲！','#c9a0ff')}const dmg=Math.min(gDmg(g)+(amb?3:0),h.hp);h.hp-=dmg;h.hitsTaken=(h.hitsTaken||0)+1;g.hits++;g.stun=2.4;g.dashT=0;h.stealthT=0;
+    const amb=g.cls==='shade'&&evo(g)&&g.lurkT>0;if(amb){g.lurkT=0;ft(g.x,g.y-56,'偷襲！','#c9a0ff')}const dmg=Math.min(gDmg(g)+(amb?3:0),h.hp);h.hp-=dmg;h.hitsTaken=(h.hitsTaken||0)+1;g.hits++;hitDone(g);g.dashT=0;h.stealthT=0;
     const beforeD=gD(g),dmgBefore=gDmg(g);g.drain+=dmg;ft(g.x,g.y-40,'吸血 +'+dmg,'#c9a0ff');
     hitFx(h,g);sfx(null,0,900,180,.45,.08,'sawtooth');ft(h.x,h.y-24,'-'+dmg,'#ff3b55');fxP(h.x,h.y,{n:18,c:'#ff3b55',sp:200,life:.5,sz:2.5,g:200,add:false});fxP(h.x,h.y,{n:12,c:'#c9a0ff',sp:60,life:1.2,sz:2.5,tg:g});fxRing(g.x,g.y,26,'#c9a0ff',.4,3);
     const unlock=Object.keys(UNLOCK).filter(k=>beforeD<UNLOCK[k]&&gD(g)>=UNLOCK[k]).map(k=>({dash:SKG[gC(g).skill],sense:'感知',howl:'鬼嚎'})[k])[0];
@@ -144,7 +144,7 @@ function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem
       const cd=bfs(tIdx(c.x,c.y));let best=null,bd=1e9;for(const q of G.humans){if(!ok(q)||G.cargos.some(o=>o!==c&&o.courier===q))continue;const v=cd[tIdx(q.x,q.y)];if(v>=0&&v<bd){bd=v;best=q}}c.courier=best}}
   // 鬼攻擊
   if(!G.awoke&&G.time>=GRACE){G.awoke=true;addLog('鬼甦醒了！獵捕開始','#ff3b55',1);sfx(null,0,140,70,.8,.09,'sawtooth')}
-  for(const g of GH){for(const k of['cdT','sw','rec'])g[k]=Math.max(0,g[k]-dt);clawStep(g,dt)}
+  for(const g of GH){for(const k of['cdT','sw','rec','hitT'])g[k]=Math.max(0,g[k]-dt);clawStep(g,dt)}
   // 倒地與救援
   for(const h of G.humans){if(h.state!=='downed')continue;
     const rs=G.humans.filter(r=>r.state==='alive'&&r.reviving===h&&dist(r,h)<34);

@@ -106,7 +106,7 @@ function step(dt){STEP_DT=dt;G.time+=dt;if(G.kingU&&G.time>=GRACE)reveal();trail
     if(!isH(u))clawStep(u,dt);
     if(u.lungeT>0){u.lungeT-=dt;if(!u.lungeHit&&lungeHit(u)){u.lungeHit=true;u.lungeT=0}if(u.lungeT<=0)u.rec=Math.max(u.rec,.4)}
     if(u.ai&&isH(u)&&!u.working)dodge(u,G.mush,seesMush);
-    if(u.ai&&!u.working&&u.lungeT<=0)apart(u,!isH(u)&&u.tgt?26:44);
+    if(u.ai&&!u.working&&u.lungeT<=0&&!giveWay(u,dt))apart(u,!isH(u)&&u.tgt?26:44);
     if(!u.rem){const sp=uSp(u),d=spdDir(u);if(sp>0&&!u.working){const f=u.face;moveEnt(u,d.x,d.y,sp,dt);if(!u.ai||u.aimOn)u.face=f}}
     if(isH(u)){for(const it of G.items)if(Math.hypot(it.x-u.x,it.y-u.y)<PICK_R&&!(it.by===u.i&&G.time<it.bt)&&takeItem(u,it))break;
       if(G.exitOpen&&G.exits.some(e=>dist(u,e)<20)){fxP(u.x,u.y,{n:30,c:'#b8ffcf',sp:20,up:220,life:1.2,sz:2.5,jit:20,drag:.5});fxRing(u.x,u.y,50,'#5dff9a',.9,4);u.state='escaped';u.working=false;G.escaped++;addLog(`${u.name} 逃出去了！`,'#5dff9a',1);sfx(null,0,660,990,.25,.07)}}

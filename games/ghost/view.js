@@ -40,7 +40,7 @@ function drawGhost(g,t){const mine=g===G.player&&!G.spectate;
   if(g.slowT>0){ctx.strokeStyle='rgba(127,224,255,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,r+5,0,7);ctx.stroke()}
   ctx.globalAlpha=1;
   if(g.blindT>0){ctx.fillStyle='rgba(40,30,60,.85)';poly(ctx,[-11,-17,11,-17,11,-9,-11,-9],'rgba(40,30,60,.9)')}
-  const stt=[g.stun>0&&'暈',g.slowT>0&&'慢',g.blindT>0&&'盲'].filter(Boolean).join(' ');if(stt){ctx.font='bold 11px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd28a';ctx.fillText(stt,0,-r-26)}
+  const stt=[g.stun>0&&'暈',(g.slowT>0||g.hitT>0)&&'慢',g.blindT>0&&'盲'].filter(Boolean).join(' ');if(stt){ctx.font='bold 11px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd28a';ctx.fillText(stt,0,-r-26)}
   ctx.font='bold 10px "Noto Sans TC",sans-serif';ctx.textAlign='center';
   if(g.wind>0&&g.stun<=0&&g.down<=0){const y=-r-30,z=1+Math.sin(t*22)*.08;ctx.save();ctx.translate(0,y);ctx.scale(z,z);poly(ctx,[-5,-13,5,-13,3,2,-3,2],'#ff3b55','#1a0508',2);poly(ctx,[-3,5,3,5,3,10,-3,10],'#ff3b55','#1a0508',2);ctx.restore()}
   if(G.time<GRACE){ctx.fillStyle='#ff8ca0';ctx.fillText(`甦醒中 ${Math.ceil(GRACE-G.time)}`,0,r+20)}

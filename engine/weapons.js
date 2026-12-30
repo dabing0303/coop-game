@@ -9,14 +9,14 @@ function rollLoot(){let s=Math.random()*LOOT.reduce((a,k)=>a+WPN[k].w,0);for(con
 function dropSlot(u,i,far){const s=u.sl[i];if(!s)return;u.sl[i]=null;const a=far?Math.random()*6.28:u.face,d=far?14:20;let x=u.x+Math.cos(a)*d,y=u.y+Math.sin(a)*d;if(collideW(x,y,6)){x=u.x;y=u.y}G.items.push({k:s.k,a:s.a,x,y,by:u.i,bt:G.time+1.5})}
 function takeItem(u,it,force){      // 走過去自動撿；格子滿了要按鍵交換
   const W0=WPN[it.k];
-  if(it.k==='ammo'){const g=u.sl.filter(s=>s&&isGun(s.k)&&s.a<WPN[s.k].max);if(!g.length)return false;for(const s of g)s.a=Math.min(WPN[s.k].max,s.a+WPN[s.k].box);ft(u.x,u.y-30,'+彈藥',W0.c)}
+  if(it.k==='ammo'){const g=u.sl.filter(s=>s&&isGun(s.k)&&!WPN[s.k].inf&&s.a<WPN[s.k].max);if(!g.length)return false;for(const s of g)s.a=Math.min(WPN[s.k].max,s.a+WPN[s.k].box);ft(u.x,u.y-30,'+彈藥',W0.c)}
   else{const same=isGun(it.k)&&u.sl.find(s=>s&&s.k===it.k);
     if(same){if(!it.a||same.a>=W0.max)return false;same.a=Math.min(W0.max,same.a+it.a);ft(u.x,u.y-30,'+彈藥',W0.c)}
     else{if(it.k!=='med'&&u.sl.some(s=>s&&s.k===it.k)&&!force)return false;let i=u.sl.findIndex(s=>!s);if(i<0){if(!force)return false;i=u.sel;dropSlot(u,i)}u.sl[i]={k:it.k,a:it.a};ft(u.x,u.y-30,W0.name,W0.c)}}
   G.items=G.items.filter(x=>x!==it);sfx(u,0,620,880,.09,.05);return true}
 const nearItem=(u,R)=>{let b=null,bd=R||28;for(const it of G.items){const d=Math.hypot(it.x-u.x,it.y-u.y);if(d<bd){bd=d;b=it}}return b};
-/* AI 選槍：近的用霰彈槍，遠的用步槍 */
-function bestGun(u,d){let b=-1,bs=-1;u.sl.forEach((s,i)=>{if(!s||!isGun(s.k)||s.a<=0)return;const v=s.k==='shotgun'?(d<4.5*T?5:0):s.k==='rifle'?4:3;if(v>bs){bs=v;b=i}});return b}
+/* AI 選槍：近的用霰彈槍，中間用步槍，遠的用狙擊槍 */
+function bestGun(u,d){let b=-1,bs=-1;u.sl.forEach((s,i)=>{if(!s||!isGun(s.k)||s.a<=0)return;const v=s.k==='shotgun'?(d<4.5*T?5:0):s.k==='sniper'?(d>4.5*T?6:1):s.k==='rifle'?4:3;if(v>bs){bs=v;b=i}});return b}
 /* 武器造型：朝右畫，原點在手上 */
 function wpnArt(m,k){const O='#120c12';
   if(k==='knife'){poly(m,[3,-1.6,12,-1.2,15,.8,3,1.8],'#dfe6ee',O,.8);rc(m,'#8a93a0',4,.6,8,.8);poly(m,[-3,-1.5,3,-1.5,3,1.7,-3,1.7],'#5a3a24',O,.7);rc(m,'#b08a48',2.4,-2.6,1.4,5.2)}
@@ -24,10 +24,12 @@ function wpnArt(m,k){const O='#120c12';
   else if(k==='pistol'){poly(m,[-1,-2.4,10,-2.4,10,.6,3,.6,2,5,-2,5],'#4c525e',O,.8);rc(m,'#8b93a2',0,-2,9,.9);rc(m,'#2a2026',-1.2,1.4,2.8,3)}
   else if(k==='shotgun'){poly(m,[-8,-.6,-1,-2.2,3,-2.4,3,1.2,-1,1.4,-8,3.6],'#6e4526',O,.8);poly(m,[2,-2.6,18,-2.6,18,.2,2,.2],'#5a5f6a',O,.8);poly(m,[7,0,13,0,13,2.4,7,2.4],'#8a5a32',O,.7);rc(m,'#9aa1ae',3,-2.2,14,.8)}
   else if(k==='rifle'){poly(m,[-8,-1.4,-1,-2.4,-1,1.4,-8,2.6],'#4b5a3a',O,.8);poly(m,[-1,-2.8,12,-2.8,12,.8,-1,.8],'#56664a',O,.8);rc(m,'#2b2f33',12,-1.8,7,1.5);poly(m,[3,.8,7,.8,8.4,6,4.6,6],'#33383c',O,.7);rc(m,'#2b2f33',3,-4.2,5,1.4)}
+  else if(k==='sniper'){poly(m,[-10,-1.2,-2,-2.4,-2,1.2,-10,3],'#5b3d28',O,.8);poly(m,[-2,-2.6,10,-2.6,10,.6,-2,.6],'#3f4754',O,.8);rc(m,O,10,-2,13,2.2);rc(m,'#7d8796',10,-1.5,12,1);poly(m,[0,-6,8,-6,8,-3.6,0,-3.6],'#23282f',O,.7);rc(m,'#7fe0ff',6.8,-5.6,1.2,1.6);rc(m,'#23282f',4,.6,2.4,3)}
+  else if(k==='armor'){poly(m,[-3,-6,1,-6,2,-3,8,-3,9,-6,13,-6,14,2,12,7,-2,7,-4,2],'#3f78b8',O,1);poly(m,[8,-3,9,-6,13,-6,14,2,12,7,7,7],'#2b568a');rc(m,'#9fd0ff',2,-1,6,1.4);rc(m,'#1d3a5e',0,3,4,3);rc(m,'#1d3a5e',6.5,3,4,3)}
   else if(k==='med'){poly(m,[-1,-4,10,-4,10,5,-1,5],'#e8e4dc',O,.9);rc(m,'#d8343f',3.2,-2.8,2.8,6.6);rc(m,'#d8343f',1.2,-.8,6.8,2.6);rc(m,'#6a5a50',2.6,-5.6,4,1.6)}
   else if(k==='ammo'){poly(m,[-2,-4,12,-4,12,5,-2,5],'#5d6a3a',O,.9);rc(m,'#3e4826',-2,-1.4,14,1.2);for(const x of[0,3.4,6.8]){rc(m,'#e8c060',x,0,2,3.8);rc(m,'#c87a3a',x,-.4,2,1.2)}}
 }
 function wHand(m,o){if(o.w==='none')return;const{fx,fy}=o,sd=fx<0?-1:1,a=Math.atan2(fy,fx),W0=WPN[o.w],th=o.sw>0&&W0.melee?8:o.sw>0?-2:0;m.save();m.translate(fx*8+sd*1.5+Math.cos(a)*th,2+fy*4+Math.sin(a)*th);m.rotate(a);if(fx<0)m.scale(1,-1);if(o.w!=='fist')wpnArt(m,o.w);poly(m,[-2.4,-2.2,2.2,-2.2,2.2,2.2,-2.4,2.2],'#f1d0a9','#130c14',.9);m.restore()}
 const GART={};
-function groundSpr(k){if(GART[k])return GART[k];const n=46,c=document.createElement('canvas');c.width=c.height=n*3;const m=c.getContext('2d');m.scale(3,3);m.translate(n/2,n/2);m.rotate(k==='med'||k==='ammo'?0:-.5);m.scale(1.35,1.35);m.translate(-5,0);wpnArt(m,k);
+function groundSpr(k){if(GART[k])return GART[k];const n=46,c=document.createElement('canvas');c.width=c.height=n*3;const m=c.getContext('2d');m.scale(3,3);m.translate(n/2,n/2);m.rotate(k==='med'||k==='ammo'||k==='armor'?0:-.5);m.scale(1.35,1.35);m.translate(-5,0);wpnArt(m,k);
   const o=document.createElement('canvas');o.width=o.height=c.width;const q=o.getContext('2d');for(let a=0;a<10;a++)q.drawImage(c,Math.cos(a*.6283)*5,Math.sin(a*.6283)*5);q.globalCompositeOperation='source-in';q.fillStyle=WPN[k].c;q.fillRect(0,0,o.width,o.height);return GART[k]={c,o,n}}

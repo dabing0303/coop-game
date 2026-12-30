@@ -33,7 +33,7 @@ addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
   else if(m.t==='from')fromGuest(m.id,m.m);
   else if(m.t==='host'){const q=m.m;
     if(q.t==='lb'){PL=q.ps;CONF=okConf(q.c);SPEC=q.sp==='team'?'team':'all';if(GAME.load)GAME.load(q);PHASE=q.ph;if(PHASE==='lobby'&&G)closeGame();if(!G)renderMenu()}
-    else if(q.t==='load'){if(!G)loadOn()}
+    else if(q.t==='load'){if(!G||q.r)loadOn()}
     else if(q.t==='go'){$('rulesM').style.display='none';buildReplica(q);loadDone();if(G&&G.watch){document.body.classList.remove('aim');ban('比賽進行中','你先觀戰，等這場結束就能一起玩','#ffd98a')}}
     else if(q.t==='s')applySnap(q);
     else if(q.t==='end'&&G){G.running=false;showEnd();if(G.watch)$('endS').textContent='你這場是觀戰，下一場就能一起玩。'}}});

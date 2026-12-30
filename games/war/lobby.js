@@ -11,6 +11,6 @@ function teamGroups(){const mk=(t,on,f)=>{const b=el('button',on?'on':'',t);b.on
     btn:p=>{if(!CONF.mode||!HOST&&p.id!==ME)return null;const on=pool(s).includes(p.id);return mk(on?'取消':p.id===ME?'當守護對象':'守護對象',on,()=>set(p,!on))},foot:CONF.mode?n?n>1?`${n} 人搶 1 個名額，開場用抽的`:'':'守護對象沒人選，開場全隊抽（含 AI）':''}};
   return[{side:'m',title:'玩法',ps:[],note,empty:CONF.mode?'打倒對方的守護對象就贏，其他人死掉會復活':'死掉就出局，打光對方就贏'},T1('h'),T1('g')]}
 function drawPick(M){const c=CONF,go=(side,cls)=>toHost({t:'pick',side,cls});drawPicker({tabs:[['h','加入藍隊'],['g','加入紅隊']],tab:M.side,onTab:s=>go(s,M.cls),cards:CLS_KEYS.map(q=>[q,CLS[q].name,`<img src="${unitPic(q,q===M.cls?TEAM[M.side].c:'#7d7690')}" alt="">`]),card:M.cls,onCard:q=>go(M.side,q),
-  name:CLS[M.cls].name,sub:`血量 ${c.hp}　外型沒有能力差別`,rows:[['開場',`兩隊各 ${c.total/2} 人，從地圖兩端空手出發，自己找武器`],
+  name:CLS[M.cls].name,sub:`血量 ${c.hp}　外型沒有能力差別`,rows:[['回合',c.rd>1?`先贏 ${c.rd} 回合的隊伍獲勝，每回合換新地圖`:'一回合定勝負'],['開場',`兩隊各 ${c.total/2} 人，從地圖兩端出發，每人一把手槍，子彈無限`],
     c.mode?['守護',`每隊有 1 個守護對象，血量 ${c.vhp} 倍，死了就輸。小地圖${c.vs?`每 ${c.vs} 秒顯示一次`:'一直看得到'}對方守護對象的位置`]:['殲滅','死掉就出局。只剩 2 人的隊伍，位置每 10 秒會曝光一次'],
-    c.mode?['復活',`其他人死掉 ${c.resp} 秒後在基地復活，附一把手槍。打越久等越久`]:['時間到',`${c.time} 分鐘後，活著的人比較多的隊贏`],['武器','走過去自動撿，有 4 格。開槍聲會把附近的敵人引過來']]})}
+    c.mode?['復活',`其他人死掉 ${c.resp} 秒後在基地復活。${c.fin?`${c.fin} 分鐘後是決戰時刻，死掉就不再復活`:''}`]:['時間到',`${c.time} 分鐘後，活著的人比較多的隊贏`],['武器','走過去自動撿：步槍、霰彈槍、狙擊槍、防彈衣、急救包']]})}
