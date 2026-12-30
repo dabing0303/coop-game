@@ -59,7 +59,11 @@ function humanThink(h){
 function aiHuman(h,dt){h.think-=dt;if(h.think<=0){h.think=.18+Math.random()*.08;humanThink(h)}h.dir=h.working||h.reviving?{x:0,y:0}:followPath(h);
   if(!h.working&&!h.reviving&&AIF.sep){let sx=0,sy=0;for(const o of G.humans){if(o===h||o.state!=='alive')continue;const dx=h.x-o.x,dy=h.y-o.y,d2=dx*dx+dy*dy;if(d2<1600&&d2>.01){const d=Math.sqrt(d2),w=(40-d)/40;sx+=dx/d*w;sy+=dy/d*w}}
     if(sx||sy){const l=Math.hypot(h.dir.x,h.dir.y);h.dir=l>.01?{x:h.dir.x/l+sx*.7,y:h.dir.y/l+sy*.7}:{x:sx*.5,y:sy*.5}}}
+  if(!h.working)dodge(h,G.traps,seesWeb);
   stuckCheck(h,dt)}
+/* 倒地還能爬的人：AI 爬向最近看過的隊友 */
+function crawl(h,dt){if(h.ai){h.crT=(h.crT||0)-dt;if(h.crT<=0){h.crT=1.2;const m=G.humans.filter(o=>o!==h&&o.state==='alive'&&dist(o,h)<9*T).sort((a,b)=>dist(a,h)-dist(b,h))[0];h.path=m?buildPath(bfs(tIdx(h.x,h.y)),tIdx(m.x,m.y)):[]}h.dir=followPath(h)}else h.dir=h.in?h.in.d:{x:0,y:0};
+  if(!G.humans.some(o=>o.reviving===h))moveEnt(h,h.dir.x,h.dir.y,HSPD*DBL.crawl,dt)}
 /* ---------- 鬼 ---------- */
 const hidden=h=>h.stealthT>0;
 const STILL_T=1;
@@ -78,26 +82,28 @@ function ghostSkill(g,s){
     else if(k==='wisp'){const tgs=G.humans.filter(h=>h.state==='alive'&&!hidden(h)&&!still(h)&&dist(h,g)<WISP_R*T).sort((a,b)=>dist(a,g)-dist(b,g)).slice(0,evo(g)?2:1);
       if(!tgs.length){if(!g.ai)ft(g.x,g.y-30,'附近沒有目標','#aaa');return false}
       for(const tg of tgs)G.wisps.push({x:g.x,y:g.y-6,tg,life:WISP_LIFE,owner:g,trail:[],sp:evo(g)?215:WISP_SPD});sfx(null,0,700,300,.35,.06,'sine')}
-    else if(k==='trap'){G.traps.push({x:g.x,y:g.y,age:0,owner:g});G.trapN=(G.trapN||0)+1;{const mine=G.traps.filter(t=>t.owner===g);if(mine.length>TRAP_MAX)G.traps.splice(G.traps.indexOf(mine[0]),1)}sfx(g,0,180,90,.3,.06,'triangle')}
+    else if(k==='web'){if(!layWeb(g))return false}
     g.dashCd=dashCd(g)*(k==='dash'&&evo(g)?.5:1);return true}
-  if(s==='sense'&&g.senseCd<=0){g.senseT=senseDur(g);g.senseCd=senseCd(g);for(const h of G.humans)if(h.state==='alive'&&!hidden(h)&&!still(h))G.pings.push({x:h.x,y:h.y,age:0,big:1});if(G.role==='h')addLog('鬼發動了「感知」——位置被看穿了！','#ff3b55');return true}
+  if(s==='sense'&&g.senseCd<=0){g.senseT=senseDur(g);g.senseCd=senseCd(g);for(const h of bodies())if(h.state==='alive'&&!hidden(h)&&!still(h))G.pings.push({x:h.x,y:h.y,age:0,big:1});if(G.role==='h')addLog('鬼發動了「感知」——位置被看穿了！','#ff3b55');return true}
   if(s==='howl'&&g.howlCd<=0){g.howlCd=howlCd(g);g.howlFx=1;let n=0;for(const h of G.humans)if(h.state==='alive'&&dist(h,g)<5*T){h.slow=2.5;n++;if(h.ai){h.flee=2.5;h.mem={x:g.x,y:g.y}}}
     sfx(null,0,500,120,.6,.09,'sawtooth');addLog(n?`鬼嚎！${n} 人被嚇得腿軟`:'鬼嚎響徹鬼屋…','#ff3b55');return true}
   return false}
 function playerGhost(g){const I=g.in||(g.in=blankIn());if(G.time<GRACE){g.dir={x:0,y:0};doneIn(I);return}g.dir=g.down>0?{x:0,y:0}:I.d;
-if(I.S){if(I.a!=null)g.aim=I.a;ghostSkill(g,'dash')}if(I.Q)ghostSkill(g,'sense');if(I.R)ghostSkill(g,'howl');doneIn(I)}
+if(I.a!=null)g.aim=I.a;if(I.A)clawStart(g);if(I.S){ghostSkill(g,'dash')}if(I.Q)ghostSkill(g,'sense');if(I.R)ghostSkill(g,'howl');doneIn(I)}
 /* 各技能出手前的前搖（秒），讓對手看得到、躲得掉；發現人的反應時間在 engine/human.js */
-const REACT={dash:.4,lurk:.2,hook:.5,wisp:.5,howl:.5,trap:.3};
+const REACT={dash:.4,lurk:.2,hook:.5,wisp:.5,howl:.5,web:.35};
+/* 結網的好地方：窄門口，或還沒做完的任務旁邊 */
+const webSpot=g=>{const x=tile(g.x),y=tile(g.y),door=opaque(x-1,y)&&opaque(x+1,y)||opaque(x,y-1)&&opaque(x,y+1);return(door||G.tasks.some(t=>!t.done&&dist(t,g)<3*T))&&!G.traps.some(w=>dist(w,g)<3*T)&&(G.traps.filter(w=>w.owner===g).length<webMax(g)||Math.random()<.2)};
 /* 想出招時先進前搖，時間到、條件還成立才真的放出去 */
 function windup(g,want,fire){if(!want||g.stun>0||g.down>0){g.wk=null;g.wind=0;return}if(g.wk!==want){g.wk=want;g.wind=REACT[want]||.4;return}if(g.wind<=0){g.wk=null;fire()}}
 function ghostThink(g){
   const vr=gVis(g)*T;let best=null,bs=1e9;
-  const vis=G.humans.filter(h=>h.state==='alive'&&!hidden(h)&&(gSees(g,h)||(g.senseT>0||G.exitOpen)&&!still(h)));
+  const vis=bodies().filter(h=>h.state==='alive'&&!hidden(h)&&!(h.fake&&g.dblNo&&g.dblNo[h.i])&&(gSees(g,h)||(g.senseT>0||G.exitOpen)&&!still(h)));
   for(const h of noticed(g,vis,g.wind>0,g.senseT>0||G.exitOpen)){const d=dist(g,h);{let s=d+(h.inv>0||phase(h)||inWard(h)?500:0)-(h.hp<=gDmg(g)?40:0)+(G.exitOpen&&(g.zone===0)!==(h.x<W*T/2)?3*T:0);for(const o of G.ghosts)if(o!==g&&o.chase===h&&dist(o,h)<d)s+=150;if(s<bs){bs=s;best=h}}}
   const wisp=gC(g).skill==='wisp'&&has(g,'dash')&&g.dashCd<=0&&G.humans.some(h=>h.state==='alive'&&!hidden(h)&&!still(h)&&dist(h,g)<WISP_R*T*.8);
   const sd=bfs(tIdx(g.x,g.y));g.chase=null;
   if(!best&&vis.length&&g.path&&g.path.length){g.wk=null;g.wind=0;return}      // 看到了但還沒反應過來，照原本的路走
-  if(!best)windup(g,wisp&&'wisp',()=>ghostSkill(g,'dash'));
+  {const web=!best&&gC(g).skill==='web'&&g.dashCd<=0&&(g.wk==='web'||webSpot(g));if(!best)windup(g,wisp?'wisp':web?'web':null,()=>ghostSkill(g,'dash'))}
   if(best){g.lastSeen={x:best.x,y:best.y,t:G.time};g.chase=best;g.path=buildPath(sd,tIdx(best.x,best.y));
     const d=dist(g,best);
     const gk=gC(g).skill,ok=best.inv<=0&&!phase(best)&&!inWard(best);
@@ -137,5 +143,6 @@ function aiGhost(g,dt){
   g.wind=Math.max(0,(g.wind||0)-dt);g.waitT=Math.max(0,(g.waitT||0)-dt);g.think-=dt;if(g.think<=0){g.think=.15;ghostThink(g)}
   const c=g.chase;
   if(c&&c.state==='alive'&&!hidden(c)&&dist(g,c)<4.5*T&&clearLine(g.x,g.y,c.x,c.y,g.r-3)){const p=sawAt(g,c);g.dir={x:p.x-g.x,y:p.y-g.y}}else g.dir=followPath(g);
+  if(c&&c.state==='alive'&&!hidden(c)&&!phase(c)&&!inWard(c))clawAI(g,c);
   if(Math.hypot(g.dir.x,g.dir.y)<.05)g.face+=dt*1.6;
   stuckCheck(g,dt)}

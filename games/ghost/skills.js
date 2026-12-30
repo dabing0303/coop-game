@@ -27,7 +27,12 @@ const LV_HP=1,LV_VIS=.3,LV_SPD=.02;
 const hVis=h=>HVIS+(h.cls==='scout'?2:0)+(lvOf(h)-1)*LV_VIS;
 const repelCd=()=>Math.max(5,8.5-0.8*(hLv()-1));
 const repelDist=()=>3.5+0.2*(hLv()-1);
-const skillCdMax=h=>({boost:boostCd,blink:blinkCd,stealth:stealthCd,leap:leapCd,charge:chargeCd,ward:wardCd,repel:repelCd,snare:snareCd,barrier:barrierCd,flare:flareCd})[h.skill]();
+/* 替身：騙得到人但不能當成免死金牌，所以冷卻是最長的一級、撲空只停頓一下 */
+const DBL={t:3,stun:.8,fool:.55,down:10,crawl:.24};
+const doubleCd=()=>Math.max(12,22-0.9*(hLv()-1));
+const downMax=h=>DOWN_T+(h.cls==='stunt'?DBL.down:0);
+const bodies=()=>G.doubles.length?[...G.humans,...G.doubles]:G.humans;      // 鬼眼中的「人」：真人加上替身
+const skillCdMax=h=>({double:doubleCd,boost:boostCd,blink:blinkCd,stealth:stealthCd,leap:leapCd,charge:chargeCd,ward:wardCd,repel:repelCd,snare:snareCd,barrier:barrierCd,flare:flareCd})[h.skill]();
 const phase=h=>h.boostT>0||h.leapT>0||h.chargeT>0;
 const inWard=h=>G.wards.some(w=>Math.hypot(h.x-w.x,h.y-w.y)<WARD_R*T);
 const gC=g=>GCLS[g.cls];
@@ -36,7 +41,7 @@ const gH=g=>Math.min(gD(g),40);
 const gVis=g=>(GVIS+gC(g).vis+0.07*gH(g)+.2*pw('g','vis'))*(g.blindT>0?g.blindMul:1);
 const gSpd=g=>GSPD*gC(g).spd*(1+0.008*gH(g))*(1+.015*pw('g','sp'));
 const gDmg=g=>Math.min(9+gC(g).dmg,6+gC(g).dmg+Math.floor(gD(g)/12));
-const dashCd=g=>{const d=gD(g);return({dash:Math.max(3,7-0.1*d),lurk:Math.max(9,16-0.15*d),hook:Math.max(7,13-0.12*d),trap:Math.max(3,6-0.08*d),wisp:Math.max(4.5,7.5-0.08*d)})[gC(g).skill]};
+const dashCd=g=>{const d=gD(g);return({dash:Math.max(3,7-0.1*d),lurk:Math.max(11,19-0.15*d),hook:Math.max(7,13-0.12*d),web:Math.max(4,7-0.08*d),wisp:Math.max(4.5,7.5-0.08*d)})[gC(g).skill]};
 const lurkDur=g=>3+0.04*gD(g);
 const senseCd=g=>Math.max(10,20-0.3*(gD(g)-15));
 const senseDur=g=>3+0.08*(gD(g)-15);
@@ -44,14 +49,14 @@ const howlCd=g=>Math.max(10,18-0.3*(gD(g)-25));
 const UNLOCK={dash:5,sense:15,howl:25};
 const T_RADAR=30,T_EVO=45,RADAR_R=10;
 const hasRadar=g=>gD(g)>=T_RADAR,evo=g=>gD(g)>=T_EVO;
-const GEVO={wraith:'衝刺冷卻減半，可連續突進',shade:'潛伏延長 50%，潛伏中的攻擊 +3 傷害',butcher:'鉤子射程 9 格、更快，被鉤到的人定身 0.8 秒',hexer:'追魂靈更快，一次放出兩隻'};
+const GEVO={wraith:'衝刺冷卻減半，可連續突進',shade:'潛伏延長 50%，潛伏中的攻擊 +3 傷害',butcher:'鉤子射程 9 格、更快，被鉤到的人定身 0.8 秒',hexer:'追魂靈更快，一次放出兩隻',spider:'蛛網最多 5 張，踩到的人先被定住 1 秒'};
 const hookR=g=>evo(g)&&g.cls==='butcher'?9:HOOK_R;
-const radarList=g=>G.humans.filter(h=>h.state==='alive'&&!hidden(h)&&!still(h)&&dist(h,g)<RADAR_R*T);
+const radarList=g=>bodies().filter(h=>h.state==='alive'&&!hidden(h)&&!still(h)&&dist(h,g)<RADAR_R*T);
 const ITEMS={heal:{name:'急救包',ic:'✚',c:'#5dff9a',desc:'立即回復 4 血'},speed:{name:'腎上腺素',ic:'»',c:'#7fe0ff',desc:'4 秒內速度 +40%'},smoke:{name:'煙霧彈',ic:'◎',c:'#d6c8ff',desc:'2.5 格內的鬼致盲 3 秒'}},ITEM_KEYS=Object.keys(ITEMS),ITEM_MAX=6;
 const gSeesP=(g,p)=>gSees(g,{x:p.x,y:p.y,r:6});
 const gRes=g=>Math.min(.5+.02*pw('g','res'),gD(g)*.012+.02*pw('g','res'));
 const ccM=g=>1-gRes(g);
-const has=(g,s)=>(s==='dash'&&g.cls==='hexer')||gD(g)>=UNLOCK[s];
+const has=(g,s)=>(s==='dash'&&(g.cls==='hexer'||g.cls==='spider'))||gD(g)>=UNLOCK[s];
 const gSenseR=g=>g.lurkT>0?1.2:g.cls==='shade'?4:SENSE_R;
 const gEyeR=g=>g.lurkT>0?0:g.cls==='shade'?3:EYE_R;
 const gDetect=g=>g.lurkT>0?1.1:g.cls==='shade'?3.2:HVIS;
@@ -77,6 +82,27 @@ const REPEL_R=2.8;
 function pushGhost(h,D,stun,g){const a=Math.atan2(g.y-h.y,g.x-h.x);D*=ccM(g);stun*=ccM(g);
   for(let m=0;m<D;m+=4){const nx=g.x+Math.cos(a)*4,ny=g.y+Math.sin(a)*4;if(!collideW(nx,ny,g.r)){g.x=nx;g.y=ny}else if(!collideW(nx,g.y,g.r))g.x=nx;else if(!collideW(g.x,ny,g.r))g.y=ny;else break}
   g.stun=Math.max(g.stun,stun);g.dashT=0;g.path=[];g.think=0;g.repelFx={x:h.x,y:h.y,age:0}}
+/* 替身：複製自己，朝 a 方向直直跑。AI 鬼看到分成兩個人時，大約一半會追錯 */
+function castDouble(h){let a=h.face;if(h.ai||h.auto){const g=nearestGhost(h),my=Math.atan2(h.dir.y,h.dir.x);let bv=-1e9;for(let i=0;i<8;i++){const q=i*Math.PI/4,d=cast(h.x,h.y,q,7*T,opaque,new Set()),v=Math.min(d,5*T)/T+angDiff(q,Math.atan2(g.y-h.y,g.x-h.x))*.8+angDiff(q,my)*.6+Math.random();if(v>bv){bv=v;a=q}}}
+  const id=100+h.i,D={...h,i:id,fake:h,hp:h.hp,state:'alive',pid:null,rem:false,in:null,trail:[],aware:null,carry:null,path:[],working:false,reviving:null,inv:0,stealthT:0,boostT:0,leapT:0,chargeT:0,silenceT:0,rootT:0,slow:0,stillT:0,blinkFx:null,face:a,dir:{x:Math.cos(a),y:Math.sin(a)},life:DBL.t+.1*(hLv()-1),wx:h.x,wy:h.y};
+  G.doubles=G.doubles.filter(d=>d.fake!==h);G.doubles.push(D);
+  for(const g of G.ghosts){const A=g.aware;if(!g.ai||!A)continue;const saw=A[h.i]&&G.time-A[h.i].last<.6;g.dblNo=g.dblNo||{};g.dblNo[id]=false;if(saw){const f=Math.random()<DBL.fool;g.dblNo[id]=!f;A[id]={at:G.time,last:G.time};if(f){A[h.i]={at:G.time+1.1,last:G.time};if(g.chase===h)g.chase=D;g.think=0}}}
+  sfx(h,4,500,760,.14,.05,'triangle')}
+function popDouble(g,D){if(D.state!=='alive')return;D.state='gone';fxP(D.x,D.y,{n:22,c:'#e8dccb',sh:'smoke',add:false,sp:90,life:.8,sz:5,grow:12});if(!g)return;
+  g.stun=Math.max(g.stun,DBL.stun*ccM(g));g.dashT=0;g.lurkT=0;g.think=0;ft(g.x,g.y-40,'是替身！','#ffd35c');sfx(null,0,700,260,.18,.06,'triangle');if(!g.ai)addLog('那是替身！','#ffd35c',1,g);if(!D.fake.ai)addLog(`${gC(g).name}打到你的替身`,'#5dff9a',1,D.fake)}
+/* 替身自己跑：只會直走，撞牆就貼著牆 */
+function doubleStep(dt){if(!G.doubles.length)return;for(const D of G.doubles){D.life-=dt;if(D.life<=0){popDouble(null,D);continue}moveEnt(D,D.dir.x,D.dir.y,HSPD*D.spd,dt);D.face=Math.atan2(D.dir.y,D.dir.x)}G.doubles=G.doubles.filter(d=>d.state==='alive')}
+/* 蛛網：踩到就變慢並曝光，網子用掉 */
+const inWeb=(w,h)=>Math.hypot(h.x-w.x,h.y-w.y)<15;
+const webMax=g=>evo(g)?WEB.evo:WEB.max;
+function layWeb(g){if(G.traps.some(w=>Math.hypot(w.x-g.x,w.y-g.y)<WEB.gap*T)){if(!g.ai)ft(g.x,g.y-34,'離另一張網太近','#aaa');return false}
+  const mine=G.traps.filter(w=>w.owner===g);if(mine.length>=webMax(g))G.traps.splice(G.traps.indexOf(mine[0]),1);G.traps.push({x:g.x,y:g.y,age:0,owner:g});G.trapN=(G.trapN||0)+1;sfx(g,3,260,140,.2,.05,'triangle');return true}
+function webStep(dt){for(const w of G.traps){w.age+=dt;if(w.age<.6)continue;for(const h of bodies()){if(h.state!=='alive'||phase(h)||h.inv>0||!inWeb(w,h))continue;w.hit=true;G.trapHit=(G.trapHit||0)+1;
+      h.slow=Math.max(h.slow,WEB.slow);if(evo(w.owner))h.rootT=Math.max(h.rootT,WEB.root);h.stealthT=0;h.webT=WEB.slow;h.webP=0;h.working=false;ft(h.x,h.y-30,'踩到蛛網！','#ff9ab0');fxP(h.x,h.y,{n:14,c:'#f0ebfa',sh:'line',sp:120,life:.5,sz:1.6});sfx(h,6,420,160,.2,.06,'square');
+      addLog(`${h.name} 踩到蛛網，位置曝光`,'#ff9ab0',1,'g');if(!h.ai&&!h.fake)addLog('你踩到蛛網：變慢，而且鬼知道你在哪裡','#ff9ab0',1,h);for(const g of G.ghosts)if(g.ai&&dist(g,h)<(g===w.owner?30:14)*T)g.heard={x:h.x,y:h.y,t:G.time};break}}
+  G.traps=G.traps.filter(w=>!w.hit);
+  for(const h of bodies())if(h.webT>0){h.webT-=dt;h.webP-=dt;if(h.webP<=0&&h.state==='alive'){h.webP=.5;G.pings.push({x:h.x,y:h.y,age:0,big:1})}}}
+const seesWeb=(h,w)=>dist(h,w)<WEB.see*T&&los(h.x,h.y,w.x,w.y);
 const lit=g=>G.flareT>0&&G.flareP&&Math.hypot(g.x-G.flareP.x,g.y-G.flareP.y)<FLARE_R*T;
 const inCone=(h,g,R,a,half)=>dist(h,g)<R+g.r&&angDiff(Math.atan2(g.y-h.y,g.x-h.x),a)<=half&&los(h.x,h.y,g.x,g.y);
 function aimAt(h,R){const t=G.ghosts.filter(g=>dist(h,g)<R+g.r&&los(h.x,h.y,g.x,g.y)).sort((a,b)=>dist(a,h)-dist(b,h))[0];return t?Math.atan2(t.y-h.y,t.x-h.x):h.face}
@@ -109,6 +135,7 @@ function useSkill(h){
     G.barriers.push({x:bx,y:by,t:barrierDur(),max:barrierDur()});h.skillCd=barrierCd();sfx(h,7,300,200,.25,.08,'square')}
   else if(h.skill==='flare'){G.flareT=flareDur();G.flareFx=1;G.flareP={x:h.x,y:h.y};h.skillCd=flareCd();h.sprintT=flareDur();for(const o of G.humans)if(o.ai&&o.state==='alive'&&o!==h)o.think=0;
     addLog(`${h.name} 發射照明彈！鬼的位置全部暴露`,'#fff3b0');sfx(null,0,1400,700,.5,.06,'sine')}
+  else if(h.skill==='double'){castDouble(h);h.skillCd=doubleCd()}
   else if(h.skill==='charge'){h.chargeT=chargeDur();h.chargeHit=false;h.skillCd=chargeCd();sfx(h,0,180,420,.3,.08,'sawtooth')}
   else if(h.skill==='ward'){G.wards.push({x:h.x,y:h.y,t:wardDur(),max:wardDur()});h.skillCd=wardCd();sfx(h,7,520,1040,.4,.06,'sine')}
   return true}
@@ -118,8 +145,6 @@ function autoSab(g){if(g.stun>0||G.time<GRACE)return;const t=G.tasks.find(t=>!t.
   const pct=Math.round(amt*100);ft(t.x,t.y-24,'-'+pct+'%','#ff3b55');fxP(t.x,t.y,{n:12,c:'#ff3b55',sh:'line',sp:180,life:.4,sz:2});
   if(!g.ai){addLog(`你破壞了「${t.name}」${pct}% 進度（這個任務 ${SAB_CD} 秒後才能再破壞）`,'#c9a0ff',1,g);sfx(g,0,240,110,.18,.06,'square')}}
 const nearDowned=h=>G.humans.find(o=>o!==h&&o.state==='downed'&&dist(o,h)<30);
-/* 預設時 Shift 和空白鍵都能放技能；改過鍵、或那個鍵有別的用途，就只認設定的鍵 */
-const alt=(a,c)=>BIND[a]===ACT[a][2]&&!ACTS.some(o=>clash(a,o)&&BIND[o]===c)?c:'';
 const AUTO={on:(()=>{try{return localStorage.getItem('gh_auto')==='1'}catch(e){return false}})()};
 function toggleAuto(){AUTO.on=!AUTO.on;try{localStorage.setItem('gh_auto',AUTO.on?'1':'0')}catch(e){}addLog(`技能自動施放：${AUTO.on?'開啟':'關閉'}`,'#7fe0ff');const b=document.querySelector('.tb.autob');if(b)b.classList.toggle('on',AUTO.on)}
 function canCast(h,g,d){
@@ -129,7 +154,7 @@ function canCast(h,g,d){
     case 'barrier':return los(h.x,h.y,g.x,g.y);
     case 'charge':{const l=Math.hypot(h.dir.x,h.dir.y);if(l<.1)return false;const ex=h.x+h.dir.x/l*2*T,ey=h.y+h.dir.y/l*2*T;return clearLine(h.x,h.y,ex,ey,h.r)}
     default:return true}}
-function tryCast(h,g,d){const lim={blink:2.6,stealth:HVIS,snare:FLASH_R,charge:2.2,barrier:2.8,repel:1.6,boost:2.2,flare:5,ward:2.6}[h.skill];
+function tryCast(h,g,d){const lim={double:3.4,blink:2.6,stealth:HVIS,snare:FLASH_R,charge:2.2,barrier:2.8,repel:1.6,boost:2.2,flare:5,ward:2.6}[h.skill];
   if(h.skill==='flare'&&G.flareT>0)return false;if(!lim||d>=lim*T||!canCast(h,g,d))return false;return useSkill(h)}
 function autoCast(h){
   const w=G.wisps.find(w=>w.tg===h&&Math.hypot(w.x-h.x,w.y-h.y)<2.2*T);
@@ -138,4 +163,4 @@ function autoCast(h){
   const seen=(d<hVis(h)*T&&los(h.x,h.y,g.x,g.y)&&!(g.lurkT>0&&d>1.2*T))||d<1.5*T||(lit(g)&&d<9*T);if(!seen)return;
   tryCast(h,g,d)}
 const humSp=h=>{if(G.time<WAKE)return 0;CUR=h;let sp=HSPD*h.spd*(1+(lvOf(h)-1)*LV_SPD)*(1+.015*pw('h','sp'));if(h.boostT>0)sp*=boostMul();if(h.chargeT>0)sp*=chargeMul();if(h.sprintT>0)sp*=1.3;if(h.adrT>0)sp*=1.4;if(h.carry)sp*=CARGO_SPD;if(h.inv>0)sp*=1.25;if(h.slow>0)sp*=.55;if(h.working||h.reviving||h.rootT>0)sp=0;return sp};
-const ghoSp=g=>{let sp=gSpd(g);if(G.time>TIME_LIMIT-90)sp*=1.08;if(g.dashT>0)sp*=2.2;if(g.lurkT>0)sp*=1.2;if(g.ai&&G.time<g.noteT)sp*=.6;if(g.wind>0&&g.wk==='hook')sp*=.4;if(g.slowT>0)sp*=.6;if(g.stun>0||G.time<GRACE)sp=0;return sp};
+const ghoSp=g=>{let sp=gSpd(g);if(G.time>TIME_LIMIT-90)sp*=1.08;if(g.dashT>0)sp*=2.2;if(g.lurkT>0)sp*=1.2;if(g.ai&&G.time<g.noteT)sp*=.6;if(g.wind>0&&g.wk==='hook')sp*=.4;if(g.slowT>0)sp*=.6;if(g.rec>0)sp*=.5;if(g.stun>0||G.time<GRACE)sp=0;return sp};

@@ -20,4 +20,4 @@ function showEnd(){const w=G.win,R=runners();$('endT').textContent=w?'任務全�
   $('endStats').innerHTML=`<div><b style="color:#5dff9a">${G.won}</b>完成任務</div><div><b style="color:#ff8ca0">${G.lost}</b>失敗任務</div><div><b>${Math.floor(G.time/60)}:${String(Math.floor(G.time%60)).padStart(2,'0')}</b>用時</div>`;
   $('endTeam').style.gridTemplateColumns=`repeat(${clamp(Math.ceil(R.length/2),4,8)},1fr)`;$('endTeam').innerHTML=R.map(u=>`<div class="${u.state==='alive'?'o':'x'}${u.ai?'':' p'}">${uImg(u)}<b>${esc(u.name)}</b><br><small>救 ${u.saves}　貢獻 ${u.done}</small></div>`).join('');$('ban').classList.remove('on');
   $('log').innerHTML='';$('end').style.display='grid';for(const id of['ff','hint','spec','touch'])$(id).style.display='none';document.body.classList.remove('aim');
-  $('again').style.display=HOST&&PL.length<2?'':'none';$('toMenu').style.display=HOST?'':'none';$('toMenu').textContent=PL.length>1?'回待機室，準備下一場':'回待機室';$('toMenu').classList.toggle('go',PL.length>1);$('endWait').style.display=$('endLeave').style.display=HOST?'none':''}
+  endButtons()}

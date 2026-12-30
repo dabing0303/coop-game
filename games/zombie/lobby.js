@@ -10,8 +10,8 @@ function kingGroups(){const po=pool(),nk=CONF.kings,A=PL.filter(p=>!po.includes(
   const note=el('span');for(let n=1;n<=CF.kings[3];n++){const b=mk(n,nk===n,()=>setConf({...CONF,kings:n},'kings'));b.dataset.n=n;b.disabled=!HOST;b.setAttribute('aria-label',n+' 隻殭屍王');note.append(b)}note.append(el('small','','隻'));
   const n=po.length,tip=n>nk?`${n} 人搶 ${nk} 個名額，開場用抽的`:n<nk?po.includes('ai')?'不夠的由 AI 補':n?`還差 ${nk-n} 隻，開場從所有人抽（含 AI）`:'還沒有人選，開場從所有人抽（含 AI）':'';
   if(HOST&&!po.includes('ai')){const b=mk('加 AI',false,()=>set('ai',true));b.dataset.ai=1;note.prepend(b)}
-  return[{side:'h',title:'人類',ps:A,note:`AI ${CONF.total-PL.length} 位`,empty:'大家都想當殭屍王',tag:p=>CLS[p.cls].name,btn:p=>p.id===ME?null:mk('設為王',false,()=>set(p.id,true))},
-    {side:'g',title:'殭屍王',ps:B,note,empty:tip,extra:po.includes('ai')?[{id:'ai',name:'AI',ping:-1}]:[],tag:p=>p.id==='ai'?'':KINGS.includes(p.id)?'房主指定':'自願',btn:p=>p.id===ME?null:mk('取消',false,()=>set(p.id,false)),foot:tip}]}
+  return[{side:'h',title:'人類',ps:A,note:`AI ${CONF.total-PL.length} 位`,empty:'大家都想當殭屍王',tag:p=>CLS[p.cls].name,btn:p=>!HOST||p.id===ME?null:mk('設為王',false,()=>set(p.id,true))},
+    {side:'g',title:'殭屍王',ps:B,note,empty:tip,extra:po.includes('ai')?[{id:'ai',name:'AI',ping:-1}]:[],tag:p=>p.id==='ai'?'':KINGS.includes(p.id)?'房主指定':'自願',btn:p=>!HOST||p.id===ME?null:mk('取消',false,()=>set(p.id,false)),foot:tip}]}
 /* 待機室右邊：選陣營、選角色、說明 */
 function drawPick(M){if(KTSENT!==MYKT){KTSENT=MYKT;toHost({t:'kt',k:MYKT})}
   const z=pool().includes(ME),asg=!HOST&&KINGS.includes(ME),c=KT[MYKT],start=['開場',`所有人都是人類，散在地圖各處，${GRACE} 秒後殭屍王變身`+(CONF.zx?`，另外 ${CONF.zx} 個 AI 一起變成殭屍`:'')];

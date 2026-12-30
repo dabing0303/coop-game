@@ -6,15 +6,17 @@ const CF={total:['總人數','人',4,20,1,12],foes:['一開始的鬼','隻',1,5,
   closet:['櫃子','個',8,40,2,28],items:['地上的道具','個',0,20,1,9],resc:['救一個人要按住','秒',1,20,1,4]};
 function applyConf(c){N_HUMAN=c.total;N_FOE=c.foes;MISN=c.mis;LIMK=c.lim/100;REST=c.rest;N_CLOSET=c.closet;N_ITEM=c.items;RESCUE_T=c.resc}
 /* 按鍵：[說明, 哪一組, 預設鍵] */
-const ACT={up:['往上','m','KeyW'],down:['往下','m','KeyS'],left:['往左','m','KeyA'],right:['往右','m','KeyD'],map:['切換地圖範圍','m','Tab'],
-  act:['互動（躲櫃子、任務、救人）','h','KeyE'],use:['用道具','h','Space'],drop:['放下搬的東西','h','KeyG']};
+const ACT={up:['往上','m','up'],down:['往下','m','down'],left:['往左','m','left'],right:['往右','m','right'],map:['切換地圖範圍','m','map'],
+  act:['互動（躲櫃子、任務、救人）','h','act'],use:['用道具','h','item'],drop:['放下搬的東西','h','drop']};
 const GAME={
-  mouseWalk:false,
+  atk:'用道具',
+  claw:{prey:()=>G.humans,can:(z,h)=>free(h)&&h.hide<0&&h.inv<=0,reach:()=>10,hit:(z,h)=>grab(h,z),no:z=>z.pauseT>0||z.openT>0||z.goneT>0},
   power:{h:{name:'人類',items:[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','走路速度',n=>`+${(n*1.5).toFixed(1)}%`],['task','互動速度',n=>`+${n*5}%`]]},
     g:{name:'鬼',items:[['ai','反應',n=>`快 ${aiQuick(n)}%`],['sp','追人速度',n=>`+${(n*1.5).toFixed(1)}%`],['vis','視野',n=>`+${(n*.3).toFixed(1)} 格`]]}},
   groups:()=>[{side:'h',title:'同一隊',ps:PL,note:`AI ${CONF.total-PL.length} 位`,empty:'',tag:p=>CLS[p.cls].name},{side:'g',title:'鬼',ps:[],note:'全部由 AI 當',empty:`一開始 ${CONF.foes} 隻，任務越後面越多`}],
   spec:[],
   keyCols:[['m','移動與地圖'],['h','互動和道具']],
+  solid:{who:b=>b.kind==='h'&&b.hide<0,skip:(e,b)=>e.kind==='g'||b.state!==e.state},      // 鬼會穿過人和其他鬼
   confCols:[['人數和任務',['total','foes','mis','lim','rest']],['地圖',['closet','items','resc']]],
   confSum:c=>`完成 ${c.mis} 個任務就贏；任務失敗會多 1 隻鬼，再換一個任務`,
   minTotal:()=>Math.max(4,PL.length),

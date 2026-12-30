@@ -1,5 +1,7 @@
 /* 強度：每個陣營幾項，各有 0～5 級，跟其他設定一起存、一起傳給朋友 */
 for(const s in GAME.power)for(const[k,t]of GAME.power[s].items)CF[s+'_'+k]=[t,'',0,5,1,0];
+/* 友軍碰撞：每款都有，1 開 0 關，放在規則分頁比較短的那一欄。遊戲的 bodyHit 用 passMate() 判斷 */
+CF.col=['友軍碰撞','',0,1,1,1];GAME.confCols.reduce((a,b)=>b[1].length<a[1].length?b:a)[1].push('col');
 const pwKeys=s=>GAME.power[s].items.map(i=>s+'_'+i[0]),isPw=k=>/^[hg]_/.test(k);
 const pwLevel=(c,s)=>{const v=pwKeys(s).map(k=>c[k]);return v.every(x=>x===v[0])?v[0]:'自訂'};
 const pwText=c=>Object.keys(c).some(k=>isPw(k)&&c[k])?Object.keys(GAME.power).map(s=>GAME.power[s].name+' '+pwLevel(c,s)).join('、'):'';
@@ -48,7 +50,7 @@ function drawConf(){const d=defConf(),same=confSame(CONF,d),top='need'in CF?CONF
   if($('confM').style.display==='none')return;
   const maxOf=k=>k==='need'?top:k==='norm'?ROOM_MAX-(CONF.big||0):GAME.confMax&&GAME.confMax(k)||CF[k][3];
   const fmt=k=>{const i=GAME.power[k[0]].items.find(i=>k===k[0]+'_'+i[0]);return i[2](CONF[k])};
-  const row=k=>{const[t,u,lo,,st,df]=CF[k],v=CONF[k],r=el('div','crow'+(v!==df?' mod':'')),mk=(s,n,dis,l)=>{const b=el('button','',s);b.dataset.k=k;b.dataset.d=n;b.setAttribute('aria-label',t+l);b.disabled=!HOST||dis;b.onclick=()=>{setConf({...CONF,[k]:v+n},k);const q=document.querySelector(`#confRows button[data-k="${k}"][data-d="${n}"]`);if(q&&!q.disabled)q.focus()};return b},val=el('b','',isPw(k)?v?fmt(k):'標準':v);if(u)val.append(el('small','',' '+u));
+  const row=k=>{const[t,u,lo,,st,df]=CF[k],v=CONF[k],r=el('div','crow'+(v!==df?' mod':'')),mk=(s,n,dis,l)=>{const b=el('button','',s);b.dataset.k=k;b.dataset.d=n;b.setAttribute('aria-label',t+l);b.disabled=!HOST||dis;b.onclick=()=>{setConf({...CONF,[k]:v+n},k);const q=document.querySelector(`#confRows button[data-k="${k}"][data-d="${n}"]`);if(q&&!q.disabled)q.focus()};return b},val=el('b','',isPw(k)?v?fmt(k):'標準':k==='col'?v?'開':'關':GAME.confFmt&&GAME.confFmt(k,v)||v);if(u)val.append(el('small','',' '+u));
     r.append(el('span','',t),mk('−',-st,v<=(k==='total'?Math.max(lo,GAME.minTotal()):lo),'減少'),val,mk('+',st,v>=maxOf(k),'增加'));return r};
   const col=(t,ks)=>{const s=el('section','kcol');s.append(el('h3','',t),...ks.map(row));return s};
   /* 強度分頁：上面一排是預設等級，一次改整個陣營；下面可以一項一項調 */
@@ -72,7 +74,7 @@ function renderMenu(){
   /* 左：玩家名單 */
   $('lobList').replaceChildren(...GAME.groups().map(({side,title,note,ps,empty,extra=[],tag,btn,foot})=>{const g=el('section','lgrp '+side),h=el('h3','',title);h.append(typeof note==='string'?el('small','',note):note);g.append(h);
     if(!ps.length&&!extra.length)g.append(el('p','lnone',empty));
-    const row=(p,ai)=>{const r=el('div','lrow'+(p.id===ME?' me':'')),n=el('span','ln',p.name),st=ai?'':p.id==='host'?'房主':p.ready?'準備好':'選擇中',tg=tag&&tag(p),b=btn&&HOST?btn(p):null;if(tg)n.append(el('small','',tg));
+    const row=(p,ai)=>{const r=el('div','lrow'+(p.id===ME?' me':'')),n=el('span','ln',p.name),st=ai?'':p.id==='host'?'房主':p.ready?'準備好':'選擇中',tg=tag&&tag(p),b=btn?btn(p):null;if(tg)n.append(el('small','',tg));
       r.append(n,b||el('span'),el('span','lping',p.id===ME?'你':p.ping>=0?p.ping+' ms':''),el('span','lst'+(p.id==='host'||p.ready?' ok':''),st));return r};
     g.append(...extra.map(p=>row(p,true)),...ps.map(p=>row(p)));if(foot&&(ps.length||extra.length))g.append(el('p','lnone',foot));return g}));
   /* 左下：強度（細項在遊戲設定裡）、觀戰模式。房主設定，所有人看得到 */

@@ -1,0 +1,16 @@
+/* ---------- 紅藍對戰 ---------- */
+:root{--blood:#d8443e}
+body.aim canvas#c{cursor:none}.hud.box,#hudR{pointer-events:none}#hudR button,.hud button{pointer-events:auto}
+.slot.cur{opacity:1}.slot.cur .sq{border:2px solid #fff;background:rgba(58,49,69,.95)}.slot.dry svg{opacity:.3}.slot .sq s{left:auto;right:-4px;transform:none;font-size:11px}.slots .slot:not(.cur) .sq{border-color:var(--ed)}
+.vit .nm i{font-style:normal}.vit .nx{color:var(--mu)}
+#sideSeg button[data-side=h].on{background:#1d3a63;color:#d6e9ff}#sideSeg button[data-side=g].on{background:#5a1f1c;color:#ffd9d5}
+.lgrp.h h3,.kcol.pw.h h3{color:#8fc4ff}.lgrp.g h3,.kcol.pw.g h3{color:#ff9a90}.lgrp.m h3{color:#ffd98a}
+#hudC .sc{display:grid;grid-template-columns:118px 62px 118px;gap:12px;align-items:center;text-align:center}
+#hudC .mid{display:grid;gap:1px;justify-items:center}#hudC .mid small{font-size:12px;color:#ffd98a;font-weight:700}
+.wt b{display:block;font-size:22px;line-height:24px;font-weight:900}.wt.h b{color:#8fc4ff}.wt.g b{color:#ff9a90}.wt b em{font-style:normal;font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wt small{font-size:12px;color:var(--mu)}
+.wt .mn{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin-top:3px}.wt .mn i{width:8px;height:8px;background:#3f86e0}.wt.g .mn i{background:#d8443e}.wt .mn i.p{outline:1px solid #fff}.wt .mn i.d{background:#3a3344;outline-color:#7a7386}
+.wt .vb{height:7px;background:#3a3344;margin:2px 0}.wt .vb i{display:block;height:100%;background:#3f86e0}.wt.g .vb i{background:#d8443e;margin-left:auto}
+#leg i.th{background:#3f86e0;transform:none}#leg i.tg{background:#d8443e;transform:none}#leg i.c{background:#9fc4e8}
+#endTeam .th{background:#14243c}#endTeam .tg{background:#381816}#endTeam .th b{color:#cfe5ff}#endTeam .tg b{color:#ffd3ce}
+#leg i.v{background:#ffd98a;transform:none;clip-path:polygon(0 25%,27% 55%,50% 0,73% 55%,100% 25%,86% 100%,14% 100%)}
+.lpicks.g{grid-template-columns:repeat(4,minmax(0,1fr))}

@@ -1,8 +1,4 @@
 /* ========== AI ========== */
-const tileOf=o=>tIdx(o.x,o.y);
-function goTo(u,x,y){u.path=buildPath(bfs(tileOf(u)),tIdx(x,y))}
-function walkAI(u,dt){if(u.nudgeT>0){u.nudgeT-=dt;return u.nudgeDir}stuckCheck(u,dt);return followPath(u)}
-const cellXY=c=>({x:(c%W)*T+T/2,y:((c/W)|0)*T+T/2});
 function roam(u){const p=cellXY(pick(G.cells));goTo(u,p.x,p.y)}
 /* ---------- 鬼：只追自己看到的人，追丟了就到最後看到的地方找，附近的櫃子有時會打開看 ---------- */
 function thinkG(g){const vis=noticed(g,G.humans.filter(u=>free(u)&&u.inv<=0&&canSee(g,u)),false,!!g.tgt).sort((a,b)=>dist(g,a)-(a===g.tgt?60:0)-dist(g,b)+(b===g.tgt?60:0)),u=vis[0];
@@ -25,7 +21,7 @@ function aiG(g,dt){
   if(g.openT>0){g.openT-=dt;g.dir={x:0,y:0};const c=g.check&&CLO[g.check.i];if(c)g.face=-Math.PI/2;if(g.openT<=0){g.openT=0;if(c){c.fx=1;sfx(g,8,120,70,.25,.07,'triangle');const u=c.by>=0&&G.humans.find(q=>q.i===c.by);if(u){u.inv=0;grab(u,g)}else g.pauseT=.6}g.check=null;g.think=0}return}
   if(g.run&&g.tire<=0){g.runT+=dt;if(g.runT>RUN_T){g.runT=0;g.tire=TIRE_T}}else if(!g.run)g.runT=Math.max(0,g.runT-dt*1.5);
   g.think-=dt;if(g.think<=0){g.think=.15+Math.random()*.06;thinkG(g)}
-  const u=g.tgt;if(u&&free(u)&&!g.path.length){const p=sawAt(g,u);g.dir={x:p.x-g.x,y:p.y-g.y};const l=Math.hypot(g.dir.x,g.dir.y);if(l<3)g.dir={x:u.x-g.x,y:u.y-g.y}}else g.dir=walkAI(g,dt);
+  const u=g.tgt;if(u&&free(u)&&!g.path.length){const p=sawAt(g,u);g.dir={x:p.x-g.x,y:p.y-g.y};const l=Math.hypot(g.dir.x,g.dir.y);if(l<3)g.dir={x:u.x-g.x,y:u.y-g.y}}else g.dir=walkAI(g,dt);if(u&&free(u)&&u.hide<0)clawAI(g,u);
   if(!g.path.length&&!u&&!g.check)g.face+=Math.sin(G.time*2+g.i)*dt*1.6}
 /* ---------- 人類 ---------- */
 const spotFoe=(u,g)=>dist(u,g)<uVis(u)*T&&los(u.x,u.y,g.x,g.y)&&!smoky(u.x,u.y,g.x,g.y);

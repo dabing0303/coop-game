@@ -6,14 +6,15 @@ const CF={total:['總人數','人',6,24,1,14],need:['開門需要完成','個',1
 function applyConf(c){N_HUMAN=c.total;NEED=c.need;NTASK=c.norm;N_BIG=c.big;TASK_TIME=c.nt;BIG_TIME=c.bt;N_KING=c.kings;N_ZX=c.zx;N_LOOT=c.loot;CORPSE_T=c.corpse;N_EXIT=c.exits;WIN_ESC=c.win;TIME_LIMIT=c.time*60}
 let N_HUMAN=14;const N_GHOST=0,WAKE=3,GRACE=10;      // WAKE 幾秒後爬起來、GRACE 幾秒後揭曉殭屍王
 /* 按鍵：[說明, 哪一組, 預設鍵] */
-const ACT={up:['往上','m','KeyW'],down:['往下','m','KeyS'],left:['往左','m','KeyA'],right:['往右','m','KeyD'],map:['切換地圖範圍','m','Tab'],
-  task:['做任務','h','KeyE'],swap:['跟地上的交換','h','KeyF'],drop:['丟掉手上的','h','KeyG'],s1:['第 1 格','h','Digit1'],s2:['第 2 格','h','Digit2'],s3:['第 3 格','h','Digit3'],s4:['第 4 格','h','Digit4'],
-  lunge:['飛撲','g','Space'],sense:['殭屍王技能','g','KeyQ']};
+const ACT={up:['往上','m','up'],down:['往下','m','down'],left:['往左','m','left'],right:['往右','m','right'],map:['切換地圖範圍','m','map'],
+  task:['做任務','h','act'],swap:['跟地上的交換','h','item'],drop:['丟掉手上的','h','drop'],s1:['第 1 格','h','s1'],s2:['第 2 格','h','s2'],s3:['第 3 格','h','s3'],s4:['第 4 格','h','s4'],
+  lunge:['飛撲','g','main'],sense:['殭屍王技能','g','sense']};
 /* 建議值，用 AI 對打調到約五五波：{幾隻王:[[總人數, 開門任務, 逃出人數, 物資]…]}，中間的人數取比例 */
 const REC_T={1:[[6,5,2,14],[10,9,4,18],[14,14,6,22],[19,22,10,26],[24,27,13,28]],2:[[6,3,1,14],[10,7,2,18],[14,11,4,22],[19,17,7,26],[24,23,11,28]],3:[[6,2,1,14],[8,3,1,16],[14,7,3,22],[19,12,5,26],[24,18,8,28]]};
 /* 引擎會來問的事（每一項的意思寫在 README.md） */
 const GAME={
-  mouseWalk:false,
+  alt:'飛撲（當殭屍時）',
+  claw:{prey:()=>G.humans,can:(z,h)=>h.kind==='h'&&h.state==='alive'&&h.inv<=0,reach:z=>zReach(z),hit:(z,h,bump)=>hurtH(h,z,bump?Math.max(1,zDmg(z)-1):zDmg(z)),no:z=>z.qW>0||z.lungeT>0},
   /* 強度項目：[代號, 名稱, 第 n 級的效果文字]；效果寫在規則裡用 pw(陣營,代號) 的地方 */
   power:{h:{name:'人類',items:[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','走路速度',n=>`+${(n*1.5).toFixed(1)}%`],['hp','生命',n=>`+${n}`],['task','做任務速度',n=>`+${n*3}%`]]},
     g:{name:'殭屍',items:[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','移動速度',n=>`+${(n*1.5).toFixed(1)}%`],['hp','小殭屍生命',n=>`+${n}`],['vis','視野',n=>`+${(n*.2).toFixed(1)} 格`]]}},

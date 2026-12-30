@@ -4,7 +4,7 @@
 const newHand=()=>{const s=clamp((Math.random()+Math.random())/2*1.2-.1,0,1),m=(a,b)=>a+(b-a)*s;return{skill:s,react:m(.46,.24),err:m(.44,.17),turn:m(5.5,10),click:m(.3,.16),plan:m(.75,.4),slip:m(.2,.06)}};
 /* 遊戲設定裡的「AI 反應」會讓 AI 更靈敏：每級反應、思考、連點快 10%，瞄準誤差少 8%。只影響 AI，真人不受影響 */
 const QUICK=.1,aiQuick=d=>Math.round(d*QUICK*100);
-function handOf(u){const b=u.hand||(u.hand=newHand()),lv=pw(u.kind==='h'?'h':'g','ai');if(!lv)return b;const key=u.kind+lv;if(u.handK!==key){const k=1-QUICK*lv,e=1-.08*lv;u.handK=key;u.handS={...b,react:b.react*k,plan:b.plan*k,click:b.click*k,err:b.err*e,slip:b.slip*k,turn:b.turn*(1+.08*lv)}}return u.handS}
+function handOf(u){const b=u.hand||(u.hand=newHand()),sd=u.side||(u.kind==='h'?'h':'g'),lv=pw(sd,'ai');if(!lv)return b;const key=sd+lv;if(u.handK!==key){const k=1-QUICK*lv,e=1-.08*lv;u.handK=key;u.handS={...b,react:b.react*k,plan:b.plan*k,click:b.click*k,err:b.err*e,slip:b.slip*k,turn:b.turn*(1+.08*lv)}}return u.handS}
 /* 從「看得到」到「注意到」：要一段反應時間，在背後或正在忙會更久；離開視線 1.5 秒後要重新注意。
    alert＝已經有預警（例如心跳聲、箭頭指著方向），就不會因為在背後或正在忙而更慢 */
 const idOf=o=>o.i??'g'+o.gi;

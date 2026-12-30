@@ -285,3 +285,5 @@ body.mob #spec{transform:translateX(-50%) scale(.8);transform-origin:50% 100%}
 #load b{font-size:34px;font-weight:900;letter-spacing:.12em;color:#f2ecf8}#load span{font-size:14px;color:var(--mu)}
 #load i{position:relative;display:block;width:220px;height:3px;overflow:hidden;background:#2a2333}#load i::after{content:"";position:absolute;inset:0;width:40%;background:#ffb347;will-change:transform}#load.on i::after{animation:loadbar .9s linear infinite}
 @keyframes loadbar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+#moveSeg{grid-template-columns:repeat(3,1fr);margin:0 auto 6px;max-width:560px}#moveTip{font-size:14px;color:var(--mu);margin:0 0 10px}
+#moveSeg button{font:inherit;font-weight:700;font-size:14px;border:0;border-radius:7px;padding:7px 10px;cursor:pointer}#keysM .kcard{padding-top:14px;padding-bottom:14px}#keysM .krow{padding:2px 0}#keysM .kfix{margin-bottom:10px}#keysM #keyMsg{margin-top:8px}

@@ -21,14 +21,17 @@ async def main():
       await h("""(()=>{const F="""+F+""",P=G.player;let best=null;for(const c of G.cells){const x=(c%W)*32+16,y=((c/W)|0)*32+16;let n=0;for(let a=0;a<12;a++)if(clearLine(x,y,x+Math.cos(a*.52)*120,y+Math.sin(a*.52)*120,12))n++;if(!best||n>best[0])best=[n,x,y]}
         const O=G.humans.filter(u=>u.ai);O.forEach((u,i)=>{const c=G.cells[(i*37)%G.cells.length];u.x=(c%W)*32+16;u.y=((c/W)|0)*32+16});F.x=best[1];F.y=best[2];F.tp++;F.senseCd=0;P.x=best[1]+78;P.y=best[2]+6;P.sl[0]={k:'shotgun',a:5};SEL=0;P.aim=3.1;
         O[0].x=best[1]-60;O[0].y=best[2]-50;becomeZ(O[0]);O[1].x=best[1]-70;O[1].y=best[2]+50;becomeZ(O[1]);hurtZ(O[1],99,0,0,0,null);hurtZ(O[0],99,0,0,0,null);O[2].x=best[1]+20;O[2].y=best[2]+80})()""")
-      await H.mouse.move(300,332); await G.mouse.move(590+200,332+16); await w(2600); hp=await h('G.player.hp'); x=await h('G.player.x'); await G.keyboard.press('q'); await w(260); await G.screenshot(path=f'out/k_{k}0.png'); await w(650)
-      print('  技能：冷卻',round(await h(F+'.senseCd'),1),'感應',await h('G.senseT>0'),'屍體剩',await h("G.humans.filter(u=>u.state==='corpse').length"),'房主被推',round(await h('G.player.x')-x),'變慢',await h('G.player.slowH>0'),'毒霧 房主/朋友',await h('G.gas.length'),await g('G.gas.length'),'隱身',await g('G.player.hid>0'),'房主看到的清楚度',await h('clearness('+F+',G.player).toFixed(2)'))
+      await H.mouse.move(300,332); await G.mouse.move(590+200,332+16); await w(2600); hp=await h('G.player.hp'); x=await h('G.player.x'); await h("window.__st=0;window.__iv=setInterval(()=>{if(G&&G.player.stun>0)window.__st=1},20);0"); await G.keyboard.press('q'); await w(260); await G.screenshot(path=f'out/k_{k}0.png'); await w(650)
+      print('  技能：冷卻',round(await h(F+'.senseCd'),1),'感應',await h('G.senseT>0'),'屍體剩',await h("G.humans.filter(u=>u.state==='corpse').length"),'房主位移',round(await h('G.player.x')-x),'震倒過',await h('!!window.__st'),'變慢',await h('G.player.slowH>0'),'毒菇 房主/朋友',await h('G.mush.length'),await g('G.mush.length'),'隱身',await g('G.player.hid>0'),'房主看到的清楚度',await h('clearness('+F+',G.player).toFixed(2)'))
       if k=='shade': await h("G.player.x+=0;"+F+".x-=0"); 
       await H.screenshot(path=f'out/k_{k}1.png'); await G.screenshot(path=f'out/k_{k}2.png'); await w(1800); print('  2 秒後血量',hp,'→',await h('G.player.hp'))
-      await h("(()=>{const F="+F+",P=G.player;P.x=F.x+46;P.y=F.y;P.inv=0;P.hp=10;P.pois=0;G.gas=[];F.hid=0;F.cdT=0})()"); await w(250); await G.mouse.down(); await w(230); await G.screenshot(path=f'out/k_{k}bite.png'); await G.mouse.up(); await w(250); print('  隔 46 像素咬（以前上限 35）',10,'→',await h('G.player.hp')); await h('G.player.inv=0;G.player.pois=0;G.player.hp=10;0')
+      await h("(()=>{const F="+F+",P=G.player;P.x=F.x+46;P.y=F.y;P.inv=0;P.hp=10;P.pois=0;G.mush=[];F.hid=0;F.cdT=0})()"); await w(250); await G.mouse.down(); await w(230); await G.screenshot(path=f'out/k_{k}bite.png'); await G.mouse.up(); await w(250); print('  隔 46 像素咬（以前上限 35）',10,'→',await h('G.player.hp')); await h('G.player.inv=0;G.player.pois=0;G.player.hp=10;0')
       if k=='brute': await G.keyboard.press('Space'); await w(200); print('  飛撲(應該不行)',await h(F+'.lungeT'),'格數',await gf.inner_text('.slots'))
       if k=='toxic':
-        await h("(()=>{const F="+F+",P=G.player;G.gas=[];P.pois=0;P.hp=10;P.inv=0;hurtH(P,F,3)})()"); await w(6200); print('  被咬 3 滴加中毒',10,'→',await h('G.player.hp'))
+        await h("(()=>{const F="+F+",P=G.player;G.mush=[{x:P.x,y:P.y,age:2,by:F.i}];F.x+=200;P.pois=0;P.hp=10;P.inv=0})()"); await w(400); print('  踩到毒菇：剩',await h('G.mush.length'),'中毒',await h('G.player.pois.toFixed(1)'),end=' '); L=[]
+        for _ in range(5): L.append(await h('G.player.hp')); await w(1000)
+        print('每秒血量',L)
+        await h("(()=>{const F="+F+",P=G.player;G.mush=[];P.pois=0;P.hp=10;P.inv=0;hurtH(P,F,3)})()"); await w(6200); print('  被咬 3 滴加中毒',10,'→',await h('G.player.hp'))
       if k=='shade':
         await h(F+".hid=0;"+F+".rvl=0;G.player.x="+F+".x+175"); await w(300); print('  5 格外清楚度',await h('clearness('+F+',G.player).toFixed(2)')); await H.screenshot(path='out/k_shade3.png'); await h("hurtZ("+F+",3,0,0,0,null)"); await w(300); print('  被打後',await h('clearness('+F+',G.player).toFixed(2)'))
       await h("aiH=window.__a[0];aiZ=window.__a[1];goHome()"); await w(700)

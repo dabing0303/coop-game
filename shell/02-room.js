@@ -1,24 +1,15 @@
 /* ───────── 連線 ───────── */
-let myId = null, isHost = false, game = null, isLost = false, netInfo = '';
+let myId = null, isHost = false, game = null, netInfo = '', roomCode = '';
 let send = () => {};
 const say = t => { $('msg').textContent = t; };
 const lockMenu = on => { $('btnHost').disabled = $('btnJoin').disabled = on; };
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 const myName = () => { const n = $('name').value.trim() || '玩家' + (rnd(90) + 10); store('coop-name', n); return n; };
 const inPreview = window.self !== window.top;
-/* ───────── 遊戲清單：要加新遊戲就在這裡加一筆，外框遊戲（src）會放進獨立框架裡跑 ───────── */
-const GAMES = {
-  br: { hidden: true, name: '九十六人大逃殺', desc: '在島上撿裝備、躲縮圈，活到最後。1～4 人一隊，其他全是 AI', max: 8 },
-  .../*GAMES*/{}      // games/ 底下的每個資料夾，打包時自動填進來
-};
-const OPEN = Object.keys(GAMES).filter(k => !GAMES[k].hidden || location.hash === '#all');
-let kind = OPEN.includes(store('mini-game')) ? store('mini-game') : OPEN[0];
-function drawGames() {
-  $('games').replaceChildren(...OPEN.map(k => { const g = GAMES[k], b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('span'); n.textContent = g.name; d.textContent = g.desc; b.append(n, d); b.className = k === kind ? 'on' : ''; b.setAttribute('aria-pressed', k === kind); b.onclick = () => { kind = k; store('mini-game', k); drawGames(); }; return b; }));
-  $('games').hidden = $('pickHint').hidden = OPEN.every(k => GAMES[k].src);      // 能在待機室切換的遊戲，首頁就不用選
-  $('btnHost').textContent = $('games').hidden ? '開房間' : `開房：${GAMES[kind].name}`;
-}
-/* 外框遊戲：連線都由這裡代收代送，遊戲本身只管自己的規則 */
+/* ───────── 遊戲清單：games/ 底下的每個資料夾，打包時自動填進來 ───────── */
+const GAMES = /*GAMES*/{};
+let kind = GAMES[store('mini-game')] ? store('mini-game') : Object.keys(GAMES)[0];      // 上次玩的遊戲；要換在待機室換
+/* 每款遊戲放在獨立框架裡跑。連線都由這裡代收代送，遊戲本身只管自己的規則 */
 let frameEl = null, frameKind = '', frameReady = false, frameQ = [], onFrame = () => {}, switchGame = () => {}, keeps = {};
 const closeFrames = but => { for (const f of document.querySelectorAll('.gameFrame')) if (f !== but) f.remove(); if (!but) { frameEl = null; frameReady = false; frameQ = []; } };
 const toFrame = m => { if (frameReady) frameEl.contentWindow.postMessage(m, '*'); else frameQ.push(m); };
@@ -28,7 +19,7 @@ function openFrame(k, init) {
   frameReady = false; frameQ = []; frameKind = k;
   frameEl = document.createElement('iframe'); frameEl.id = 'gameFrame'; frameEl.className = 'gameFrame'; frameEl.title = GAMES[k].name; frameEl.allow = 'fullscreen; autoplay';
   frameEl.srcdoc = $(GAMES[k].src).textContent.replaceAll('<\\/script', '</' + 'script'); document.body.append(frameEl);
-  toFrame({ t: 'init', k, games: Object.entries(GAMES).filter(([, g]) => g.src && !g.hidden).map(([k, g]) => ({ k, name: g.name, desc: g.desc })), keep: keeps[k], ...init }); $('room').hidden = true; frameEl.onload = () => frameEl.contentWindow.focus();
+  toFrame({ t: 'init', k, games: Object.entries(GAMES).map(([k, g]) => ({ k, name: g.name, desc: g.desc })), keep: keeps[k], ...init }); frameEl.onload = () => frameEl.contentWindow.focus();
 }
 function showFrame(f) {
   if (f !== frameEl || f.classList.contains('show')) return;
@@ -45,7 +36,7 @@ addEventListener('message', e => {
 });
 class FrameGame {
   constructor(k, code, to) {
-    this.humans = {}; this.frame = true; this.k = k; openFrame(k, { host: true, me: 'host', code });
+    this.humans = {}; this.k = k; openFrame(k, { host: true, me: 'host', code });
     onFrame = d => { const m = { t: 'g', k, m: d.m || d.all }; if (d.to) to(d.to, m); else if (d.all) for (const id in this.humans) if (id !== 'host') to(id, m); };
   }
   addHuman(id, name, key) { this.humans[id] = { id, key, name }; toFrame({ t: 'add', id, key, name: String(name || '玩家').slice(0, 8) }); }
@@ -56,15 +47,12 @@ class FrameGame {
 let cleanup = [], farewell = () => {};
 function leaveRoom(msg = '') {
   sess++; recon(''); farewell(); farewell = () => {}; for (const f of cleanup) f(); cleanup = [];
-  myId = null; isHost = false; isLost = false; game = null; send = () => {}; onFrame = () => {}; playing = false; snap = null; world = null; buf.length = 0; lobbyKey = ''; bigMap = false; toast = null;
+  myId = null; isHost = false; game = null; roomCode = ''; send = () => {}; onFrame = () => {};
   closeFrames(); switchGame = () => {}; keeps = {};
-  for (const id of ['lobby', 'result', 'room']) $(id).hidden = true; $('menu').hidden = false; lockMenu(false); say(msg); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  $('result').hidden = true; $('menu').hidden = false; lockMenu(false); say(msg);
 }
 addEventListener('pagehide', () => farewell());
-/* 會影響別人或放棄比賽時，要按第二下才離開 */
-function leaveButton(b, needSure) { let at = 0; const label = b.textContent; b.onclick = () => { b.blur(); if (needSure() && performance.now() - at > 3000) { at = performance.now(); b.textContent = isHost && game && Object.keys(game.humans).length > 1 ? '確定？朋友會一起離開' : '確定離開？'; setTimeout(() => { b.textContent = label; }, 3000); return; } b.textContent = label; at = 0; leaveRoom(); }; }
-const showNet = () => { $('netInfo').textContent = netInfo; $('netInfo').hidden = !netInfo.startsWith('⚠'); $('lobWait').textContent = netInfo.startsWith('配對') ? '連線中…' : ''; };      // 連線正常就不佔版面
-function enterGame(code) { $('menu').hidden = true; $('room').hidden = false; $('roomCode').textContent = code; document.activeElement?.blur(); }
+function enterGame(code) { $('menu').hidden = true; roomCode = code; document.activeElement?.blur(); }
 const VER = /*VER*/0;      // 打包時填入
 // 首頁顯示的版號：打包時間（台灣時間），例如 2026/12/29 14:33
 document.getElementById('ver').textContent = '版本 ' + String(VER).replace(/^(..)(..)(..)(..)(..)$/, '20$1/$2/$3 $4:$5');
@@ -81,12 +69,12 @@ function hostRoom() {
   let net = { broadcast() {}, prune() {}, to() {}, leave() {}, age: () => Infinity, drop() {} };
   let k = kind; const to = (id, m) => { if (id === 'host') onServer(JSON.parse(JSON.stringify(m))); else net.to(id, m); };
   enterGame(code);
-  game = GAMES[k].src ? new FrameGame(k, code, to) : new Game(to, m => { for (const id in game.humans) to(id, m); });
+  game = new FrameGame(k, code, to);
   game.addHuman(myId, myName());
   send = m => game.onMsg(myId, m);
   switchGame = nk => {
-    if (!isHost || !game || !game.frame || nk === k || !GAMES[nk] || !GAMES[nk].src) return;
-    const old = Object.values(game.humans); k = kind = nk; store('mini-game', nk); drawGames();
+    if (!isHost || !game || nk === k || !GAMES[nk]) return;
+    const old = Object.values(game.humans); k = kind = nk; store('mini-game', nk);
     for (const h of old) if (h.id !== 'host') to(h.id, { t: 'game', k, code });
     game = new FrameGame(k, code, to); for (const h of old) game.addHuman(h.id, h.name, h.key);
   };
@@ -96,7 +84,7 @@ function hostRoom() {
         if (m.v !== VER) { warn = m.v > VER ? { s: oldHost, until: Infinity } : { s: oldGuest, until: performance.now() + 20000 }; return { t: 'ver', v: VER }; }
         let key = String(m.tok || '').slice(0, 40); const dup = key && Object.keys(toks).find(i => toks[i] === key && i !== id);
         if (dup) { if (net.age(dup) < 2500) key = ''; else net.drop(dup); }      // 同一個瀏覽器開兩頁算兩個人；舊連線沒反應了才算回來
-        if (Object.keys(game.humans).length >= GAMES[k].max) return { t: 'full' };
+        if (Object.keys(game.humans).length >= GAMES[k].max) return { t: 'full', n: GAMES[k].max };
         toks[id] = key; setTimeout(() => { if (!game) return; to(id, { t: 'game', k, code }); game.addHuman(id, m.name, key); }, 0); return null;
       },
       onMsg: (id, m) => game && game.humans[id] && game.onMsg(id, m), onLeave: id => { delete toks[id]; if (game) game.removeHuman(id); }
@@ -107,18 +95,13 @@ function hostRoom() {
   const nt = setInterval(() => {
     netInfo = Net.status().up ? '✅ 配對服務已連上，把房號給朋友' : inPreview ? '⚠️ 你在預覽畫面裡，這裡不能連線' : performance.now() - t0 < 12000 ? '配對服務連線中…' : '⚠️ 這個網路連不上配對服務，可以先單人玩';
     if (warn.until > performance.now()) netInfo = warn.s;
-    showNet(); if (game.frame) toFrame({ t: 'net', s: netInfo }); net.broadcast({ t: 'ping', n: performance.now() });
+    toFrame({ t: 'net', s: netInfo }); net.broadcast({ t: 'ping', n: performance.now() });
   }, 1000);
   cleanup.push(() => clearInterval(nt));
-  let last = performance.now(), sendT = 0, trackT = 0;
-  cleanup.push(ticker(1000 / CFG.tick, () => {
+  let last = performance.now(), sendT = 0;
+  cleanup.push(ticker(1000 / 30, () => {
     const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (game.frame) { toFrame({ t: 'tick' }); if ((sendT += dt) > 1) { sendT = 0; net.prune(10000); } return; }
-    game.update(dt); if ((trackT += dt) > 0.15) { game.track(trackT); trackT = 0; }
-    if ((sendT += dt) < 1 / CFG.send) return;
-    sendT = 0; net.prune(10000);
-    if (game.phase === 'lobby') { const m = game.lobbyMsg(); for (const id in game.humans) to(id, m); }
-    else for (const h of Object.values(game.humans)) { const s = game.snapshot(h); if (s) to(h.id, s); }
+    toFrame({ t: 'tick' }); if ((sendT += dt) > 1) { sendT = 0; net.prune(10000); }
   }));
 }
 /* 加入房間。back 有值代表斷線後自動重連：最多試 60 秒，每 15 秒重新找一次 */
@@ -131,7 +114,7 @@ function joinRoom(back) {
   const fail = t => {
     if (done) return; stop(); if (my !== sess) return;
     if (!re) { lockMenu(false); return say(t); }
-    recon(''); closeFrames(); isLost = true; showResult('與主機斷線', t); $('btnWatch').hidden = true;
+    recon(''); closeFrames(); $('resTitle').textContent = '與主機斷線'; $('resText').textContent = t; $('result').hidden = false;
   };
   const badVer = v => {
     const mine = v > VER;
@@ -140,13 +123,12 @@ function joinRoom(back) {
   };
   const lost = () => {
     if (gone || !myId || my !== sess) return; gone = true; const n = net; net = null; if (n) n.leave();
-    for (const f of cleanup) f(); cleanup = []; farewell = () => {}; send = () => {}; onFrame = () => {}; isLost = true;
+    for (const f of cleanup) f(); cleanup = []; farewell = () => {}; send = () => {}; onFrame = () => {};
     recon('連線中斷，正在重新連線…'); setTimeout(() => { if (my === sess) joinRoom(code); }, 800);
   };
   const enter = id => {
-    done = true; clearInterval(wait); recon(''); isLost = false; closeFrames();
-    playing = false; snap = null; world = null; buf.length = 0; lobbyKey = ''; $('result').hidden = true;
-    myId = id; enterGame(code); netInfo = ''; showNet(); seen = performance.now();
+    done = true; clearInterval(wait); recon(''); closeFrames(); $('result').hidden = true;
+    myId = id; enterGame(code); seen = performance.now();
     cleanup.push(ticker(1000, () => {
       const q = performance.now() - seen; if (q > 9000) return lost();
       if (q > 3500) { shaky = true; recon('連線不穩，等待恢復…'); }
@@ -163,7 +145,7 @@ function joinRoom(back) {
         if (m.t === 'closed') return leaveRoom('房主已關閉房間');
         if (m.t === 'ping') return send({ t: 'pong', n: m.n });
         if (m.t === 'ver') return badVer(m.v);
-        if (m.t === 'full') return fail('房間已滿（最多 ' + CFG.maxHumans + ' 位玩家）');
+        if (m.t === 'full') return fail('房間已滿（最多 ' + (m.n || 8) + ' 位玩家）');
         if (m.t === 'you') return enter(m.id);
         onServer(m);
       },
@@ -178,4 +160,12 @@ function joinRoom(back) {
     if (re && s >= tries * 15) { const n = net; net = null; tries++; if (n) n.leave(); setTimeout(() => { tries--; if (!done && my === sess) connect(); }, 800); }
   }, 500);
   connect();
+}
+/* 收到房主的訊息：換遊戲，或轉給目前的遊戲 */
+function onServer(m) {
+  if (m.t === 'game') {
+    if (!GAMES[m.k] || frameEl && frameKind === m.k) return;
+    onFrame = d => { if (d.send) send({ t: 'g', k: m.k, m: d.send }); };
+    openFrame(m.k, { host: false, me: myId, code: m.code }); toFrame({ t: 'net', s: '已加入房間' });
+  } else if (m.t === 'g' && m.k === frameKind) toFrame({ t: 'host', m: m.m });
 }

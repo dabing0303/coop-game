@@ -12,15 +12,16 @@ const CF={total:['總人數（含 2 隻鬼）','人',8,24,1,16],need:['開門需
 function applyConf(c){N_HUMAN=c.total-N_GHOST;NEED=c.need;NTASK=c.norm;N_BIG=c.big;TASK_TIME=c.nt;BIG_TIME=c.bt;N_CARGO=c.cargo;N_EXIT=c.exits;WIN_ESC=c.win;TIME_LIMIT=c.time*60;CARGO_AT=Math.ceil(c.need/2)}
 let N_HUMAN=14;const N_GHOST=2,WAKE=3,GRACE=WAKE+3;
 /* ---------- 操作按鍵：每個人各自設定，存在自己的瀏覽器 ---------- */
-const ACT={up:['往上','m','KeyW'],down:['往下','m','KeyS'],left:['往左','m','KeyA'],right:['往右','m','KeyD'],map:['切換地圖範圍','m','Tab'],
-  task:['做任務／救人／搬運','h','KeyE'],skill:['職業技能','h','ShiftLeft'],item:['使用道具','h','KeyF'],auto:['技能自動施放','h','KeyT'],
-  gskill:['招牌技能','g','Space'],sense:['感知','g','KeyQ'],howl:['鬼嚎','g','KeyR']};
+const ACT={up:['往上','m','up'],down:['往下','m','down'],left:['往左','m','left'],right:['往右','m','right'],map:['切換地圖範圍','m','map'],
+  task:['做任務／救人／搬運','h','act'],skill:['職業技能','h','main'],item:['使用道具','h','item'],auto:['技能自動施放','h','auto'],
+  gskill:['招牌技能','g','main'],sense:['感知','g','sense'],howl:['鬼嚎','g','howl']};
 
 /* 建議值，用 AI 對打調到約五五波：[總人數, 開門任務, 逃出人數]，中間的人數取比例 */
 const REC_T=[[8,4,2],[12,8,4],[16,13,6],[20,18,10],[24,23,13]];
 /* 引擎會來問的事（每一項的意思寫在 README.md） */
 const GAME={
-  mouseWalk:true,
+  alt:'放技能',
+  claw:{prey:()=>bodies(),can:(g,h)=>h.state==='alive'&&h.inv<=0&&!phase(h)&&!inWard(h),reach:()=>12,hit:(g,h)=>gHit(g,h),no:()=>G.time<GRACE},
   /* 強度項目：[代號, 名稱, 第 n 級的效果文字]；效果寫在規則裡用 pw(陣營,代號) 的地方 */
   power:{h:{name:'人類',items:[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','走路速度',n=>`+${(n*1.5).toFixed(1)}%`],['hp','生命',n=>`+${n}`],['task','做任務速度',n=>`+${n*3}%`],['cd','技能冷卻',n=>`快 ${n*4}%`]]},
     g:{name:'鬼',items:[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','移動速度',n=>`+${(n*1.5).toFixed(1)}%`],['vis','視野',n=>`+${(n*.2).toFixed(1)} 格`],['cd','技能冷卻',n=>`快 ${n*4}%`],['res','抗性',n=>`+${n*2}%`],['blood','開場已吸血',n=>`${n} 滴`]]}},
@@ -28,6 +29,8 @@ const GAME={
   groups:()=>[['h','人類',CONF.total-N_GHOST],['g','鬼',N_GHOST]].map(([side,title,max])=>{const ps=PL.filter(p=>p.side===side);return{side,title,ps,note:`AI ${max-ps.length} 位`,empty:'目前全部由 AI 扮演',tag:p=>(p.side==='h'?CLS:GCLS)[p.cls].name}}),
   spec:[['all','看全場','出局或逃脫後看得到整間鬼屋，也能看鬼'],['team','只看隊友','只能看還在場上的隊友，而且只看得到他的視野']],
   keyCols:[['m','移動與地圖'],['h','當人類'],['g','當鬼']],
+  solid:{who:b=>b.kind==='g'||b.state==='alive',skip:(e,b)=>e.kind!==b.kind&&phase(e.kind==='h'?e:b),
+    extra:(e,x,y)=>e.kind==='g'&&[[G.barriers,BAR_R],[G.wards,WARD_R]].some(([L,r])=>L.some(w=>{const dn=Math.hypot(x-w.x,y-w.y);return dn<r*T+e.r&&dn<Math.hypot(e.x-w.x,e.y-w.y)}))},
   confCols:[['任務',['need','norm','big','nt','bt']],['人數和勝負',['total','win','time','exits','cargo']]],
   minTotal:()=>PL.filter(p=>p.side==='h').length+N_GHOST,
   fixConf:o=>{o.win=Math.min(o.win,o.total-N_GHOST)},confMax:k=>k==='win'?CONF.total-N_GHOST:0,

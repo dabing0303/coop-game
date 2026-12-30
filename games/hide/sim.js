@@ -5,9 +5,8 @@ const HV=6.8,GV=8,CONE=1.15,H_SP=120,G_WALK=84,G_RUN=150,RUN_T=5.5,TIRE_T=3,CATC
 const LEVER_ON=5,COFFIN_T=9,SMOKE={r:2.2,t:7},CHARM={r:5.5,t:4},SHOE_T=3.5;
 const isH=u=>u.kind==='h',free=u=>u.kind==='h'&&u.state==='alive',runners=()=>G.humans.filter(isH),foes=()=>G.humans.filter(u=>u.kind==='g');
 const uVis=u=>isH(u)?(u.hide>=0?3.2:HV):GV+.3*pw('g','vis');
-const uSp=u=>{if(u.stun>0||G.time<WAKE)return 0;if(u.kind==='g')return u.pauseT>0||u.openT>0?0:u.run?(u.tire>0?.72:1)*G_RUN*(1+.015*pw('g','sp')):G_WALK;
+const uSp=u=>{if(u.stun>0||G.time<WAKE)return 0;if(u.kind==='g')return u.pauseT>0||u.openT>0?0:(u.rec>0?.5:1)*(u.run?(u.tire>0?.72:1)*G_RUN*(1+.015*pw('g','sp')):G_WALK);
   if(u.state==='jail')return 70;if(u.state!=='alive'||u.hide>=0)return 0;return H_SP*(1+.015*pw('h','sp'))*(u.fast>0?1.4:1)*(u.carry?CARRY_K:1)};
-function bodyHit(e,x,y){if(e.kind==='g')return false;for(const b of G.humans){if(b===e||b.kind!=='h'||b.state!==e.state||b.hide>=0)continue;const R=e.r+b.r-9,dn=Math.hypot(x-b.x,y-b.y);if(dn<R&&dn<Math.hypot(e.x-b.x,e.y-b.y))return true}return false}
 
 /* ---------- 開局 ---------- */
 function mkUnit(i,o){return{kind:'h',i,cls:'archer',name:'路人',pid:null,rem:false,tp:0,color:COLORS[i%COLORS.length],x:0,y:0,r:10,state:'alive',ai:true,item:'',carry:0,pc:0,hide:-1,hideT:0,
@@ -70,7 +69,6 @@ function useItem(u){if(!u.item||u.cdT>0||!free(u)||u.hide>=0)return;const k=u.it
     tracer(u.x,u.y,u.x+c*bd,u.y+n*bd,'#ffe08c');sfx(u,8,700,300,.15,.07);if(b)charmHit(b,u)}}
 function charmHit(g,u){fxRing(g.x,g.y,50,'#ffe08c',.7,5);fxP(g.x,g.y,{n:20,c:'#ffe08c',sp:140,life:.7,sz:3});u.done++;g.run=false;g.tgt=null;
   if(G.mis&&G.mis.k==='charm'){g.stun=foes().length>1?1.2:8;if(foes().length>1)g.goneT=1.2;addLog(`${u.name} 封住了一隻鬼！`,'#5dff9a',1);endMis(true)}else{g.stun=CHARM.t;addLog(`${u.name} 用符咒定住了鬼`,'#ffe08c',1)}}
-function tracer(x,y,x2,y2,c){if(REC)EV.push(['b',Math.round(x),Math.round(y),Math.round(x2),Math.round(y2),c]);G.tr.push({x,y,x2,y2,c,age:0})}
 /* 煙霧擋視線；貼很近還是看得到 */
 function smoky(x1,y1,x2,y2){for(const s of G.smk){const dx=x2-x1,dy=y2-y1,k=clamp(((s.x-x1)*dx+(s.y-y1)*dy)/(dx*dx+dy*dy||1),0,1);if(Math.hypot(x1+dx*k-s.x,y1+dy*k-s.y)<SMOKE.r*T*.85)return true}return false}
 /* 鬼看得到誰：前方扇形，貼很近時四周都看得到；躲在櫃子裡的看不到 */
@@ -86,19 +84,20 @@ function rescue(by){const L=[nextOut()];for(const u of L){u.state='alive';u.inv=
   addLog(`${by.map(u=>u.name).join('、')} 救出了 ${L[0].name}！`,'#5dff9a',1);fxRing(JAIL.lx,JAIL.ly,70,'#5dff9a',.9,4);sfx(null,0,440,990,.3,.08);noise(JAIL.lx,JAIL.ly,9)}
 
 /* ---------- 主更新 ---------- */
-function step(dt){STEP_DT=dt;G.time+=dt;trailStep();const E=G.humans;for(const u of E)if(u.rem){u.rx=u.x;u.ry=u.y}
+function step(dt){STEP_DT=dt;G.time+=dt;trailStep();unstack(dt);const E=G.humans;for(const u of E)if(u.rem){u.rx=u.x;u.ry=u.y}
   for(const p of G.pings)p.age+=dt;G.pings=G.pings.filter(p=>p.age<1.6);for(const s of G.smk)s.t-=dt;G.smk=G.smk.filter(s=>s.t>0);for(const c of CLO)c.fx=Math.max(0,c.fx-dt);
   if(G.time>=WAKE)misStep(dt);if(!G.running)return;
-  for(const u of E){for(const k of['cdT','inv','stun','fast','tire','pauseT'])if(u[k]>0)u[k]=Math.max(0,u[k]-dt);
+  for(const u of E){for(const k of['cdT','inv','stun','fast','tire','pauseT','sw','rec'])if(u[k]>0)u[k]=Math.max(0,u[k]-dt);
     if(u.kind==='g'){if(u.goneT>0){u.goneT-=dt;if(u.goneT<=0)u.out=true}if(G.time>=WAKE&&u.stun<=0&&u.pauseT<=0)aiG(u,dt);else u.dir={x:0,y:0};const sp=uSp(u);if(sp>0)moveEnt(u,u.dir.x,u.dir.y,sp,dt);continue}
     if(u.state==='caught'){u.t-=dt;if(u.t<=0)jail(u);continue}
     if(G.time<WAKE){u.dir={x:0,y:0};u.working=false;if(u.in)doneIn(u.in);if(!u.ai)u.face=u.aim;continue}
     if(u.hide>=0){u.hideT+=dt;if(u.hideT>BREATH&&!(G.time<u.brT)){u.brT=G.time+3.5;noise(u.x,u.y,6);sfx(u,7,140,110,.4,.05,'triangle');if(!u.ai)addLog('躲太久了，喘氣聲會引來鬼','#ffb347',1,u)}}
     if(u.ai)(u.state==='jail'?aiJail:aiH)(u,dt);else playerU(u);
+    if(u.ai&&!u.working&&u.state==='alive'&&u.hide<0)apart(u);
     if(!u.rem){const sp=uSp(u);if(sp>0&&!u.working){const f=u.face;moveEnt(u,u.dir.x,u.dir.y,sp,dt);if(!u.ai||u.aimOn)u.face=f}}
     if(free(u)&&u.hide<0&&!u.item&&G.time-(u.got||-9)>.6)for(const it of G.items)if(Math.hypot(it.x-u.x,it.y-u.y)<22){u.item=it.k;G.items=G.items.filter(x=>x!==it);ft(u.x,u.y-30,ITM[it.k].name,ITM[it.k].c);sfx(u,0,620,880,.09,.05);break}}
   if(E.some(u=>u.out)){for(const u of E)if(u.out)fxP(u.x,u.y,{n:30,c:'#d9d4de',sh:'smoke',add:false,sp:60,life:1,sz:5,grow:9});dropFoe()}
-  for(const g of foes())if(g.stun<=0&&g.pauseT<=0)for(const u of E)if(free(u)&&u.hide<0&&u.inv<=0&&dist(g,u)<g.r+u.r+7&&los(g.x,g.y,u.x,u.y)){grab(u,g);break}
+  for(const g of foes())clawStep(g,dt);
   /* 救人 */
   {const by=jailed()?E.filter(u=>free(u)&&u.working&&Math.hypot(u.x-JAIL.lx,u.y-JAIL.ly)<36):[];if(by.length){G.jailP+=dt/RESCUE_T*(1+.05*pw('h','task'))*(1+.5*(Math.min(3,by.length)-1));if(Math.random()<dt*1.2)noise(JAIL.lx,JAIL.ly,6);if(G.jailP>=1){G.jailP=0;rescue(by)}}else G.jailP=Math.max(0,G.jailP-dt*.5)}
   G.itemT-=dt;if(G.itemT<=0){G.itemT=9;if(G.items.length<N_ITEM)dropItem()}

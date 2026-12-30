@@ -4,9 +4,9 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--disable-features=WebRtcHideLocalIpsWithMdns'])
     async def mk(n):
-      c=await b.new_context(viewport={'width':1180,'height':664}); g=await c.new_page(); g.on('pageerror',lambda e:print(n,'ERR',str(e)[:300])); await g.goto('file:///home/claude/mini-games/test/test.html#all'); await g.fill('#name',n); return g
+      c=await b.new_context(viewport={'width':1180,'height':664}); g=await c.new_page(); g.on('pageerror',lambda e:print(n,'ERR',str(e)[:300])); await g.goto('file:///home/claude/mini-games/test/test.html'); await g.fill('#name',n); return g
     H=await mk('大冰'); G=await mk('朋友')
-    await H.click('#games >> text=鬼屋逃脫'); await H.screenshot(path='out/a0.png'); await H.click('#btnHost'); await H.wait_for_timeout(1500)
+    await H.screenshot(path='out/a0.png'); await H.click('#btnHost'); await H.wait_for_timeout(1500)
     hf=H.frames[1]; code=(await hf.inner_text('#lobCode')).split()[-1]; print('code',code)
     await G.fill('#code',code); await G.click('#btnJoin'); await G.wait_for_selector('#gameFrame',timeout=45000); await G.wait_for_timeout(2500); gf=G.frames[1]
     print('lobby:',(await gf.inner_text('#lobList')).replace('\n',' '),'|',await hf.inner_text('#goBtn'),'|',await gf.inner_text('#goBtn'))
@@ -17,6 +17,7 @@ async def main():
     await G.wait_for_timeout(2200)
     HS="(()=>{const d=mapCv.getContext('2d').getImageData(0,0,mapCv.width,mapCv.height).data;let h=0;for(let i=0;i<d.length;i+=7)h=Math.imul(h^d[i],16777619);return h+' '+theme.join()})()"
     x=await hf.evaluate('c=>__E(c)',HS); y=await gf.evaluate('c=>__E(c)',HS); print('SCENE same',x==y,x[:60])
+    await H.wait_for_timeout(5000)      # 等鬼甦醒
     a=await hf.evaluate(f'[{Q}.x,{Q}.y]'); await G.mouse.click(300,300)
     for k in ('a','w'): await G.keyboard.down(k); await G.wait_for_timeout(700); await G.keyboard.up(k)
     await G.wait_for_timeout(250); c=await hf.evaluate(f'[{Q}.x,{Q}.y]'); d=await gf.evaluate('[__G().player.x,__G().player.y]'); print('ghost moved',round(abs(c[0]-a[0])+abs(c[1]-a[1])),'desync',round(abs(c[0]-d[0])+abs(c[1]-d[1]),1))
@@ -35,7 +36,7 @@ async def main():
     await G.screenshot(path='out/a5.png')
     await hf.click('#toMenu'); await H.wait_for_timeout(500); print('back to lobby',await hf.is_visible('#menu'),await gf.is_visible('#menu'),await gf.inner_text('#goBtn'))
     # second match: both human
-    await gf.click('#sideSeg [data-side=h]'); await G.wait_for_timeout(200); await gf.click('.pk2[data-k=mage]'); await G.wait_for_timeout(200); await gf.click('#goBtn'); await H.wait_for_timeout(300); await hf.click('#pwBtn'); await hf.click('.pseg button[data-side=g] >> nth=3'); await hf.click('#confClose'); await H.wait_for_timeout(200); await hf.click('#goBtn'); await H.wait_for_timeout(1500)
+    await gf.click('#sideSeg [data-side=h]'); await G.wait_for_timeout(200); await gf.click('.pk2[data-k=mage]'); await G.wait_for_timeout(200); await gf.click('#goBtn'); await H.wait_for_timeout(300); await hf.click('#pwBtn'); await hf.click('.pseg button[data-side=g] >> nth=3'); await hf.click('#confClose'); await H.wait_for_timeout(200); await hf.click('#goBtn'); await H.wait_for_timeout(4500)
     P="__G().humans.find(h=>h.pid&&h.pid!=='host')"
     print('2nd: guest',await gf.evaluate("__G().role+' '+__G().player.cls+' diff '+__G().diff"),'gB',await hf.evaluate('__G().conf.g_sp'))
     a=await hf.evaluate(f'[{P}.x,{P}.y]'); await hf.evaluate(f'{P}.skillCd=0'); await G.wait_for_timeout(200); await G.mouse.click(590,200); await G.keyboard.press('Shift'); await G.wait_for_timeout(600); c=await hf.evaluate(f'[{P}.x,{P}.y]'); d=await gf.evaluate('[__G().player.x,__G().player.y]'); print('blink dist tiles',round(((c[0]-a[0])**2+(c[1]-a[1])**2)**.5/32,1),'desync',round(abs(c[0]-d[0])+abs(c[1]-d[1]),1))

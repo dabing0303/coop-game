@@ -1,5 +1,5 @@
 /* 每個人類留 0.45 秒的走過路線；瞬移、被拉走時清掉，免得抓到殘影 */
-function trailStep(){for(const h of[...G.humans,...G.ghosts]){const L=h.trail||(h.trail=[]),l=L[L.length-1];if(l&&Math.hypot(l[1]-h.x,l[2]-h.y)>26)L.length=0;L.push([G.time,h.x,h.y]);while(L.length&&L[0][0]<G.time-.45)L.shift()}}
+function trailStep(){for(const h of[...G.humans,...G.ghosts,...(G.doubles||[])]){const L=h.trail||(h.trail=[]),l=L[L.length-1];if(l&&Math.hypot(l[1]-h.x,l[2]-h.y)>26)L.length=0;L.push([G.time,h.x,h.y]);while(L.length&&L[0][0]<G.time-.45)L.shift()}}
 /* 朋友畫面落後的時間＝補間 0.11＋傳送間隔約 0.05＋來回延遲，最多補 0.35 秒 */
 const lagOf=g=>{const p=PL.find(q=>q.id===g.pid);return Math.min(.35,.16+Math.max(0,p&&p.ping>0?p.ping:0)/1000)};
 /* ---------- 連線：主機運算，朋友端送操作、收快照 ---------- */
@@ -20,7 +20,7 @@ let inT=0;
 const KEEP={},note=(t,c)=>{const r=REC;REC=!G.solo;addLog(t,c,1);REC=r};
 addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
   if(m.t==='init'){HOST=m.host;ME=m.me;CODE=m.code;drawTabs(m.games||[],m.k);const q=m.keep;if(HOST&&q){CONF=okConf(q.c);SPEC=q.s==='team'?'team':'all';KEPT=q.pl;if(GAME.load)GAME.load(q)}}
-  else if(m.t==='add'){const q=PHASE==='play'&&G&&!G.remote&&m.key?[...G.humans,...G.ghosts].find(q=>q.ai&&q.back===m.key):null,was=q?{side:GAME.keepSide?q.kind:'h',cls:q.cls}:KEEP[m.key]||KEPT[m.id]||{side:'h',cls:CLS_KEYS[PL.length%CLS_KEYS.length]};
+  else if(m.t==='add'){const q=PHASE==='play'&&G&&!G.remote&&m.key?[...G.humans,...G.ghosts].find(q=>q.ai&&q.back===m.key):null,was=q?{side:GAME.keepSide?q.side||q.kind:'h',cls:q.cls}:KEEP[m.key]||KEPT[m.id]||{side:'h',cls:CLS_KEYS[PL.length%CLS_KEYS.length]};
     const full=was.side==='g'&&PL.filter(p=>p.side==='g').length>=N_GHOST;PL.push({id:m.id,key:m.key,name:m.name,side:full?'h':was.side,cls:full?CLS_KEYS[0]:was.cls,ready:false,want:!!was.want,ping:-1});
     if(q){Object.assign(q,{pid:m.id,ai:false,rem:true,name:m.name,in:blankIn(),path:[],...GAME.seize(),dir:{x:0,y:0},rb:null,off:null,back:null});q.tp++;note(`${m.name} 重新連上了`,'#5dff9a')}
     /* 比賽中才進來的人先觀戰。房主原本單人玩時不會送畫面出去，有人來看就開始送 */
@@ -40,3 +40,17 @@ addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
 /* 觀戰的人不在場上，用一個替身當「自己」：什麼都不能做，只負責記位置（聲音遠近） */
 const watcher=(u,state)=>({...u,buf:[],path:[],dir:{x:0,y:0},i:-1,pid:ME,ai:false,king:false,item:null,name:'觀戰',state});
 const specHint=t=>G.watch?'比賽進行中，先觀戰。等這場結束就能一起玩':t;
+/* ---------- 每款共用的收送 ---------- */
+/* 事件裡用編號代表人：-1 沒有、字串是陣營、100 以上是 G.ghosts */
+const eid=e=>e==null?-1:typeof e==='string'?e:e.gi!=null?100+e.gi:e.i??-1,ent=c=>typeof c==='string'?c:c>=100?G.ghosts[c-100]:G.humans[c];
+const forMe=w=>w==null||w===G.player||typeof w==='string'&&w===sideOf(G.player);
+/* 房主收到朋友的位置：順便留一份帶時間的紀錄，畫面才平滑 */
+function moveIn(e,m){const n=v=>Number.isFinite(+v)?+v:0;e.x=clamp(n(m.x),T,W*T-T);e.y=clamp(n(m.y),T,H*T-T);if(e.rbTp!==e.tp||!e.rb){e.rb=[];e.rbTp=e.tp}const at=performance.now(),st=m.c?srcTime(e,n(m.c),at):at,l=e.rb[e.rb.length-1];if(!l||st>l[0]){e.rb.push([st,e.x,e.y,n(m.f)]);if(e.rb.length>12)e.rb.shift()}}
+function readMap(m){grid=m.grid.map(r=>Uint8Array.from(r,Number));rooms=m.rooms.map(([x0,y0])=>({x0,y0,cx:x0+(RW>>1),cy:y0+(RH>>1)}));gridVer++}
+/* 朋友端重播房主那邊發生的特效、聲音、訊息；onExit 收到出口打開 */
+function playEvents(ev,onExit){const un=v=>v===null?undefined:v;for(const e of ev){const k=e[0];if(k==='p')fxP(e[1],e[2],e[3].tg!=null?{...e[3],tg:ent(e[3].tg)}:e[3]);else if(k==='r')fxRing(...e.slice(1).map(un));else if(k==='f')ft(e[1],e[2],e[3],e[4]);else if(k==='l')addLog(e[1],e[2],1,e[3]===-1?null:ent(e[3]));
+    else if(k==='t')sfx(e[1]===-1?null:ent(e[1]),e[2],...e.slice(3).map(un));else if(k==='c')hitFx(ent(e[1]),ent(e[2]));else if(k==='k')shakeFor(e[1],...e[2].map(ent));else if(k==='b')tracer(e[1],e[2],e[3],e[4],e[5]);else if(k==='x'&&onExit)onExit(e)}}
+/* 朋友端移動其他人：延遲 110ms 補間。near(e) 為真的（會抓人的）改成預測到「現在」，才不會看起來還有距離就被抓 */
+function followAll(dt,near){const P=G.player,now=performance.now();for(const e of G.ghosts.length?[...G.humans,...G.ghosts]:G.humans){if(e===P||!e.buf.length)continue;const pre=!!(near&&near(e)),p=sampleAt(e.buf,now+(pre?20:-110));
+    if(pre&&e.sm===e.tp&&Math.hypot(p[0]-e.x,p[1]-e.y)<60&&!opaque(tile(p[0]),tile(p[1]))){const k=1-Math.exp(-dt*22);e.x+=(p[0]-e.x)*k+(e.vx||0)*dt*(1-k);e.y+=(p[1]-e.y)*k+(e.vy||0)*dt*(1-k)}else if(!pre||!opaque(tile(p[0]),tile(p[1]))){e.x=p[0];e.y=p[1]}
+    if(pre){const B=e.buf,b=B[B.length-1],a=B[B.length-2],d=a?(b[0]-a[0])/1000:0;e.vx=d>.01?(b[1]-a[1])/d:0;e.vy=d>.01?(b[2]-a[2])/d:0}e.sm=pre?e.tp:-1;e.face=p[2]}}
