@@ -24,7 +24,7 @@ const net=buildSync({entryPoints:[path.join(ROOT,'shell/net.js')],bundle:true,mi
 const shellParts=fs.readdirSync(path.join(ROOT,'shell')).filter(f=>/^\d.*\.js$/.test(f)).sort().map(f=>['shell/'+f,rd('shell',f)]);
 const list=Object.fromEntries(games.map(g=>[g.id,{name:g.meta.name,desc:g.meta.desc,max:g.meta.max,src:g.id+'Src'}]));
 const shell=await check([['(自動)',"'use strict';"],...shellParts],'shell'),VER=new Date(Date.now()+288e5).toISOString().replace(/\D/g,'').slice(2,12);
-const page=(tag,sh)=>rd('shell','page.html').replace('<!--GAMES-->',()=>games.map(g=>`<script type="text/plain" id="${g.id}Src">${esc(tag(g.html))}</script>`).join('\n')).replace('/*NETLIB*/',()=>esc(net)).replace('/*GAME*/',()=>sh.replace('/*GAMES*/{}',()=>JSON.stringify(list)).replace('/*VER*/0',VER));
+const page=(tag,sh)=>rd('shell','page.html').replace('<!--GAMES-->',()=>games.map(g=>`<script type="text/plain" id="${g.id}Src">${esc(tag(g.html))}</script>`).join('\n')).replace('/*NETLIB*/',()=>esc(net)).replace('/*GAME*/',()=>sh.replace('/*GAMES*/{}',()=>JSON.stringify(list)).replace('/*NEWS*/[]',()=>esc(JSON.stringify(JSON.parse(rd('news.json'))))).replace('/*VER*/0',VER));
 fs.writeFileSync(path.join(ROOT,'index.html'),page(s=>s,shell));
 console.log(`✔ index.html ${(fs.statSync(path.join(ROOT,'index.html')).size/1024).toFixed(0)}KB　版本 ${VER}　遊戲：${games.map(g=>g.meta.name).join('、')}`);
 if(process.argv.includes('--test')){

@@ -24,11 +24,12 @@ function pushLobby(){if(!HOST)return;if(PHASE==='lobby'&&CONF.total<GAME.minTota
 for(const[id,k]of[['copyBtn','code'],['linkBtn','link']]){const b=$(id),t=b.textContent;let h=0;b.addEventListener('click',()=>{post({copy:k});b.textContent='已複製';clearTimeout(h);h=setTimeout(()=>{b.textContent=t},1500)})}
 /* 開場過場：先讓畫面有反應，等它蓋滿了才去產生地圖，畫好前幾格再淡出。朋友收到 load 會同時出現 */
 let loadT=0,LOADING=false;
-function loadOn(){$('load').classList.add('on');clearTimeout(loadT);loadT=setTimeout(loadOff,6000)}
+function loadOn(){post({news:0});$('load').classList.add('on');clearTimeout(loadT);loadT=setTimeout(loadOff,6000)}
 function loadOff(){clearTimeout(loadT);$('load').classList.remove('on')}
 function loadDone(){clearTimeout(loadT);loadT=setTimeout(loadOff,1000);let n=0;const f=()=>++n<4?requestAnimationFrame(f):loadOff();requestAnimationFrame(f)}
 function begin(){if(LOADING)return;LOADING=true;PHASE='play';loadOn();netAll({t:'load'});setTimeout(()=>{LOADING=false;try{startMatch(PL.map(p=>({...p})));pushLobby()}finally{loadDone()}},170)}
 $('goBtn').addEventListener('click',()=>{audio();if(!HOST)return toHost({t:'ready',on:!mePl().ready});if(PL.some(p=>p.id!=='host'&&!p.ready))return;begin()});
+$('newsBtn').addEventListener('click',()=>post({news:1}));      // 視窗由外殼開，四款共用
 $('rulesBtn').addEventListener('click',()=>{$('rulesM').style.display='grid'});
 $('rulesClose').addEventListener('click',()=>{$('rulesM').style.display='none'});
 document.querySelectorAll('#ruleSeg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#ruleSeg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.rp').forEach((p,i)=>p.classList.toggle('on',i==b.dataset.p))}));

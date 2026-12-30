@@ -29,6 +29,16 @@
   .gameFrame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1; opacity: 0; pointer-events: none; }
   .gameFrame.show { opacity: 1; pointer-events: auto; transition: opacity .14s linear; }
   #result { z-index: 2; }
+  #newsBtn { position: relative; padding: 5px 14px; font-size: 14px; }
+  #newsBtn.fresh::after { content: ""; position: absolute; right: -4px; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: #ff5a4d; }
+  #news { position: fixed; inset: 0; z-index: 8; background: #06030af2; display: grid; place-items: center; }
+  #newsCard { width: 560px; max-width: 94vw; height: 560px; max-height: 92vh; display: flex; flex-direction: column; background: #252b35; border-radius: 10px; padding: 20px 26px; }
+  #newsCard h1 { margin: 0 0 10px; font-size: 24px; text-align: center; }
+  #newsList { flex: 1; min-height: 0; overflow: auto; margin-bottom: 14px; padding-right: 10px; }
+  #newsList h2 { margin: 20px 0 0; padding-bottom: 4px; font-size: 18px; color: #ffd35c; border-bottom: 1px solid #4a5262; }
+  #newsList h2:first-child { margin-top: 0; }
+  #newsList h3 { margin: 10px 0 2px; font-size: 16px; }
+  #newsList ul { margin: 0; padding-left: 22px; color: #d5dbe5; }
   #recon { position: fixed; z-index: 9; left: 50%; top: 32%; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; padding: 14px 18px; background: #17131fee; border: 1px solid #c9a35a; border-radius: 8px; color: #fff; font-size: 17px; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 40px #000a; }
   #recon p { margin: 0; } #recon button { width: auto; margin: 0; padding: 8px 14px; }
   [hidden] { display: none !important; }
@@ -43,8 +53,14 @@
   <div class="row"><input id="code" maxlength="5" placeholder="輸入房號"><button id="btnJoin">加入</button></div>
   <p id="msg" role="status"></p>
   <p id="ver" class="hint"></p>
+  <button id="newsBtn" class="back">更新公告</button>
 </div>
 <div id="recon" hidden><p id="reconT" role="status"></p><button id="btnGiveUp" class="back">離開房間</button></div>
+<div id="news" role="dialog" aria-modal="true" aria-labelledby="newsT" hidden><div id="newsCard">
+  <h1 id="newsT">更新公告</h1>
+  <div id="newsList" tabindex="-1"></div>
+  <button id="newsClose">知道了</button>
+</div></div>
 <div id="result" class="panel" hidden>
   <h1 id="resTitle"></h1>
   <p id="resText"></p>

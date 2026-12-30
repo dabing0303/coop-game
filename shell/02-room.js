@@ -9,6 +9,24 @@ const inPreview = window.self !== window.top;
 /* ───────── 遊戲清單：games/ 底下的每個資料夾，打包時自動填進來 ───────── */
 const GAMES = /*GAMES*/{};
 let kind = GAMES[store('mini-game')] ? store('mini-game') : Object.keys(GAMES)[0];      // 上次玩的遊戲；要換在待機室換
+/* ───────── 更新公告：內容在 news.json。首頁和待機室的按鈕開的是同一個視窗；有沒看過的就亮紅點 ───────── */
+const NEWS = /*NEWS*/[], newsId = JSON.stringify(NEWS[0] || '');
+let newsSeen = store('mini-news') === newsId;
+const newsNew = () => !newsSeen;
+for (const n of NEWS) {
+  const add = (tag, text, to = $('newsList')) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; };
+  add('h2', n.d);
+  for (const [g, L] of Object.entries(n.items)) { add('h3', g); const ul = add('ul', ''); for (const s of L) add('li', s, ul); }
+}
+$('newsBtn').classList.toggle('fresh', newsNew());
+function openNews() {
+  $('news').hidden = false; $('newsList').scrollTop = 0; $('newsClose').focus();
+  newsSeen = true; store('mini-news', newsId); $('newsBtn').classList.remove('fresh'); if (frameEl) toFrame({ t: 'newsSeen' });
+}
+function closeNews() { if ($('news').hidden) return; $('news').hidden = true; if (frameEl) frameEl.contentWindow.focus(); }
+$('newsBtn').onclick = openNews; $('newsClose').onclick = closeNews;
+$('news').onclick = e => { if (e.target === $('news')) closeNews(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') closeNews(); });
 /* 每款遊戲放在獨立框架裡跑。連線都由這裡代收代送，遊戲本身只管自己的規則 */
 let frameEl = null, frameKind = '', frameReady = false, frameQ = [], onFrame = () => {}, switchGame = () => {}, keeps = {};
 const closeFrames = but => { for (const f of document.querySelectorAll('.gameFrame')) if (f !== but) f.remove(); if (!but) { frameEl = null; frameReady = false; frameQ = []; } };
@@ -19,7 +37,7 @@ function openFrame(k, init) {
   frameReady = false; frameQ = []; frameKind = k;
   frameEl = document.createElement('iframe'); frameEl.id = 'gameFrame'; frameEl.className = 'gameFrame'; frameEl.title = GAMES[k].name; frameEl.allow = 'fullscreen; autoplay';
   frameEl.srcdoc = $(GAMES[k].src).textContent.replaceAll('<\\/script', '</' + 'script'); document.body.append(frameEl);
-  toFrame({ t: 'init', k, games: Object.entries(GAMES).map(([k, g]) => ({ k, name: g.name, desc: g.desc })), keep: keeps[k], ...init }); frameEl.onload = () => frameEl.contentWindow.focus();
+  toFrame({ t: 'init', k, news: newsNew(), games: Object.entries(GAMES).map(([k, g]) => ({ k, name: g.name, desc: g.desc })), keep: keeps[k], ...init }); frameEl.onload = () => frameEl.contentWindow.focus();
 }
 function showFrame(f) {
   if (f !== frameEl || f.classList.contains('show')) return;
@@ -29,6 +47,7 @@ addEventListener('message', e => {
   if (e.data && e.data.ghost && e.data.game && [...document.querySelectorAll('.gameFrame')].some(f => f.contentWindow === e.source)) return switchGame(e.data.game);      // 還沒換好時又點了別款，舊畫面上的點擊也要算
   if (!frameEl || e.source !== frameEl.contentWindow || !e.data || !e.data.ghost) return;
   if (e.data.leave) return leaveRoom();
+  if ('news' in e.data) return e.data.news ? openNews() : closeNews();
   if (e.data.keep) { keeps[frameKind] = e.data.keep; return; }
   if (e.data.shown) return showFrame(frameEl);
   if (e.data.copy) return copyText(e.data.copy === 'link' ? roomLink() : codeNow());
@@ -52,7 +71,7 @@ function leaveRoom(msg = '') {
   $('result').hidden = true; $('menu').hidden = false; lockMenu(false); say(msg);
 }
 addEventListener('pagehide', () => farewell());
-function enterGame(code) { $('menu').hidden = true; roomCode = code; document.activeElement?.blur(); }
+function enterGame(code) { closeNews(); $('menu').hidden = true; roomCode = code; document.activeElement?.blur(); }
 const VER = /*VER*/0;      // 打包時填入
 // 首頁顯示的版號：打包時間（台灣時間），例如 2026/12/29 14:33
 document.getElementById('ver').textContent = '版本 ' + String(VER).replace(/^(..)(..)(..)(..)(..)$/, '20$1/$2/$3 $4:$5');

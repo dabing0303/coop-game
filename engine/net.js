@@ -19,7 +19,7 @@ let inT=0;
 /* 朋友離開時記住他的選擇；訊息要讓所有人看到 */
 const KEEP={},note=(t,c)=>{const r=REC;REC=!G.solo;addLog(t,c,1);REC=r};
 addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
-  if(m.t==='init'){HOST=m.host;ME=m.me;CODE=m.code;drawTabs(m.games||[],m.k);const q=m.keep;if(HOST&&q){CONF=okConf(q.c);SPEC=q.s==='team'?'team':'all';KEPT=q.pl;if(GAME.load)GAME.load(q)}}
+  if(m.t==='init'){HOST=m.host;ME=m.me;CODE=m.code;drawTabs(m.games||[],m.k);$('newsBtn').classList.toggle('fresh',!!m.news);const q=m.keep;if(HOST&&q){CONF=okConf(q.c);SPEC=q.s==='team'?'team':'all';KEPT=q.pl;if(GAME.load)GAME.load(q)}}
   else if(m.t==='add'){const q=PHASE==='play'&&G&&!G.remote&&m.key?[...G.humans,...G.ghosts].find(q=>q.ai&&q.back===m.key):null,was=q?{side:GAME.keepSide?q.side||q.kind:'h',cls:q.cls}:KEEP[m.key]||KEPT[m.id]||{side:'h',cls:CLS_KEYS[PL.length%CLS_KEYS.length]};
     const full=was.side==='g'&&PL.filter(p=>p.side==='g').length>=N_GHOST;PL.push({id:m.id,key:m.key,name:m.name,side:full?'h':was.side,cls:full?CLS_KEYS[0]:was.cls,ready:false,want:!!was.want,ping:-1});
     if(q){Object.assign(q,{pid:m.id,ai:false,rem:true,name:m.name,in:blankIn(),path:[],...GAME.seize(),dir:{x:0,y:0},rb:null,off:null,back:null});q.tp++;note(`${m.name} 重新連上了`,'#5dff9a')}
@@ -27,6 +27,7 @@ addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
     const live=PHASE==='play'&&G&&!G.remote&&G.running;if(live&&!q&&m.id!=='host'){G.solo=false;G.ff=false;G.paused=false;note(`${m.name} 進來觀戰`,'#7fe0ff')}
     pushLobby();if(q||live&&m.id!=='host')netTo(m.id,goMsg())}
   else if(m.t==='left'){const w=PL.find(p=>p.id===m.id);if(w&&w.key)KEEP[w.key]={side:w.side,cls:w.cls};PL=PL.filter(p=>p.id!==m.id);if(GAME.onLeft)GAME.onLeft(m.id);if(G&&!G.remote)for(const q of[...G.humans,...G.ghosts])if(q.pid===m.id){if(G.running)note(`${q.name} 斷線，先由 AI 接手`,'#ffb347');q.back=w&&w.key;q.ai=true;q.rem=false;q.dir={x:0,y:0};q.pid=null;q.think=0;q.path=[];q.lx=q.x;q.ly=q.y;if(GAME.release)GAME.release(q)}pushLobby()}
+  else if(m.t==='newsSeen')$('newsBtn').classList.remove('fresh');
   else if(m.t==='ping'){const p=PL.find(q=>q.id===m.id);if(p)p.ping=m.n}
   else if(m.t==='net'){NETINFO=m.s;pushLobby();if(!HOST)renderMenu()}
   else if(m.t==='tick'){const n=performance.now();if(HOST&&G&&G.running&&!G.paused&&!G.solo&&n-lastSim>120){runHost(Math.min(.3,(n-lastSim)/1000));lastSim=n}}      // 房主切到別的分頁時也要繼續跑
