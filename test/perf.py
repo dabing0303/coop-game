@@ -20,7 +20,7 @@ async def main():
     async def start():
       await G.frames[-1].click('#goBtn'); await H.wait_for_timeout(400); await H.frames[-1].click('#goBtn'); await H.wait_for_timeout(1500)
     for k in ('ghost','zombie'):
-      if k!=await h('META.id'): await H.frames[-1].click(f'#gameTabs button[data-k={k}]'); await H.wait_for_timeout(1200)
+      if k!=await h('META.id'): await H.frames[-1].dispatch_event(f'#gameTabs button[data-k={k}]','click'); await H.wait_for_timeout(1200)
       await start(); await h("G.player.ai=true;G.humans.forEach(u=>u.maxHp=u.hp=99)"); await h(WRAP); await g(WRAP); await H.wait_for_timeout(20000)
       for n,f in (('房主',h),('朋友',g)): print(f'【{k}】{n}'); [print(f"   {a:<5} {v}") for a,v in json.loads(await f(STAT)).items()]
       await h("goHome()"); await H.wait_for_timeout(500)
@@ -28,6 +28,6 @@ async def main():
     for i in range(8):
       await start(); await H.wait_for_timeout(1500); await h("goHome()"); await H.wait_for_timeout(300)
       if i%4==3: print(f'   打完 {i+1} 場',await mem(H),'|',await mem(G))
-    for i in range(20): await H.frames[-1].click(f"#gameTabs button[data-k={'ghost' if i%2==0 else 'zombie'}]"); await H.wait_for_timeout(500)
+    for i in range(20): await H.frames[-1].dispatch_event(f"#gameTabs button[data-k={'ghost' if i%2==0 else 'zombie'}]",'click'); await H.wait_for_timeout(500)
     print('   換 20 次遊戲',await mem(H),'|',await mem(G)); print('PL',await h('PL.length'),await g('PL.length')); print('錯誤',errs[:6]); await b.close()
 asyncio.run(main())

@@ -4,7 +4,7 @@ function specBar(){const on=G.spectate&&G.running;$('spec').style.display=on?'fl
   setHTML($('specWho'),`<span class="sp">${hu?manImg(e.cls,e.color):ghoImg(e.cls)}</span><span class="st"><b${e.ai?'':' class="p"'}>${esc(e.name&&hu||!e.ai?e.name:'鬼')}</b>${hu?CLS[e.cls].name:gC(e).name}${st}</span><small>${G.specI+1} / ${l.length}</small>`)}
 function moments(P){const f=G.mo||(G.mo={ex:G.exitOpen,wa:false,dn:{}}),hu=G.role==='h';
   if(G.exitOpen&&!f.ex){f.ex=true;ban('出口開啟！',hu?'跟著綠色箭頭逃出去。鬼現在看得到所有人':'攔住他們！你看得到所有人的位置','#5dff9a')}
-  if(!f.wa&&G.time>TIME_LIMIT-60){f.wa=true;ban('剩下 1 分鐘','鬼屋即將崩塌，鬼變得更兇猛','#ff3b55')}
+  if(!f.wa&&G.time>TIME_LIMIT-60){f.wa=true;ban('剩下 1 分鐘','時間快到了，鬼變得更兇猛','#ff3b55')}
   if(hu)for(const h of G.humans){const d=h.state==='downed';if(d&&!f.dn[h.i]&&(h===P||!h.ai))ban(h===P?'你倒地了':h.name+' 倒地了',h===P?'撐住，等隊友來救':`${downMax(h)} 秒內救起他`,'#ff3b55');f.dn[h.i]=d}}
 function clsPic(cls,color){const id=cls+color;if(PIC[id])return PIC[id];const c=document.createElement('canvas');c.width=c.height=112;const m=c.getContext('2d');m.scale(3.500,3.500);m.translate(16,22);body(m,{cls,color,fx:.45,fy:.6,ph:0});return PIC[id]=c.toDataURL()}
 const manImg=(cls,color)=>`<img src="${clsPic(cls,color)}" alt="">`;
@@ -48,7 +48,7 @@ function hud(){
 }
 function showEnd(){const hw=G.escaped>=WIN_ESC,me=G.role==='h'?hw:!hw;
   $('endT').textContent=(hw?'人類勝利':'鬼獲勝');$('endT').style.color=hw?'#5dff9a':'#ff3b55';
-  $('endS').textContent=(me?'你贏了！':'你輸了…')+(G.role==='h'?(G.player.state==='escaped'?` 你的${CLS[G.cls].name}成功逃出了鬼屋。`:` 你的${CLS[G.cls].name}沒能逃出去。`):` 你吸取了 ${G.player.drain} 血、擊倒 ${G.player.kills} 人；隊友擊倒 ${G.ghosts.find(q=>q!==G.player).kills} 人。`);
+  $('endS').textContent=(me?'你贏了！':'你輸了…')+(G.role==='h'?(G.player.state==='escaped'?` 你的${CLS[G.cls].name}成功逃出去了。`:` 你的${CLS[G.cls].name}沒能逃出去。`):` 你吸取了 ${G.player.drain} 血、擊倒 ${G.player.kills} 人；隊友擊倒 ${G.ghosts.find(q=>q!==G.player).kills} 人。`);
   if(G.diff)$('endS').textContent+=`（強度：${G.diff}）`;
   $('endStats').innerHTML=`<div><b style="color:#5dff9a">${G.escaped}</b>逃脫</div><div><b style="color:#ff3b55">${G.dead}</b>倒下</div><div><b>${Math.floor(G.time/60)}:${String(Math.floor(G.time%60)).padStart(2,'0')}</b>用時</div>`;
   $('endTeam').style.gridTemplateColumns=`repeat(${clamp(Math.ceil(G.humans.length/2),4,G.humans.length>16?8:7)},1fr)`;$('endTeam').innerHTML=G.humans.map(h=>`<div class="${h.state==='escaped'?'o':'x'}${h.ai?'':' p'}">${manImg(h.cls,h.color)}<b>${esc(h.name)}</b><br><small>${h.state==='escaped'?'逃脫':'出局'}</small></div>`).join('');$('ban').classList.remove('on');

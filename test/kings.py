@@ -7,7 +7,7 @@ async def main():
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--disable-features=WebRtcHideLocalIpsWithMdns'])
     async def mk(n):
       c=await b.new_context(viewport={'width':1180,'height':664}); g=await c.new_page(); g.on('pageerror',lambda e:print(n,'ERR',str(e)[:300])); await g.goto('file:///home/claude/mini-games/test/test.html'); await g.fill('#name',n); return g
-    H=await mk('大冰'); G=await mk('朋友'); await H.click('#btnHost'); await H.wait_for_timeout(1500); await H.frames[-1].click('#gameTabs button[data-k=zombie]'); await H.wait_for_timeout(1200); hf=H.frames[-1]; code=await hf.inner_text('#lobCode')
+    H=await mk('大冰'); G=await mk('朋友'); await H.click('#btnHost'); await H.wait_for_timeout(1500); await H.frames[-1].dispatch_event('#gameTabs button[data-k=zombie]','click'); await H.wait_for_timeout(1200); hf=H.frames[-1]; code=await hf.inner_text('#lobCode')
     await G.fill('#code',code); await G.click('#btnJoin'); await G.wait_for_selector('#gameFrame',timeout=45000); await G.wait_for_timeout(2000); gf=G.frames[-1]
     h=lambda c:hf.evaluate(E1,c); g=lambda c:gf.evaluate(E1,c); w=G.wait_for_timeout; F="G.humans.find(u=>u.pid&&u.pid!=='host')"
     for k in ('brute','mother','toxic','shade','hunter'):
@@ -32,6 +32,13 @@ async def main():
         for _ in range(5): L.append(await h('G.player.hp')); await w(1000)
         print('每秒血量',L)
         await h("(()=>{const F="+F+",P=G.player;G.mush=[];P.pois=0;P.hp=10;P.inv=0;hurtH(P,F,3)})()"); await w(6200); print('  被咬 3 滴加中毒',10,'→',await h('G.player.hp'))
+      if k=='mother':
+        S="G.humans.filter(u=>u.min).map(u=>u.state+' '+u.hp+' '+u.t.toFixed(0)).join('、')"
+        print('  召喚 房主:',await h(S),'｜朋友:',await g(S),'｜屍體沒有被叫起來',await h("G.humans.filter(u=>u.state==='corpse').length"),'｜上面的殭屍數',(await gf.inner_text('.vs .z')))
+        await h("aiZ=window.__a[1];G.player.x=99999;G.humans.filter(u=>u.ai&&u.kind==='h').forEach((u,i)=>{if(i<1){const m=G.humans.find(q=>q.min);u.x=m.x+90;u.y=m.y;u.hp=10;u.inv=0}});0"); await w(1500); await G.screenshot(path='out/k_mother3.png'); print('  召喚的有去咬人：',await h("G.humans.filter(u=>u.min).reduce((a,u)=>a+u.bites,0)"),'口')
+        await h("(()=>{const m=G.humans.find(q=>q.min&&q.state==='alive');if(m)hurtZ(m,4,0,0,0,null)})()"); await w(200); print('  打掉一隻後（不能留屍體）',await h(S),'｜屍體',await h("G.humans.filter(u=>u.min&&u.state==='corpse').length"))
+        await h("G.humans.forEach(u=>{if(u.min&&u.state==='alive')u.t=.2});0"); await w(700); print('  時間到',await h(S),'｜朋友',await g(S)); await h("aiZ=aiH;0")
+        await h(F+".senseCd=0;0"); await w(150); await G.keyboard.press('q'); await w(1500); print('  再叫一次',await h(S))
       if k=='shade':
         await h(F+".hid=0;"+F+".rvl=0;G.player.x="+F+".x+175"); await w(300); print('  5 格外清楚度',await h('clearness('+F+',G.player).toFixed(2)')); await H.screenshot(path='out/k_shade3.png'); await h("hurtZ("+F+",3,0,0,0,null)"); await w(300); print('  被打後',await h('clearness('+F+',G.player).toFixed(2)'))
       await h("aiH=window.__a[0];aiZ=window.__a[1];goHome()"); await w(700)

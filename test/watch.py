@@ -9,7 +9,7 @@ async def main():
       c=await b.new_context(viewport={'width':1180,'height':664}); g=await c.new_page(); g.on('pageerror',lambda e:print(n,'ERR',str(e)[:400])); await g.goto('file:///home/claude/mini-games/test/test.html'); await g.fill('#name',n); return g
     H=await mk('大冰'); f=lambda P:P.frames[-1]; w=H.wait_for_timeout; await H.click('#btnHost'); await w(1500); code=await f(H).inner_text('#lobCode')
     for k in('ghost','zombie','hide'):
-      if await f(H).evaluate(E1,'META.id')!=k: await f(H).click(f'#gameTabs button[data-k={k}]'); await w(1500)
+      if await f(H).evaluate(E1,'META.id')!=k: await f(H).dispatch_event(f'#gameTabs button[data-k={k}]','click'); await w(1500)
       G=await mk('朋友'); h=lambda c:f(H).evaluate(E1,c); g=lambda c:f(G).evaluate(E1,c)
       await f(H).click('#goBtn'); await w(4500); solo=await h('G.solo')
       if k=='zombie': await h('G.time=11;0')
@@ -23,7 +23,7 @@ async def main():
         await h("SPEC='team';pushLobby();0"); await w(400); await G.keyboard.press('a'); await w(300); print('  只看隊友模式',await g('SPEC+" "+(eyes()===camTarget())')); await h("SPEC='all';pushLobby();0")
       await h({'ghost':"for(const u of G.humans)u.state='escaped';0",'zombie':"for(const u of G.humans)u.state='gone';0",'hide':"G.won=MISN-1;G.mis=null;G.restT=0;0"}[k])
       if k=='hide': await w(200); await h('endMis(true)')
-      await w(1800); print('  結算',await f(G).inner_text('#endT'),'｜',await f(G).inner_text('#endS')); await f(H).click('#toMenu'); await w(700); print('  回待機室',await f(G).is_visible('#menu'),await f(G).inner_text('#goBtn'))
+      await w(3800); print('  結算',await f(G).inner_text('#endT'),'｜',await f(G).inner_text('#endS')); await f(H).click('#toMenu'); await w(700); print('  回待機室',await f(G).is_visible('#menu'),await f(G).inner_text('#goBtn'))
       await f(G).click('#goBtn'); await w(400); await f(H).click('#goBtn'); await w(3500); print('  下一場一起玩',await g('G.running+" 觀戰="+!!G.watch+" "+G.player.name'),'操作列',await f(G).is_visible('#hudL'))
       # 上場的人斷線回來要接回原本的角色，不是觀戰
       if k=='hide': await G.reload(); await w(1000); await G.fill('#code',code); await G.click('#btnJoin'); await G.wait_for_selector('#gameFrame',timeout=45000); await w(3000); print('  斷線回來',await g('"觀戰="+!!G.watch+" "+G.player.name'))

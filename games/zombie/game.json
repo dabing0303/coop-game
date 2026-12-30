@@ -3,7 +3,9 @@
   "name": "殭屍逃脫",
   "desc": "一群人裡面藏著打不死的殭屍王。撿武器、解任務逃出去，被咬死就變成殭屍",
   "max": 8,
-  "use": ["weapons"],
+  "use": [
+    "weapons"
+  ],
   "store": "zm",
   "foe": "殭屍",
   "confTitle": "遊戲設定",

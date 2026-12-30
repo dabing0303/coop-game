@@ -1,7 +1,7 @@
 /* ========== 連線：快照 ========== */
 const RS=['alive','dead','gone'],ZF=['hp','maxHp','t','cdT','stun','inv','hurtFx','sw','useT','kills','deaths','rlT','arm'];
 const pB=b=>[b.x,b.y];
-function goMsg(){return{t:'go',c:G.conf,n:F2(G.time),grid:grid.map(r=>r.join('')),rooms:rooms.map(r=>[r.x0,r.y0]),diff:G.diff,b:[pB(G.base.h),pB(G.base.g)],
+function goMsg(){return{t:'go',c:G.conf,n:F2(G.time),...mapMsg(),diff:G.diff,b:[pB(G.base.h),pB(G.base.g)],
   E:G.humans.map(u=>[u.name,u.cls,u.pid,R1(u.x),R1(u.y),u.side==='g'?1:0,u.vip?1:0,RS.indexOf(u.state)]),rd:G.rd}}
 function snapMsg(slow){const m={t:'s',n:F2(G.time),g:[G.win,G.byTime?1:0,F2(G.brk),G.rw,G.rd.h,G.rd.g,F2(G.rd.t)],E:G.humans.map(u=>[...E0(u),RS.indexOf(u.state)|(u.ai?4:0),u.sel,u.sl.map(s=>s?[WK.indexOf(s.k),s.a]:0),...ZF.map(k=>F2(u[k]||0))]),sh:G.show.map(p=>[p.side,R1(p.x),R1(p.y),F2(p.t),p.v||0]),ev:EV};
   if(slow)m.I=G.items.map(i=>[R1(i.x),R1(i.y),WK.indexOf(i.k)]);EV=[];return m}

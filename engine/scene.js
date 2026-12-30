@@ -33,7 +33,7 @@ function planThemes(){
       const c=all.filter(k=>!near.includes(k)),mn=Math.min(...c.map(k=>cnt[k]||0));theme[i]=sp1(c.filter(k=>(cnt[k]||0)<=mn+1))}
     cnt[theme[i]]=(cnt[theme[i]]||0)+1}}
 /* 地板 */
-function paintFloor(m,x,y){const t=THEMES[theme[roomOf(x,y)]],px=x*T,py=y*T,c=t.c,h=h2(x,y);
+function paintFloor(m,x,y){if(MAPK)return shFloor(m,x,y);const t=THEMES[theme[roomOf(x,y)]],px=x*T,py=y*T,c=t.c,h=h2(x,y);
   if(t.f==='wood'||t.f==='plank'){const n=t.f==='wood'?4:3,q=T/n;for(let i=0;i<n;i++){const k=y*n+i,sh=Math.floor(h2(k,99)*3)*T/3|0;rc(m,c[Math.floor(h2((x*T+sh)/(T*2)|0,k)*c.length)],px,py+i*q,T,q);rc(m,'rgba(0,0,0,.28)',px,py+i*q,T,1);
       if((x+Math.floor(h2(k,99)*3))%2===0)rc(m,'rgba(0,0,0,.3)',px+(sh%T),py+i*q,1,q);
       rc(m,'rgba(255,225,190,.04)',px,py+i*q+1,T,1)}}
@@ -92,7 +92,7 @@ const FUR={
 function paintProp(m,x,y,k){m.save();m.translate(x*T,y*T);poly(m,[2,6,30,6,37,12,37,30,31,36,4,35],'rgba(0,0,0,.38)');FUR[k](m);m.restore();for(const g of GLOW)if(!g.w){g[0]+=x*T;g[1]+=y*T;g.w=1}}
 /* 地上的裝飾：不會擋路 */
 function splat(m,x,y,s,c){const n=11,p=[];for(let i=0;i<n;i++){const a=i/n*6.283,q=s*(.45+sr()*.65);p.push(x+Math.cos(a)*q*1.3,y+Math.sin(a)*q)}poly(m,p,c);for(let i=0;i<5;i++){const a=sr()*6.28,d=s*(1.2+sr()*.9),q=1+sr()*2;poly(m,[x+Math.cos(a)*d*1.3,y+Math.sin(a)*d-q,x+Math.cos(a)*d*1.3+q,y+Math.sin(a)*d,x+Math.cos(a)*d*1.3,y+Math.sin(a)*d+q,x+Math.cos(a)*d*1.3-q,y+Math.sin(a)*d],c)}}
-function renderMap(){
+function renderMap(){if(MAPK)return renderShrine();
   planThemes();GLOW=[];mapCv=document.createElement('canvas');mapCv.width=W*T*MS;mapCv.height=H*T*MS;const m=mapCv.getContext('2d');m.setTransform(MS,0,0,MS,0,0);
   const fl=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&grid[y][x]!==1,each=f=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++)f(x,y,grid[y][x])};
   each((x,y,v)=>{if(v!==1)paintFloor(m,x,y)});

@@ -1,6 +1,6 @@
 /* ========== 連線：快照 ========== */
 const SS=['alive','caught','jail'],ZF=['t','cdT','inv','stun','fast','tire','pauseT','openT','hideT','saves','done','pc','sw','biW'];
-function goMsg(){return{t:'go',c:G.conf,n:F2(G.time),grid:grid.map(r=>r.join('')),rooms:rooms.map(r=>[r.x0,r.y0]),diff:G.diff,j:[JAIL.x,JAIL.y,JAIL.x0,JAIL.y0,JAIL.w,JAIL.h,JAIL.bars,JAIL.lx,JAIL.ly],cl:CLO.map(c=>[c.tx,c.ty]),
+function goMsg(){return{t:'go',c:G.conf,n:F2(G.time),...mapMsg(),diff:G.diff,j:[JAIL.x,JAIL.y,JAIL.x0,JAIL.y0,JAIL.w,JAIL.h,JAIL.bars,JAIL.lx,JAIL.ly],cl:CLO.map(c=>[c.tx,c.ty]),
   E:G.humans.map(u=>[u.name,u.cls,u.pid,R1(u.x),R1(u.y),u.kind==='g'?1:0,SS.indexOf(u.state)])}}
 function snapMsg(slow){const q=G.mis,m={t:'s',n:F2(G.time),g:[G.won,G.lost,F2(G.restT),F2(G.jailP),G.win?1:0],M:q?[q.id,q.k,F2(q.left),q.lim,q.obj.map(o=>[R1(o.x),R1(o.y),o.st,F2(o.p),o.by]),q.goal?[q.goal.x,q.goal.y]:0,q.zone]:0,
     E:G.humans.map(u=>[...E0(u),SS.indexOf(u.state)|(u.working?4:0)|(u.ai?8:0)|(u.run?16:0)|(u.carry?32:0),u.hide,IK.indexOf(u.item),...ZF.map(k=>F2(u[k]||0))]),pi:G.pings.map(p=>[R1(p.x),R1(p.y),F2(p.age)]),sk:G.smk.map(s=>[R1(s.x),R1(s.y),F2(s.t)]),cf:CLO.map((c,i)=>c.fx>0?[i,F2(c.fx)]:0).filter(Boolean),ev:EV};

@@ -8,7 +8,7 @@ async def main():
     async def mk(n):
       c=await b.new_context(viewport={'width':1180,'height':664}); g=await c.new_page(); g.on('pageerror',lambda e:print(n,'ERR',str(e)[:300])); await g.goto('file:///home/claude/mini-games/test/test.html'); await g.fill('#name',n); return g
     H=await mk('大冰'); G=await mk('朋友'); await H.click('#btnHost'); await H.wait_for_timeout(1500); f=lambda P:P.frames[-1]; w=H.wait_for_timeout; h=lambda c:f(H).evaluate(E1,c); g=lambda c:f(G).evaluate(E1,c)
-    await f(H).click('#gameTabs button[data-k=hide]'); await w(1200); code=await f(H).inner_text('#lobCode'); await G.fill('#code',code); await G.click('#btnJoin'); await G.wait_for_selector('#gameFrame',timeout=45000); await w(2500)
+    await f(H).dispatch_event('#gameTabs button[data-k=hide]','click'); await w(1200); code=await f(H).inner_text('#lobCode'); await G.fill('#code',code); await G.click('#btnJoin'); await G.wait_for_selector('#gameFrame',timeout=45000); await w(2500)
     await H.screenshot(path='out/h0.png'); await f(H).click('#confBtn'); await w(200); await H.screenshot(path='out/h1.png'); await f(H).click('#confClose'); await f(G).click('#goBtn'); await w(400); await f(H).click('#goBtn'); await w(3500)
     F="G.humans.find(u=>u.pid&&u.pid!=='host')"; await H.screenshot(path='out/h2.png'); print('開場',await h('G.humans.length'),await g('G.humans.length'),'櫃子',await g('CLO.length'))
     # 停住全部 AI，方便一步步測
@@ -31,6 +31,6 @@ async def main():
         print('  撿到',await g('G.player.item')); n0=await h('foes().length'); await h("(()=>{const F="+F+",g=foes()[0];const a=[0,1.57,3.14,4.71].find(a=>clearLine(F.x,F.y,F.x+Math.cos(a)*90,F.y+Math.sin(a)*90,12))??0;window.AA=a;g.x=F.x+Math.cos(a)*85;g.y=F.y+Math.sin(a)*85;g.pauseT=5;g.tp++})()"); a=await h('AA'); import math; await G.mouse.move(590+200*math.cos(a),332+200*math.sin(a)); await w(400); await G.screenshot(path='out/m_charm2.png'); await G.keyboard.press('Space'); await w(1900); print('  封住後鬼',n0,'→',await h('foes().length'),'朋友端',await g('foes().length'),await h('JSON.stringify(G.last)'))
     await h("(()=>{const F="+F+";F.item='smoke';G.mis=null;G.restT=99})()"); await w(300); await G.keyboard.press('Space'); await w(500); print('煙霧',await g('G.smk.length')); await G.screenshot(path='out/h7.png')
     await G.reload(); await w(1500); await G.fill('#code',code); await G.click('#btnJoin'); await G.wait_for_selector('#gameFrame',timeout=45000); await w(3500); print('重連',await g('G&&G.running+" "+G.player.state+" "+G.humans.length'),await h('G.humans.length'))
-    await h('G.won=MISN-1;G.mis=null;G.restT=0;0'); await w(300); await h('endMis(true)'); await w(1200); print('結算',await f(H).inner_text('#endT'),'|',await f(G).inner_text('#endT')); await G.screenshot(path='out/h8.png'); await f(H).click('#toMenu'); await w(600); print('回待機室',await f(G).is_visible('#menu'))
+    await h('G.won=MISN-1;G.mis=null;G.restT=0;0'); await w(300); await h('endMis(true)'); await w(3200); print('結算',await f(H).inner_text('#endT'),'|',await f(G).inner_text('#endT')); await G.screenshot(path='out/h8.png'); await f(H).click('#toMenu'); await w(600); print('回待機室',await f(G).is_visible('#menu'))
     await b.close()
 asyncio.run(main())

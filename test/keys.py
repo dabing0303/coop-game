@@ -8,7 +8,7 @@ async def main():
       P=await (await b.new_context(viewport={'width':1180,'height':664})).new_page();P.on('pageerror',lambda e:print('ERR',str(e)[:300]));await P.goto('file:///home/claude/mini-games/test/test.html')
       if old: await P.evaluate("o=>localStorage.setItem('gh_keys_x','')||localStorage.setItem('zm_keys',o)",old)
       await P.click('#btnHost');await P.wait_for_timeout(1800);return P
-    async def go(P,k): await P.frames[-1].click(f'#gameTabs button[data-k={k}]');await P.wait_for_timeout(1300)
+    async def go(P,k): await P.frames[-1].dispatch_event(f'#gameTabs button[data-k={k}]','click');await P.wait_for_timeout(1300)
     e=lambda P,c:P.frames[-1].evaluate('c=>window.__E(c)',c)
     P=await new()
     for k in('zombie','hide','war','ghost'): await go(P,k);print(k,await e(P,"ACTS.map(a=>ACT[a][0].slice(0,6)+' '+kn(a)).join('、')"))

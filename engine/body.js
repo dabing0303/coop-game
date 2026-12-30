@@ -42,7 +42,7 @@ function spots(u,o){const L=[[o.x,o.y]];if(u.rem&&o.trail){const t0=G.time-lagOf
    攻擊鍵揮爪（有前搖、打得到前方一小段）；身體碰到人也算打中。兩種共用同一個冷卻，不會同時打兩下。
    GAME.claw：prey() 可能被打的人、can(z,h) 這個人現在打不打得到、reach(z) 手多長、hit(z,h,bump) 打中之後（bump 是身體撞到的）、no(z) 現在不能出手 */
 const CLAW={wind:.15,windAI:.22,arc:1.15,cd:.75,touch:2};
-/* 扣到血或抓到人之後，鬼會短暫遲緩：走得慢、看得近，但不會停住。目前鬼屋逃脫在用 */
+/* 扣到血或抓到人之後，鬼會短暫遲緩：走得慢、看得近，但不會停住。目前厲鬼逃脫在用 */
 const HIT={t:3,sp:.35,vis:.5};
 const hitDone=z=>{z.hitT=HIT.t},hitSp=z=>z.hitT>0?HIT.sp:1,hitVis=z=>z.hitT>0?HIT.vis:1;
 const clawNo=z=>z.stun>0||!!(GAME.claw.no&&GAME.claw.no(z));

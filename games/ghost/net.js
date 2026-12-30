@@ -1,6 +1,6 @@
 const HF=['hp','maxHp','inv','boostT','stealthT','chargeT','slow','silenceT','rootT','adrT','sprintT','skillCd','arrowCd','xp','downT','revP','healT','stillT','flee'];
 const GF=['stun','dashCd','dashT','senseCd','senseT','howlCd','slowT','blindT','blindMul','lurkT','drain','hits','kills','hurtFx','howlFx','down','wind','cdT','biW','sw','rec','hitT'];
-function goMsg(){return{t:'go',c:G.conf,n:F2(G.time),x:G.exitOpen?G.exits:0,grid:grid.map(r=>r.join('')),rooms:rooms.map(r=>[r.x0,r.y0]),diff:G.diff,
+function goMsg(){return{t:'go',c:G.conf,n:F2(G.time),x:G.exitOpen?G.exits:0,...mapMsg(),diff:G.diff,
   H:G.humans.map(h=>[h.name,h.cls,h.pid,R1(h.x),R1(h.y),h.hp,h.maxHp]),Q:G.ghosts.map(g=>[g.name,g.cls,g.pid,R1(g.x),R1(g.y),g.r]),
   T:G.tasks.map(t=>[t.tx,t.ty,t.x,t.y,t.big?1:0,t.name]),C:G.cargos.map(c=>[c.name,c.fx,c.col,c.x,c.y,c.bx,c.by,c.btx,c.bty])}}
 function snapMsg(slow){const m={t:'s',n:F2(G.time),g:[G.done,G.escaped,G.dead,F2(G.flareT),F2(G.flareFx),G.flareP?[R1(G.flareP.x),R1(G.flareP.y)]:0,F2(G.revealT||0)],

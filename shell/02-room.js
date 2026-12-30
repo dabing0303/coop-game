@@ -10,16 +10,36 @@ const inPreview = window.self !== window.top;
 const GAMES = /*GAMES*/{};
 let kind = GAMES[store('mini-game')] ? store('mini-game') : Object.keys(GAMES)[0];      // 上次玩的遊戲；要換在待機室換
 /* ───────── 更新公告：內容在 news.json。首頁和待機室的按鈕開的是同一個視窗；有沒看過的就亮紅點 ───────── */
-const NEWS = /*NEWS*/[], newsId = JSON.stringify(NEWS[0] || '');
+const VER = /*VER*/0;      // 打包時填入
+const verText = v => String(v).replace(/^(..)(..)(..)(..)(..)$/, '20$1/$2/$3 $4:$5');
+/* 一次上版一個項目。v 空白的是還沒上版的：在本地測試檔顯示「未上版」，放到網站上就自動顯示這一版的版號 */
+const NEWS = /*NEWS*/[], newsId = JSON.stringify(NEWS[0] ? NEWS[0].items : ''), online = location.hostname.endsWith('github.io');
 let newsSeen = store('mini-news') === newsId;
 const newsNew = () => !newsSeen;
-for (const n of NEWS) {
-  const add = (tag, text, to = $('newsList')) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; };
-  add('h2', n.d);
-  for (const [g, L] of Object.entries(n.items)) { add('h3', g); const ul = add('ul', ''); for (const s of L) add('li', s, ul); }
+/* 今天上版的一版一個項目；之前的同一天合併成一個，由舊到新排。超過 7 天的不顯示，但最新的一天一定留著。日期都用台灣時間 */
+function newsList() {
+  const day = v => Date.UTC(2000 + +v.slice(0, 2), v.slice(2, 4) - 1, v.slice(4, 6)) / 864e5, today = Math.floor((Date.now() + 288e5) / 864e5), out = [];
+  for (const n of NEWS) {
+    if (!n.v && !online) { out.push({ t: '未上版（測試中）', wip: true, L: [n.items] }); continue; }
+    const v = String(n.v || VER), d = day(v), old = out.find(o => o.d === d);
+    if (d >= today) out.push({ t: '版本 ' + verText(v), L: [n.items] });
+    else if (old) old.L.unshift(n.items);
+    else if (!out.length || today - d <= 7) out.push({ d, t: verText(v).slice(0, 10), L: [n.items] });
+  }
+  return out;
+}
+function drawNews() {
+  const box = $('newsList'), add = (tag, text, to = box) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; };
+  box.replaceChildren();
+  for (const o of newsList()) {
+    add('h2', o.t).classList.toggle('wip', !!o.wip);
+    const names = [...new Set(o.L.flatMap(Object.keys))].sort((a, b) => (a === '全部遊戲') - (b === '全部遊戲'));
+    for (const g of names) { add('h3', g); const ul = add('ul', ''); for (const s of o.L.flatMap(q => q[g] || [])) add('li', s, ul); }
+  }
 }
 $('newsBtn').classList.toggle('fresh', newsNew());
 function openNews() {
+  drawNews();
   $('news').hidden = false; $('newsList').scrollTop = 0; $('newsClose').focus();
   newsSeen = true; store('mini-news', newsId); $('newsBtn').classList.remove('fresh'); if (frameEl) toFrame({ t: 'newsSeen' });
 }
@@ -37,7 +57,7 @@ function openFrame(k, init) {
   frameReady = false; frameQ = []; frameKind = k;
   frameEl = document.createElement('iframe'); frameEl.id = 'gameFrame'; frameEl.className = 'gameFrame'; frameEl.title = GAMES[k].name; frameEl.allow = 'fullscreen; autoplay';
   frameEl.srcdoc = $(GAMES[k].src).textContent.replaceAll('<\\/script', '</' + 'script'); document.body.append(frameEl);
-  toFrame({ t: 'init', k, news: newsNew(), games: Object.entries(GAMES).map(([k, g]) => ({ k, name: g.name, desc: g.desc })), keep: keeps[k], ...init }); frameEl.onload = () => frameEl.contentWindow.focus();
+  toFrame({ t: 'init', k, news: newsNew(), games: Object.entries(GAMES).map(([k, g]) => ({ k, name: g.name, desc: g.desc, cover: g.cover })), keep: keeps[k], ...init }); frameEl.onload = () => frameEl.contentWindow.focus();
 }
 function showFrame(f) {
   if (f !== frameEl || f.classList.contains('show')) return;
@@ -72,9 +92,8 @@ function leaveRoom(msg = '') {
 }
 addEventListener('pagehide', () => farewell());
 function enterGame(code) { closeNews(); $('menu').hidden = true; roomCode = code; document.activeElement?.blur(); }
-const VER = /*VER*/0;      // 打包時填入
 // 首頁顯示的版號：打包時間（台灣時間），例如 2026/12/29 14:33
-document.getElementById('ver').textContent = '版本 ' + String(VER).replace(/^(..)(..)(..)(..)(..)$/, '20$1/$2/$3 $4:$5');
+document.getElementById('ver').textContent = '版本 ' + verText(VER);
 let memTok = '', sess = 0, warn = { s: '', until: 0 };
 const newId = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join('');
 const myTok = () => { memTok = store('coop-tok') || memTok || newId(); store('coop-tok', memTok); return memTok; };      // 讓房主認得「同一個人回來了」

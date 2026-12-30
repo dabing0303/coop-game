@@ -1,8 +1,8 @@
 /* ========== 連線：快照 ========== */
-const ZS=['alive','turning','corpse','gone','escaped'],ZF=['hp','maxHp','t','rv','cdT','lungeCd','senseCd','stun','slowT','inv','hurtFx','sw','biW','lungeW','lungeT','useT','adr','rec','kills','stag','pois','slowH','hid','rvl','qW'];
-function goMsg(){return{t:'go',c:G.conf,n:F2(G.time),x:G.exitOpen?G.exits:0,grid:grid.map(r=>r.join('')),rooms:rooms.map(r=>[r.x0,r.y0]),diff:G.diff,hd:G.hide?1:0,
+const ZS=['alive','turning','corpse','gone','escaped','rise'],ZF=['hp','maxHp','t','rv','cdT','lungeCd','senseCd','stun','slowT','inv','hurtFx','sw','biW','lungeW','lungeT','useT','adr','rec','kills','stag','pois','slowH','hid','rvl','qW'];
+function goMsg(){return{t:'go',c:G.conf,n:F2(G.time),x:G.exitOpen?G.exits:0,...mapMsg(),diff:G.diff,hd:G.hide?1:0,
   E:G.humans.map(u=>[u.name,u.cls,u.pid,R1(u.x),R1(u.y),u.kind,u.king?1:0,u.r,ZS.indexOf(u.state)]),T:G.tasks.map(t=>[t.tx,t.ty,t.x,t.y,t.big?1:0,t.name])}}
-function snapMsg(slow){const m={t:'s',n:F2(G.time),g:[G.done,G.escaped,F2(G.senseT)],E:G.humans.map(u=>[...E0(u),ZS.indexOf(u.state),(isH(u)?0:1)|(u.working?2:0)|(u.ai?4:0)|(u.king?8:0)|(KTS.indexOf(u.kt)+1<<4),u.sel,u.sl.map(s=>s?[WK.indexOf(s.k),s.a]:0),...ZF.map(k=>F2(u[k]||0))]),pi:G.pings.map(p=>[R1(p.x),R1(p.y),F2(p.age),p.big?1:0]),gs:G.mush.map(g=>[R1(g.x),R1(g.y),F2(Math.min(9,g.age))]),ev:EV};
+function snapMsg(slow){const m={t:'s',n:F2(G.time),g:[G.done,G.escaped,F2(G.senseT)],E:G.humans.map(u=>[...E0(u),ZS.indexOf(u.state),(isH(u)?0:1)|(u.working?2:0)|(u.ai?4:0)|(u.king?8:0)|(KTS.indexOf(u.kt)+1<<4)|(u.min?128:0),u.sel,u.sl.map(s=>s?[WK.indexOf(s.k),s.a]:0),...ZF.map(k=>F2(u[k]||0))]),pi:G.pings.map(p=>[R1(p.x),R1(p.y),F2(p.age),p.big?1:0]),gs:G.mush.map(g=>[R1(g.x),R1(g.y),F2(Math.min(9,g.age))]),ev:EV};
   if(slow){m.T=G.tasks.map(t=>[F2(t.prog),t.done?1:0]);m.I=G.items.map(i=>[R1(i.x),R1(i.y),WK.indexOf(i.k)])}EV=[];return m}
 function applyIn(id,m){const e=G.humans.find(q=>q.pid===id);if(!e||e.ai)return;const I=e.in||(e.in=blankIn()),n=v=>Number.isFinite(+v)?+v:0;
   I.d={x:clamp(n(m.d[0]),-1,1),y:clamp(n(m.d[1]),-1,1)};I.e=!!m.e;I.f=!!m.h;I.s=clamp(n(m.s)|0,0,3);for(const k of String(m.p||''))if('ALQFG'.includes(k))I[k]=1;e.aim=n(m.f);if(m.r)e.aimD=clamp(n(m.r),0,999);
@@ -12,7 +12,8 @@ function buildReplica(m){readMap(m);renderMap();
   G={mush:[],remote:true,watch:!own,role:mine.kind,cls:mine.cls,player:mine,humans:E,ghosts:[],tasks:m.T.map(([tx,ty,x,y,big,name])=>({tx,ty,x,y,big:!!big,name,prog:0,done:false})),items:[],parts:[],shake:0,exits:null,exitOpen:false,done:0,time:0,pings:[],fts:[],tr:[],senseT:0,escaped:0,over:false,running:true,spectate:false,pulse:0,hb:0,catchFx:0,diff:m.diff,hide:!!m.hd};
   applyConf(G.conf=m.c);G.time=m.n||0;if(m.x){G.exits=m.x;G.exitOpen=true}beginView();return true}
 function applySnap(m){if(!G||!G.remote)return;const P=G.player,at=srcTime(G,m.n*1000,performance.now());G.time=m.n;[G.done,G.escaped,G.senseT]=m.g;
-  m.E.forEach((a,i)=>{const u=G.humans[i],keep=u===P?[u.lungeT,u.lungeCd]:0;u.state=ZS[a[6]];u.kind=a[7]&1?'z':'h';u.ai=!!(a[7]&4);u.king=!!(a[7]&8);u.kt=KTS[(a[7]>>4)-1]||'';
+  while(G.humans.length<m.E.length)G.humans.push(mkUnit(G.humans.length,{kind:'z',state:'gone',buf:[]}));      // 屍母召喚用的位子，揭曉後才有
+  m.E.forEach((a,i)=>{const u=G.humans[i],keep=u===P?[u.lungeT,u.lungeCd]:0;u.state=ZS[a[6]];u.kind=a[7]&1?'z':'h';u.ai=!!(a[7]&4);u.king=!!(a[7]&8);u.kt=KTS[(a[7]>>4&7)-1]||'';if(a[7]&128&&!u.min){u.min=true;u.name='召喚的殭屍';u.color='#7d8a78'}
     if(u===P){if(a[5]!==u.tp||u.state!=='alive'){u.tp=a[5];u.x=a[0];u.y=a[1]}}else{const l=u.buf[u.buf.length-1];if(l&&a[5]!==u.tp)u.buf.length=0;u.tp=a[5];u.buf.push([at,a[0],a[1],a[2]]);if(u.buf.length>12)u.buf.shift();u.dir={x:a[3],y:a[4]};u.sel=a[8];u.working=!!(a[7]&2)}
     u.sl=a[9].map(s=>s?{k:WK[s[0]],a:s[1]}:null);ZF.forEach((k,j)=>u[k]=a[10+j]);if(keep){u.lungeT=keep[0];if(G.lgAt&&performance.now()-G.lgAt<400)u.lungeCd=keep[1]}});
   G.mush=m.gs.map(([x,y,age])=>({x,y,age}));

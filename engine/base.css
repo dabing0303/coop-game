@@ -200,7 +200,7 @@ body.mob .rcard{gap:7px}body.mob .rp{font-size:12px;padding:8px 12px 8px 26px;mi
 @media (max-width:760px){.lbody{grid-template-columns:1fr;grid-template-rows:auto;height:auto}.lmain{min-height:560px}.lpicks{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,46px)}.lhead{flex-wrap:wrap;gap:10px}}
 body.mob .lby{gap:8px}body.mob .lbody{gap:8px;grid-template-columns:230px minmax(0,1fr);height:auto;min-height:0}body.mob .lpicks{grid-template-rows:36px 36px}body.mob #detail{height:120px;flex:none}body.mob #diffBox{height:74px}body.mob .lside,body.mob .lmain{padding:8px 12px;gap:8px}body.mob .lhead h1{font-size:20px}body.mob .lcode b{font-size:18px}body.mob #detail{padding-top:6px}body.mob .pk2{padding:5px 8px;font-size:13px}body.mob .drow2{font-size:12.5px;padding:2px 0}body.mob .lfoot .lghost,body.mob .lgo{padding:7px 14px}
 .btn:disabled{opacity:.4;cursor:not-allowed}
-#gameTabs{display:flex;gap:4px;margin-right:auto;background:#17131f;border-radius:10px;padding:4px}#gameTabs button{background:none;padding:7px 16px;font-size:19px;font-weight:700;color:#a69fb3;white-space:nowrap}#gameTabs button:hover:not(:disabled){color:var(--ink)}#gameTabs button.on{background:#2f273d;color:var(--ink);font-weight:900;cursor:default}#gameTabs button:disabled{opacity:.45}body.mob #gameTabs button{font-size:15px;padding:4px 10px}
+.lpick{background:#241e30!important;padding:8px 18px;font-size:21px!important;font-weight:700;white-space:nowrap}.lpick:hover{background:#322a42!important}.lpick::after{content:' ▸';color:var(--mut)}#mapBtn{margin:0 auto 0 -10px;font-weight:500;color:#cfc7dc}
 
 /* ---------- 遊戲中介面：有稜角的深色面板、黃銅邊，跟屋內同一套顏色 ---------- */
 :root{--pn:rgba(22,18,28,.9);--ed:#4d4359;--br:#c9a35a;--mu:#a69fb3}
@@ -287,3 +287,14 @@ body.mob #spec{transform:translateX(-50%) scale(.8);transform-origin:50% 100%}
 @keyframes loadbar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 #moveSeg{grid-template-columns:repeat(3,1fr);margin:0 auto 6px;max-width:560px}#moveTip{font-size:14px;color:var(--mu);margin:0 0 10px}
 #moveSeg button{font:inherit;font-weight:700;font-size:14px;border:0;border-radius:7px;padding:7px 10px;cursor:pointer}#keysM .kcard{padding-top:14px;padding-bottom:14px}#keysM .krow{padding:2px 0}#keysM .kfix{margin-bottom:10px}#keysM #keyMsg{margin-top:8px}
+
+/* 待機室選地圖：上方「遊戲」旁邊的按鈕，點開是有預覽圖的選單，地圖多了會捲動 */
+.mapl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:min(500px,72vh);overflow:auto;padding:3px}
+.mapc{border:0!important;border-radius:8px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:8px!important;background:#211b2c!important;text-align:left;font-size:14px;box-shadow:inset 0 0 0 2px transparent}.mapc:hover:not(:disabled){background:#2b2439!important}.mapc.on{box-shadow:inset 0 0 0 2px var(--amber)}.mapc:disabled{opacity:.5}
+.mapi{display:grid;place-items:center;width:100%;aspect-ratio:17/9.5;border-radius:5px;overflow:hidden;background:#0d0a12}.mapi img{width:100%;height:100%;object-fit:cover;display:block}#gameTabs{grid-template-columns:repeat(2,minmax(0,1fr))}#gameTabs .mapi{aspect-ratio:17/6.5}.mapi b{font-size:40px;color:var(--mut)}
+.mapc strong{font-size:16px;color:var(--ink)}.mapc small{color:var(--mut)!important;font-weight:400;line-height:1.45;white-space:normal}
+/* 人類 8 種加「隨機」共 9 格：一排 5 個 */
+.lpicks:has(>:nth-child(9)){grid-template-columns:repeat(5,minmax(0,1fr))!important}.lpicks:has(>:nth-child(9)) .pk2{gap:7px;padding:7px 8px;font-size:14px;white-space:nowrap}
+
+/* 終結鏡頭：先把介面收起來 */
+body.fin .hud,body.fin #hudR,body.fin #hudL,body.fin #hint,body.fin #log,body.fin #ban,body.fin #spec,body.fin #ff,body.fin #touch,body.fin #menuGear{opacity:0!important;pointer-events:none!important;transition:opacity .15s}

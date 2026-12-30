@@ -4,7 +4,7 @@
 const KT={
   hunter:{name:'獵王',reach:30,sp:140,bite:4,stag:18,knock:.35,slow:.55,lunge:6,rev:1,scale:1.35,skin:'#6f8f4a',eye:'#ff4632',glow:'150,220,70',cd:18,q:'感應人類',ic:'sense',trait:'各項平均，飛撲冷卻短',act:'4 秒內看到所有人類的位置',weak:'沒有特別突出的地方',warn:'躲起來也會被他感應到'},
   brute:{name:'巨屍王',reach:38,sp:123,bite:5,stag:25,knock:.08,slow:.85,lunge:0,rev:1,scale:1.7,skin:'#7f8a62',eye:'#ffb02e',glow:'220,150,60',cd:10,q:'震地',ic:'quake',trait:'咬人很痛，幾乎打不退，也很難打暈',act:'震倒身邊 3 格的人：半秒不能動，接著變慢 1.5 秒。出招時還能走',weak:'跑得比一般殭屍慢，不能飛撲',warn:'他跑得慢但咬人很痛，別靠近'},
-  mother:{name:'屍母',reach:34,sp:141,bite:3,stag:18,knock:.35,slow:.52,lunge:5.5,rev:.5,scale:1.35,skin:'#aab79c',eye:'#ff5a8a',glow:'230,120,170',cd:12,q:'群起',ic:'rise',trait:'復活手下只要一半時間，8 格內的手下跑得更快',act:'8 格內的屍體全部站起來',weak:'咬人比較輕，沒有手下時很弱',warn:'打倒的殭屍會一起站起來，先把她打暈'},
+  mother:{name:'屍母',reach:34,sp:141,bite:3,stag:18,knock:.35,slow:.52,lunge:5.5,rev:.5,scale:1.35,skin:'#aab79c',eye:'#ff5a8a',glow:'230,120,170',cd:20,q:'召喚',ic:'rise',trait:'復活手下只要一半時間，8 格內的手下跑得更快',act:'身邊爬出 2 隻殭屍，會自己找人。很脆弱，12 秒後消失，不能復活',weak:'咬人比較輕，召喚的殭屍也很好打',warn:'她會從地下叫出殭屍，冒土的地方別站'},
   toxic:{name:'毒王',reach:28,sp:141,bite:3,stag:18,knock:.35,slow:.55,lunge:8,rev:1,scale:1.4,skin:'#8fbf3a',eye:'#f4ff5a',glow:'170,240,40',cd:12,q:'毒菇',ic:'mush',trait:'咬到會中毒 3 秒，每秒扣 1 滴血',act:'往游標的位置種 3 朵毒菇（最遠 4.5 格）。踩到會中毒 4 秒，每秒扣 1 滴血',weak:'飛撲冷卻最長，毒菇看得到，可以繞開',warn:'小心地上的毒菇，急救包可以解毒'},
   shade:{name:'影王',reach:28,sp:140,bite:4,stag:14,knock:.35,slow:.55,lunge:6.5,rev:1,scale:1.3,skin:'#3d3650',eye:'#c58bff',glow:'150,90,230',cd:11,q:'潛行',ic:'veil',trait:'離人 4 格以外很難看見',act:'隱身 3 秒並加速，咬人就現形',weak:'被打到會馬上現形，也比較容易被打暈',warn:'遠遠看不到他，聽到心跳聲就要小心'}};
 const zReach=z=>z.king?kOf(z).reach:BITE.reach;
@@ -15,16 +15,26 @@ const kStag=u=>Math.round(kOf(u).stag*[1,.56,.4][N_KING-1]),kSp=u=>kOf(u).sp-[0,
 function giveKinds(K){const used=[];for(const u of K){const p=u.pid&&PL.find(p=>p.id===u.pid);if(p&&KT[p.kt]){u.kt=p.kt;used.push(p.kt)}else u.kt=''}
   for(const u of K)if(!u.kt){const left=KTS.filter(k=>!used.includes(k));u.kt=window.__kt||pick(left.length?left:KTS);used.push(u.kt)}}
 
+const nearestH=(z,far=1e9)=>{let b=null,bd=far;for(const h of G.humans)if(isH(h)&&h.state==='alive'){const d=dist(z,h);if(d<bd){bd=d;b=h}}return b};
+/* ---------- 屍母的召喚：用完就消失的殭屍（min），不留屍體、不能復活。位子在揭曉時先排好，叫出來的時候重複用 ---------- */
+const MIN={n:2,rise:1,life:12,hp:4,bite:2,smell:16};
+function addMinions(k){for(let i=0;i<MIN.n;i++)G.humans.push(mkUnit(G.humans.length,{kind:'z',min:true,name:'召喚的殭屍',state:'gone',by:k.i,x:k.x,y:k.y,hp:MIN.hp,maxHp:MIN.hp,color:'#7d8a78'}))}
+const minionsOf=k=>G.humans.filter(u=>u.min&&u.by===k.i);
+function summon(k){let n=0;const S=minionsOf(k),A=[];for(let i=0;i<16;i++)A.push(k.aim+(i%2?1:-1)*(.9+(i>>1)*.3));
+  for(const u of S){if(u.state!=='gone')continue;let p=null;for(const r of[42,30,20]){for(const a of A){const x=k.x+Math.cos(a)*r,y=k.y+Math.sin(a)*r;if(!collideW(x,y,11)&&clearLine(k.x,k.y,x,y,8)&&!S.some(o=>o!==u&&o.state!=='gone'&&Math.hypot(o.x-x,o.y-y)<24)){p=[x,y];break}}if(p)break}
+    if(!p)p=[k.x,k.y];Object.assign(u,{x:p[0],y:p[1],lx:p[0],ly:p[1],state:'rise',t:MIN.rise,hp:MIN.hp,maxHp:MIN.hp,stun:0,slowT:0,rec:0,biW:0,cdT:0,tgt:null,last:null,heard:null,path:[],dir:{x:0,y:0},face:k.aim,aim:k.aim,think:0});u.tp++;n++;fxRing(u.x,u.y,26,'#ff7ab0',MIN.rise,3)}
+  return n}
+function minionGone(u){u.state='gone';u.t=0;u.dir={x:0,y:0};u.tgt=null;u.stun=u.biW=0;fxP(u.x,u.y+4,{n:18,c:'#6a5a4a',sh:'smoke',add:false,sp:60,life:.8,sz:4,grow:8})}
 /* 屍母身邊的手下跑得比較快 */
-const nearMother=u=>!u.king&&G.humans.some(k=>k.king&&k.kt==='mother'&&k.state==='alive'&&dist(k,u)<8*T);
+const nearMother=u=>!u.king&&!u.min&&G.humans.some(k=>k.king&&k.kt==='mother'&&k.state==='alive'&&dist(k,u)<8*T);
 /* ---------- 技能（房主計算） ---------- */
 const seesMush=(h,m)=>dist(h,m)<uVis(h)*T&&los(h.x,h.y,m.x,m.y);
 function kingSkill(z){if(!z.king||z.senseCd>0||z.stun>0||z.qW>0||G.time<GRACE)return;const k=z.kt||'hunter';
-  if(k==='mother'&&!G.humans.some(c=>c.state==='corpse'&&dist(c,z)<8*T)){if(!z.ai)ft(z.x,z.y-44,'附近沒有屍體','#aaa');return}
+  if(k==='mother'&&!minionsOf(z).some(u=>u.state==='gone')){if(!z.ai)ft(z.x,z.y-44,'還沒消失，不能再叫','#aaa');return}
   z.senseCd=kOf(z).cd;
   if(k==='hunter'){G.senseT=SENSE.t;fxRing(z.x,z.y,9*T,'#ff3b55',.9,4);addLog('獵王感應到所有人類的位置！','#ff3b55',1);sfx(null,0,120,420,.5,.07,'sawtooth')}
   else if(k==='brute'){z.qW=QUAKE.wind;z.biW=0;fxRing(z.x,z.y,QUAKE.r*T,'#ffb02e',QUAKE.wind,3);sfx(z,10,60,140,.4,.09,'sawtooth')}
-  else if(k==='mother'){let n=0;for(const c of G.humans)if(c.state==='corpse'&&dist(c,z)<8*T){rise(c);n++}fxRing(z.x,z.y,8*T,'#ff7ab0',.9,4);addLog(`屍母讓 ${n} 隻殭屍站起來了！`,'#ff9cc4',1);sfx(null,0,200,520,.7,.08,'triangle')}
+  else if(k==='mother'){summon(z);fxRing(z.x,z.y,2*T,'#ff7ab0',.7,4);sfx(null,0,200,520,.7,.08,'triangle')}
   else if(k==='toxic'){const a=z.aim,d=Math.max(20,Math.min(z.aimD||9e9,cast(z.x,z.y,a,MUSH.far*T,opaque,new Set())-14)),x=z.x+Math.cos(a)*d,y=z.y+Math.sin(a)*d;for(let i=0;i<MUSH.n;i++){const q=a+Math.PI/2+i*Math.PI*2/MUSH.n,r=[24,-24,14,-14,0].find(r=>!collideW(x+Math.cos(q)*r,y+Math.sin(q)*r,7)&&!G.mush.some(m=>m.age===0&&Math.hypot(m.x-x-Math.cos(q)*r,m.y-y-Math.sin(q)*r)<16))??null;if(r===null)continue;const mx=x+Math.cos(q)*r,my=y+Math.sin(q)*r;G.mush.push({x:mx,y:my,age:0,by:z.i});fxP(mx,my,{n:6,c:'#c58bff',sp:50,up:40,life:.6,sz:2.2})}
     if(G.mush.length>MUSH.max)G.mush.splice(0,G.mush.length-MUSH.max);fxP(z.x,z.y-6,{n:10,c:'#d9b8ff',sh:'smoke',add:false,a,spread:.4,sp:260,life:.4,sz:3,grow:6});sfx(z,12,420,160,.3,.06,'triangle')}
   else{z.hid=VEIL.t;z.rvl=0;fxP(z.x,z.y,{n:18,c:'#4a3a70',sh:'smoke',add:false,sp:70,life:.8,sz:5,grow:10});sfx(z,8,500,160,.35,.05,'triangle')}}
@@ -45,7 +55,7 @@ const spotted=(h,z)=>clearness(z,h)>.2;
 /* ---------- 電腦什麼時候放技能 ---------- */
 function kingThink(z,h,vis){if(z.senseCd>0||z.stun>0||G.time<GRACE+3)return;const k=z.kt,d=h?dist(z,h)/T:99;
   if(k==='brute'){if(h&&d<QUAKE.r-.5&&los(z.x,z.y,h.x,h.y))kingSkill(z)}
-  else if(k==='mother'){const n=G.humans.filter(c=>c.state==='corpse'&&dist(c,z)<8*T).length;if(n>1||n&&h&&d<6)kingSkill(z)}
+  else if(k==='mother'){if((h?d<9:!z.heard&&!z.last)&&minionsOf(z).every(u=>u.state==='gone'))kingSkill(z)}
   else if(k==='toxic'){if(h&&d>1.4&&d<MUSH.far+1&&los(z.x,z.y,h.x,h.y)){/* 種在他要跑過去的地方 */const v=h.dir||{x:0,y:0},l=Math.hypot(v.x,v.y)||1,x=h.x+v.x/l*1.9*T,y=h.y+v.y/l*1.9*T;z.aim=Math.atan2(y-z.y,x-z.x);z.aimD=Math.hypot(x-z.x,y-z.y);kingSkill(z)}
     else if(!h&&G.mush.length<MUSH.max-2){const x=tile(z.x),y=tile(z.y),door=opaque(x-1,y)&&opaque(x+1,y)||opaque(x,y-1)&&opaque(x,y+1);if((door||G.tasks.some(t=>!t.done&&dist(t,z)<2.5*T))&&!G.mush.some(m=>dist(m,z)<4*T)){z.aimD=10;kingSkill(z)}}}
   else if(k==='shade'){if(h&&d>2.5&&d<8)kingSkill(z)}

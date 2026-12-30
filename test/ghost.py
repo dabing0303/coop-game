@@ -32,7 +32,7 @@ async def main():
     await hf.evaluate("(()=>{const G=__G();for(const t of G.tasks.slice(0,15)){t.prog=1;t.done=true}G.done=15;G.tasks[15].prog=.999;const h=G.humans[5];h.x=G.tasks[15].x;h.y=G.tasks[15].y;h.taskIdx=15;h.flee=0;h.think=0;for(const g of G.ghosts){g.stun=9}})()"); await H.wait_for_timeout(1500); print('exit open host/guest',await hf.evaluate('__G().exitOpen'),await gf.evaluate('__G().exitOpen+" "+JSON.stringify(__G().exits)?.length'),'guest grid door',await gf.evaluate("__G().exits.length"))
     print('fps',await G.evaluate("new Promise(r=>{let n=0,t=performance.now();(function f(){n++;performance.now()-t>1000?r(n):requestAnimationFrame(f)})()})"))
     # end
-    await hf.evaluate("(()=>{for(const h of __G().humans){if(h.state==='alive'||h.state==='downed'){h.state='escaped';__G().escaped++}}})()"); await H.wait_for_timeout(2200); print('end:',await hf.inner_text('#endT'),'|',await gf.inner_text('#endT'),(await gf.inner_text('#endS')),'| guest wait',await gf.is_visible('#endWait'))
+    await hf.evaluate("(()=>{for(const h of __G().humans){if(h.state==='alive'||h.state==='downed'){h.state='escaped';__G().escaped++}}})()"); await H.wait_for_timeout(3400); print('end:',await hf.inner_text('#endT'),'|',await gf.inner_text('#endT'),(await gf.inner_text('#endS')),'| guest wait',await gf.is_visible('#endWait'))
     await G.screenshot(path='out/a5.png')
     await hf.click('#toMenu'); await H.wait_for_timeout(500); print('back to lobby',await hf.is_visible('#menu'),await gf.is_visible('#menu'),await gf.inner_text('#goBtn'))
     # second match: both human

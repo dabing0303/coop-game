@@ -18,7 +18,7 @@ async def main():
     bad=0
     for k in('zombie','hide','ghost','hide'):
       for v in shots.values(): v.clear()
-      await H.wait_for_timeout(200); await H.frames[-1].click(f'#gameTabs button[data-k={k}]'); await H.wait_for_timeout(1600)
+      await H.wait_for_timeout(200); await H.frames[-1].dispatch_event(f'#gameTabs button[data-k={k}]','click'); await H.wait_for_timeout(1600)
       for n,v in shots.items():
         L=[lit(x) for _,x in v]; lo=min(range(len(L)),key=L.__getitem__); ends=min(L[0],L[-1]); f=L[lo]<ends*.7; bad+=f
         print(k,n,'張數',len(L),'前後亮點 %.1f→%.1f'%(L[0],L[-1]),'最低 %.1f'%L[lo],'閃了' if f else '沒有閃'); open(f'out/fl_{k}_{"h" if n=="房主" else "g"}.jpg','wb').write(v[lo][1])

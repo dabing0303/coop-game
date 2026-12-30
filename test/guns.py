@@ -7,7 +7,7 @@ async def main():
     async def mk(n):
       g=await (await b.new_context(viewport={'width':1180,'height':664})).new_page();g.on('pageerror',lambda e:print(n,'ERR',str(e)[:400]));await g.goto('file:///home/claude/mini-games/test/test.html');await g.fill('#name',n);return g
     H=await mk('大冰');G=await mk('朋友');f=lambda P:P.frames[-1];w=H.wait_for_timeout;h=lambda c:f(H).evaluate('c=>window.__E(c)',c);g=lambda c:f(G).evaluate('c=>window.__E(c)',c)
-    await H.click('#btnHost');await w(1500);await f(H).click('#gameTabs button[data-k=war]');await w(1500);code=await f(H).inner_text('#lobCode');await G.fill('#code',code);await G.click('#btnJoin');await G.wait_for_selector('#gameFrame',timeout=45000);await w(1500);await f(G).click('#sideSeg button[data-side=g]');await w(300);await f(G).click('#goBtn');await w(400);await f(H).click('#goBtn');await w(4500)
+    await H.click('#btnHost');await w(1500);await f(H).dispatch_event('#gameTabs button[data-k=war]','click');await w(1500);code=await f(H).inner_text('#lobCode');await G.fill('#code',code);await G.click('#btnJoin');await G.wait_for_selector('#gameFrame',timeout=45000);await w(1500);await f(G).click('#sideSeg button[data-side=g]');await w(300);await f(G).click('#goBtn');await w(400);await f(H).click('#goBtn');await w(4500)
     F="G.humans.find(u=>u.pid&&u.pid!=='host')"
     await h("aiW=u=>{u.dir={x:0,y:0}};(()=>{const F="+F+",P=G.player;for(const u of G.humans)if(u!==F&&u!==P){u.x=T*1.5;u.y=T*(2+u.i%4);u.inv=1e9}const c=G.cells.map(cellXY).find(q=>q.x>T*8&&clearLine(q.x,q.y,q.x+150,q.y,12));F.x=c.x;F.y=c.y;P.x=c.x+140;P.y=c.y;F.tp++;P.tp++;P.inv=1e9;G.items=[]})()");await w(500)
     print('開場',await g("JSON.stringify(G.player.sl)+' sel '+G.player.sel"));await G.mouse.move(900,332)

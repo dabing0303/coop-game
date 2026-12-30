@@ -28,6 +28,7 @@ function mkBase(s,ry){const r=rooms[ry*RX+(s==='h'?0:RX-1)],c0=G.cells.reduce((a
 function baseSpot(s){const b=G.base[s];let q=null;for(let n=0;n<40;n++){q=cellXY(pick(b.spots));if(!G.humans.some(u=>alive(u)&&dist(u,q)<(n<25?26:12)))break}return q}
 /* old：上一回合的 G。隊友、造型、擊倒數和比數會接續，地圖和武器重來；中途進來觀戰的人從這一回合開始上場 */
 function startMatch(players,old){
+  players=rollCls(players,old&&old.humans);
   const conf=okConf(CONF);applyConf(conf);genMap();renderMap();
   const half=N_HUMAN/2,cells=[],E=[],names=shuffle(['小明',...NAMES.slice(1)].filter(n=>!players.some(p=>p.name===n))),cl=shuffle(CLS_KEYS.concat(CLS_KEYS,CLS_KEYS)),sd=bfs(rooms[0].cy*W+rooms[0].cx);let ci=0;
   for(let i=0;i<W*H;i++)if(sd[i]>=0&&!collideW((i%W)*T+T/2,((i/W)|0)*T+T/2,11))cells.push(i);
@@ -53,7 +54,7 @@ function hurt(o,d,a,kn,stun,by,k){if(!alive(o)||o.inv>0)return;if(o.arm>0){const
   if(kn)shove(o,a,kn);if(stun)o.stun=Math.max(o.stun,stun);if(o.hp<=0)die(o,by,k)}
 /* 決戰時刻：到了設定的時間就不再復活，死掉就出局；已經在等復活的人還會再出來一次 */
 const finalOn=()=>!!(MODE&&FINAL&&G.time>=FINAL);
-function die(o,by,k){o.hp=0;o.deaths++;by.kills++;o.useT=0;o.dir={x:0,y:0};o.path=[];o.tgt=null;o.sl[0]=null;o.rlT=o.arm=0;for(let i=1;i<4;i++)if(o.sl[i]&&isGun(o.sl[i].k)&&o.sl[i].a<=0)o.sl[i]=null;else dropSlot(o,i,true);o.state=MODE&&!o.vip&&!finalOn()?'dead':'gone';o.t=RESP;
+function die(o,by,k){fell(o);o.hp=0;o.deaths++;by.kills++;o.useT=0;o.dir={x:0,y:0};o.path=[];o.tgt=null;o.sl[0]=null;o.rlT=o.arm=0;for(let i=1;i<4;i++)if(o.sl[i]&&isGun(o.sl[i].k)&&o.sl[i].a<=0)o.sl[i]=null;else dropSlot(o,i,true);o.state=MODE&&!o.vip&&!finalOn()?'dead':'gone';o.t=RESP;
   addLog(`${by.name} 用${WPN[k].name}打倒了 ${o.vip?'守護對象 ':''}${o.name}`,TEAM[by.side].l,1);fxP(o.x,o.y,{n:18,c:'#8a1c2c',sp:140,life:.7,sz:3,add:false,g:200});sfx(o,14,260,60,.45,.07,'sawtooth')}
 /* 手槍子彈無限，但一匣 12 發，打完會自動換彈；換彈時切到別的武器就中斷 */
 function reload(u){const s=u.sl[0];if(!s||u.rlT>0||s.a>=WPN.pistol.ammo||u.useT>0)return;u.sel=0;u.rlT=WPN.pistol.rl;sfx(u,4,240,420,.12,.05,'square')}
@@ -105,7 +106,7 @@ function judge(){const lost=s=>MODE?!team(s).some(u=>u.vip&&alive(u)):!living(s)
   /* 這一回合結束。還沒有隊伍拿到足夠的回合，就停幾秒再開下一回合；一直平手的話最多打 2 倍回合數 */
   const R=G.rd;G.rw=w;R.t+=G.time;if(w!=='d')R[w]++;const lead=R.h>R.g?'h':R.g>R.h?'g':'d';
   if(Math.max(R.h,R.g)<ROUNDS&&R.n<ROUNDS*2){G.brk=BREAK_T;for(const u of G.humans){u.dir={x:0,y:0};u.useT=0;u.path=[]}sfx(null,0,440,880,.35,.08,'triangle');return}
-  if(ROUNDS>1)w=lead;G.win=w;G.over=true;G.running=false;if(!G.solo){G.snapT=0;netAll(snapMsg(true));netAll({t:'end'})}showEnd()}
+  if(ROUNDS>1)w=lead;G.win=w;G.over=true;G.running=false;finale()}
 /* 下一回合：先蓋上過場再產生地圖，朋友那邊同時出現 */
 function nextRound(){const g0=G,go=()=>{if(G===g0&&HOST)startMatch(PL.length?PL.map(p=>({...p})):g0.players,g0)};if(window.__fast)return go();loadOn();netAll({t:'load',r:1});setTimeout(()=>{try{go()}finally{loadDone()}},170)}
 const newGame=()=>startMatch([{id:ME,name:'你',side:'h',cls:pick(CLS_KEYS)}]);

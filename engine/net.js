@@ -12,7 +12,7 @@ function sampleAt(B,t){let i=B.length-1;while(i>0&&B[i][0]>t)i--;const a=B[i],b=
 /* 房主端：朋友的平滑位置；被強制移動時重新開始 */
 function remPos(e,delay){if(e.rbTp!==e.tp||!e.rb||!e.rb.length){e.rbTp=e.tp;e.rb=[[performance.now(),e.x,e.y,e.face]]}return sampleAt(e.rb,performance.now()-delay)}
 /* 房主畫圖時，朋友用平滑後的位置；畫完換回來，判定仍用原本的位置 */
-function draw(t){if(!G||G.remote||G.solo)return render(t);const R=[...G.humans,...G.ghosts].filter(e=>e.rem&&(e.kind==='g'||e.state==='alive')),S=R.map(e=>[e.x,e.y]);R.forEach(e=>{const p=remPos(e,G.spectate?100:50);e.x=p[0];e.y=p[1]});try{render(t)}finally{R.forEach((e,i)=>{[e.x,e.y]=S[i]})}}
+function draw(t){if(G&&G.fin){render(t);return drawFin()}if(!G||G.remote||G.solo)return render(t);const R=[...G.humans,...G.ghosts].filter(e=>e.rem&&(e.kind==='g'||e.state==='alive')),S=R.map(e=>[e.x,e.y]);R.forEach(e=>{const p=remPos(e,G.spectate?100:50);e.x=p[0];e.y=p[1]});try{render(t)}finally{R.forEach((e,i)=>{[e.x,e.y]=S[i]})}}
 const E0=e=>{const p=e.rem&&(e.kind==='g'||e.state==='alive')?remPos(e,50):[e.x,e.y];return[R1(p[0]),R1(p[1]),F2(e.face),F2(e.dir.x),F2(e.dir.y),e.tp]};
 /* 自己馬上動，不等主機；其他人延遲 110ms 補間 */
 let inT=0;
@@ -37,7 +37,7 @@ addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
     else if(q.t==='load'){if(!G||q.r)loadOn()}
     else if(q.t==='go'){$('rulesM').style.display='none';buildReplica(q);loadDone();if(G&&G.watch){document.body.classList.remove('aim');ban('比賽進行中','你先觀戰，等這場結束就能一起玩','#ffd98a')}}
     else if(q.t==='s')applySnap(q);
-    else if(q.t==='end'&&G){G.running=false;showEnd();if(G.watch)$('endS').textContent='你這場是觀戰，下一場就能一起玩。'}}});
+    else if(q.t==='end'&&G){G.running=false;playFin(q.f)}}});
 /* 觀戰的人不在場上，用一個替身當「自己」：什麼都不能做，只負責記位置（聲音遠近） */
 const watcher=(u,state)=>({...u,buf:[],path:[],dir:{x:0,y:0},i:-1,pid:ME,ai:false,king:false,item:null,name:'觀戰',state});
 const specHint=t=>G.watch?'比賽進行中，先觀戰。等這場結束就能一起玩':t;
@@ -47,7 +47,7 @@ const eid=e=>e==null?-1:typeof e==='string'?e:e.gi!=null?100+e.gi:e.i??-1,ent=c=
 const forMe=w=>w==null||w===G.player||typeof w==='string'&&w===sideOf(G.player);
 /* 房主收到朋友的位置：順便留一份帶時間的紀錄，畫面才平滑 */
 function moveIn(e,m){const n=v=>Number.isFinite(+v)?+v:0;e.x=clamp(n(m.x),T,W*T-T);e.y=clamp(n(m.y),T,H*T-T);if(e.rbTp!==e.tp||!e.rb){e.rb=[];e.rbTp=e.tp}const at=performance.now(),st=m.c?srcTime(e,n(m.c),at):at,l=e.rb[e.rb.length-1];if(!l||st>l[0]){e.rb.push([st,e.x,e.y,n(m.f)]);if(e.rb.length>12)e.rb.shift()}}
-function readMap(m){grid=m.grid.map(r=>Uint8Array.from(r,Number));rooms=m.rooms.map(([x0,y0])=>({x0,y0,cx:x0+(RW>>1),cy:y0+(RH>>1)}));gridVer++}
+function readMap(m){MAPK=m.mk||0;FL=m.fl&&m.fl.map(r=>[...r]);OB=m.ob&&m.ob.map(r=>[...r]);grid=m.grid.map(r=>Uint8Array.from(r,Number));rooms=m.rooms.map(([x0,y0])=>({x0,y0,cx:x0+(RW>>1),cy:y0+(RH>>1)}));gridVer++}
 /* 朋友端重播房主那邊發生的特效、聲音、訊息；onExit 收到出口打開 */
 function playEvents(ev,onExit){const un=v=>v===null?undefined:v;for(const e of ev){const k=e[0];if(k==='p')fxP(e[1],e[2],e[3].tg!=null?{...e[3],tg:ent(e[3].tg)}:e[3]);else if(k==='r')fxRing(...e.slice(1).map(un));else if(k==='f')ft(e[1],e[2],e[3],e[4]);else if(k==='l')addLog(e[1],e[2],1,e[3]===-1?null:ent(e[3]));
     else if(k==='t')sfx(e[1]===-1?null:ent(e[1]),e[2],...e.slice(3).map(un));else if(k==='c')hitFx(ent(e[1]),ent(e[2]));else if(k==='k')shakeFor(e[1],...e[2].map(ent));else if(k==='b')tracer(e[1],e[2],e[3],e[4],e[5]);else if(k==='x'&&onExit)onExit(e)}}

@@ -9,8 +9,8 @@ async def main():
     H=await mk('大冰'); G=await mk('朋友'); await H.screenshot(path='out/w0.png'); await H.click('#btnHost'); await H.wait_for_timeout(1500)
     F=lambda P:P.frames[-1]; h=lambda c:F(H).evaluate(E1,c); g=lambda c:F(G).evaluate(E1,c); w=H.wait_for_timeout
     code=await F(H).inner_text('#lobCode'); await G.fill('#code',code); await G.click('#btnJoin'); await G.wait_for_selector('#gameFrame',timeout=45000); await w(2000)
-    async def st(t): print(t,'|',await F(H).inner_text('#gameTabs .on'),await F(G).inner_text('#gameTabs .on'),await F(G).inner_text('#lobCode'),'PL',await h('PL.map(p=>p.name+p.side+p.cls+p.ready).join()'),'| guest PL',await g('PL.length'),'DIFF',await h('pwText(CONF)'),await g('pwText(CONF)'),'frames',len(H.frames),len(G.frames))
-    async def sw(k): await F(H).click(f'#gameTabs button[data-k={k}]'); await w(1200)
+    async def st(t): print(t,'|',await F(H).inner_text('#gameBtn'),await F(G).inner_text('#gameBtn'),await F(G).inner_text('#lobCode'),'PL',await h('PL.map(p=>p.name+p.side+p.cls+p.ready).join()'),'| guest PL',await g('PL.length'),'DIFF',await h('pwText(CONF)'),await g('pwText(CONF)'),'frames',len(H.frames),len(G.frames))
+    async def sw(k): await F(H).dispatch_event(f'#gameTabs button[data-k={k}]','click'); await w(1200)
     await F(G).click('#sideSeg button[data-side=g]'); await F(H).click('#pwBtn'); await F(H).click('.pseg button[data-side=h] >> nth=2'); await F(H).click('#confClose'); await F(G).click('#goBtn'); await w(400); await st('ghost'); await H.screenshot(path='out/w1.png'); print('guest tab disabled',await F(G).is_disabled('#gameTabs button[data-k=zombie]'))
     await sw('zombie'); await st('→zombie'); await F(G).click('#sideSeg button[data-side=g]'); await F(H).click('#lobList button[data-ai]'); await w(300); await G.screenshot(path='out/w2.png')
     await sw('ghost'); await st('→ghost'); await sw('zombie'); await st('→zombie'); print('pool kept',await h('pool()'),await g('pool()'))

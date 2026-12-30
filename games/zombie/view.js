@@ -24,7 +24,7 @@ const noName=()=>G.hide&&G.time<GRACE;
 /* 把殭屍、拿武器的樣子套到引擎的人物上：z 是殭屍、w 是手上的東西 */
 const fig=(m,o)=>body(m,{...o,look:o.z?{hand:zHands,skin:skin(o),eye:o.king?kOf(o).eye:'#ff4632',rags:zRags,head:zHead}:o.w?{hand:wHand}:null});
 function drawUnit(u,me,t){
-  const z=!isH(u),K=u.king?kOf(u).scale:1,cl=z?clearness(u,eyes()):1;ctx.save();ctx.translate(u.x,u.y);let al=1;if(u.inv>0&&Math.floor(t*10)%2)al=.45;al*=cl;ctx.globalAlpha=al;
+  const z=!isH(u),K=u.king?kOf(u).scale:u.min?.86:1,cl=z?clearness(u,eyes()):1;ctx.save();ctx.translate(u.x,u.y);let al=1;if(u.inv>0&&Math.floor(t*10)%2)al=.45;if(u.min&&u.t<2.5)al*=.6+.35*Math.sin(t*14);al*=cl;ctx.globalAlpha=al;
   const ly=z?0:lying();
   if(u.king){const p=.16+Math.sin(t*3)*.05,g=ctx.createRadialGradient(0,2,4,0,2,34);g.addColorStop(0,`rgba(${kOf(u).glow},${p+.12})`);g.addColorStop(1,`rgba(${kOf(u).glow},0)`);ctx.fillStyle=g;ctx.fillRect(-34,-32,68,68)}
   poly(ctx,[-10*K,9*K,-6*K,5*K,6*K,5*K,10*K,9*K,6*K,13*K,-6*K,13*K],'rgba(0,0,0,.45)');
@@ -43,7 +43,12 @@ function drawUnit(u,me,t){
   if(cl<.3){ctx.restore();return}
   if(z&&u.ai&&(u.lungeW>0||u.biW>0&&u.king)){const Y=top-14;ctx.save();ctx.translate(0,Y);poly(ctx,[-5,-9,5,-9,3,4,-3,4],'#ff3b55','#1a0508',2);poly(ctx,[-3,7,3,7,3,11,-3,11],'#ff3b55','#1a0508',2);ctx.restore()}
   if(u.stun>0)for(let i=0;i<3;i++){const a=t*5+i*2.09;poly(ctx,[Math.cos(a)*13-2.4,top+4+Math.sin(a)*4,Math.cos(a)*13,top+1.6+Math.sin(a)*4,Math.cos(a)*13+2.4,top+4+Math.sin(a)*4,Math.cos(a)*13,top+6.4+Math.sin(a)*4],'#ffe08c')}
+  if(u.min){ctx.restore();return}
   const nm=u.king?kOf(u).name+(u.ai?'':' '+u.name):u.name,ny=(u.ai&&!u.king?24:28)*(u.king?1.2:1);ctx.font=`bold ${u.ai&&!u.king?10:12}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.strokeStyle='rgba(10,6,12,.8)';if(!anon){ctx.strokeText(nm,0,ny);ctx.fillStyle=me?'#fff':u.king?'#ffb0a0':z?'#c6e89a':u.ai?'rgba(255,255,255,.8)':'#7fe0ff';ctx.fillText(nm,0,ny)}ctx.restore()}
+/* 召喚的殭屍正要爬出來：地上一堆土，手先伸出來 */
+function drawRise(u,t){const k=1-u.t/MIN.rise,O='#130c14';ctx.save();ctx.translate(u.x+Math.sin(t*36)*1.2,u.y+6);poly(ctx,[-15,3,-11,-3,-4,-5,4,-6,11,-3,15,3,9,7,-8,7],'#4a3a2e',O,1.4);poly(ctx,[-9,1,-5,-3,3,-3,8,1,2,4,-5,4],'#241a16');
+  for(const s of[-1,1]){const h=16*Math.min(1,k*1.4);ctx.strokeStyle=O;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(s*4,1);ctx.lineTo(s*6,1-h);ctx.stroke();ctx.strokeStyle='#93ad68';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(s*4,1);ctx.lineTo(s*6,1-h);ctx.stroke();for(const j of[-2,0,2])rc(ctx,'#e8e0c4',s*6+j-.6,-1-h,1.3,2)}
+  poly(ctx,[-12,4,-6,0,0,3,6,0,12,4,7,8,-7,8],'#5e4a3a',O,1);ctx.restore()}
 /* 毒菇：冒出來之前很小一朵，長好才會有毒 */
 function drawMush(g,t){const k=Math.min(1,g.age/MUSH.grow),O='#130c14',s=(.35+.65*k)*(1+Math.sin(t*3+g.x)*.03);ctx.save();ctx.translate(g.x,g.y);poly(ctx,[-9,6,-5,3,5,3,9,6,5,9,-5,9],'rgba(0,0,0,.4)');if(k>=1){const q=ctx.createRadialGradient(0,0,2,0,0,20);q.addColorStop(0,'rgba(190,120,255,.28)');q.addColorStop(1,'rgba(190,120,255,0)');ctx.fillStyle=q;ctx.fillRect(-20,-20,40,40)}ctx.scale(s,s);
   poly(ctx,[-3,-3,3,-3,4,6,-4,6],'#e9e0cc',O,1.2);poly(ctx,[1,-3,3,-3,4,6,1,6],'#bfb298');poly(ctx,[-10,-2,-8,-8,-3,-12,3,-12,8,-8,10,-2,5,0,-5,0],'#8a3fc0',O,1.4);poly(ctx,[3,-12,8,-8,10,-2,5,0,4,-6],'#64298f');for(const[x,y,w]of[[-6,-6,3],[-1,-10,3],[1,-5,3.5],[6,-5,2.4]])rc(ctx,'#c9ff5a',x,y,w,w*.8);ctx.restore();if(k>=1&&Math.random()<.02)fxP(g.x,g.y-8,{c:'#d9b8ff',up:18,sp:8,life:1,sz:1.8})}
@@ -56,7 +61,7 @@ function drawLying(u,t){ctx.save();ctx.translate(u.x,u.y);poly(ctx,[-13,6,-8,1,1
   ctx.restore()}
 
 /* ---------- 觀戰 ---------- */
-function specList(){const a=G.humans.filter(u=>u.state==='alive'),s=(k)=>[...a.filter(u=>u.kind===k&&!u.ai),...a.filter(u=>u.kind===k&&u.ai)],mine=G.watch||G.player.state==='escaped'?'h':'z',o=mine==='h'?'z':'h',L=s(mine);return SPEC==='team'&&L.length&&!G.watch?L:[...L,...s(o)]}
+function specList(){const a=G.humans.filter(u=>u.state==='alive'),s=(k)=>[...a.filter(u=>u.kind===k&&!u.ai),...a.filter(u=>u.kind===k&&u.ai&&!u.min)],mine=G.watch||G.player.state==='escaped'?'h':'z',o=mine==='h'?'z':'h',L=s(mine);return SPEC==='team'&&L.length&&!G.watch?L:[...L,...s(o)]}
 const picOf=u=>unitPic(u.cls,isH(u)?u.color:shade2(u.color,.62),!isH(u),u.king,u.kt);
 const shade2=(c,k)=>'#'+[1,3,5].map(i=>clamp(Math.round(parseInt(c.slice(i,i+2),16)*k),0,255).toString(16).padStart(2,'0')).join('');
 function unitPic(cls,color,z,king,kt){const id=cls+color+(z?'z':'')+(king?'k'+kt:'');if(PIC[id])return PIC[id];const c=document.createElement('canvas');c.width=c.height=112;const m=c.getContext('2d');m.scale(king?3:3.5,king?3:3.5);m.translate(king?18.5:16,king?26:22);fig(m,{cls,color,fx:.45,fy:.6,ph:0,z,king,kt,reach:0,w:'none'});return PIC[id]=c.toDataURL()}
@@ -85,6 +90,7 @@ function render(time){
   for(const u of G.humans)if(u.qW>0&&onScr(u.x,u.y,120)){const k=1-u.qW/QUAKE.wind;ctx.save();ctx.globalAlpha=.16+.2*k;ctx.fillStyle='#ff9a3a';ctx.beginPath();ctx.arc(u.x,u.y,QUAKE.r*T*k,0,7);ctx.fill();ctx.globalAlpha=.8;ctx.strokeStyle='#ffb02e';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(u.x,u.y,QUAKE.r*T,0,7);ctx.stroke();ctx.restore()}
   const vis=G.humans.filter(u=>onScr(u.x,u.y,60)&&see(u));
   for(const u of vis)if(u.state==='corpse'||u.state==='turning')drawLying(u,time);
+  for(const u of vis)if(u.state==='rise')drawRise(u,time);
   for(const u of vis.filter(u=>u.state==='alive').sort((a,b)=>a.y-b.y))drawUnit(u,u===cam,time);
   if(G.running&&rdt>0)for(const u of vis){if(u.state!=='alive')continue;const mv=Math.hypot(u.dir.x,u.dir.y)>.1;if(mv&&Math.random()<rdt*3)fxP(u.x,u.y+8,{c:'#6a5a70',sh:'smoke',add:false,sp:10,life:.7,sz:2.5,grow:5});if(u.lungeT>0&&Math.random()<rdt*50)fxP(u.x,u.y,{c:'#b6f06a',sh:'line',a:Math.atan2(-spdDir(u).y,-spdDir(u).x),spread:.5,sp:160,life:.25,sz:1.6,jit:14});if(!isH(u)&&Math.random()<rdt*2)fxP(u.x,u.y+4,{c:'#5f7a34',sp:5,g:50,life:.7,sz:1.6,jit:14,add:false})}
   drawTracers(inView)

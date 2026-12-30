@@ -18,6 +18,7 @@ function placeCargo(tasks,spawnRooms){const start=rooms[0].cy*W+rooms[0].cx;
   gridVer++;return cargos}
 const newGame=(role,cls)=>startMatch([{id:ME,name:'你',side:role,cls:cls||pick(role==='g'?GCLS_KEYS:CLS_KEYS)}]);
 function startMatch(players){
+  players=rollCls(players);
   const conf=okConf(CONF);applyConf(conf);const {tasks,exitCands,spawnRooms}=genMap(),cargos=placeCargo(tasks,spawnRooms);
   conf.need=NEED=Math.min(NEED,tasks.reduce((a,t)=>a+(t.big?2:1),0));      // 萬一有任務放不下，也一定開得了門
   renderMap();
@@ -152,16 +153,16 @@ function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem
       if(h.revP>=1){h.state='alive';h.hp=Math.max(1,Math.ceil(h.maxHp*REV_HP));h.inv=3;h.flee=2;{const q=nearestGhost(h);h.mem={x:q.x,y:q.y,t:G.time}}h.revP=0;for(const r of rs){r.reviving=null;r.rescueTg=null}
         ft(h.x,h.y-30,'救起來了！','#5dff9a');fxP(h.x,h.y,{n:24,c:'#b8ffcf',sh:'star',sp:30,up:110,life:1.3,sz:2.5,jit:22,drag:1});fxRing(h.x,h.y,44,'#5dff9a',.7,3);sfx(null,0,520,880,.3,.07);addLog(`${rs.map(r=>r.name).join('、')} 救起了 ${h.name}！`,'#5dff9a')}}
     else{h.revP=Math.max(0,h.revP-dt*.15);h.downT-=dt*(G.ghosts.some(q=>dist(q,h)<3*T)?2:1);
-      if(h.downT<=0){h.state='dead';G.dead++;G.graves.push({x:h.x,y:h.y,color:h.color});addLog(`${h.name} 沒能被救起…`,'#ff3b55');addLog('你已出局，觀戰中','#aaa',!h.ai,h)}}}
+      if(h.downT<=0){fell(h);h.state='dead';G.dead++;G.graves.push({x:h.x,y:h.y,color:h.color});addLog(`${h.name} 沒能被救起…`,'#ff3b55');addLog('你已出局，觀戰中','#aaa',!h.ai,h)}}}
   // 逃脫
-  if(G.exitOpen)for(const h of G.humans)if(h.state==='alive'&&G.exits.some(e=>dist(h,e)<20)){fxP(h.x,h.y,{n:30,c:'#b8ffcf',sp:20,up:220,life:1.2,sz:2.5,jit:20,drag:.5});fxRing(h.x,h.y,50,'#5dff9a',.9,4);h.state='escaped';G.escaped++;addLog('你逃出鬼屋了！','#5dff9a',!h.ai,h);if(!h.ai)for(const q of[...G.humans,...G.ghosts])if(q!==h&&!q.ai)addLog(`${h.name} 逃出鬼屋了！`,'#5dff9a',1,q);sfx(null,0,520,1040,.3,.07);}
+  if(G.exitOpen)for(const h of G.humans)if(h.state==='alive'&&G.exits.some(e=>dist(h,e)<20)){fxP(h.x,h.y,{n:30,c:'#b8ffcf',sp:20,up:220,life:1.2,sz:2.5,jit:20,drag:.5});fxRing(h.x,h.y,50,'#5dff9a',.9,4);fell(h);h.state='escaped';G.escaped++;addLog('你逃出去了！','#5dff9a',!h.ai,h);if(!h.ai)for(const q of[...G.humans,...G.ghosts])if(q!==h&&!q.ai)addLog(`${h.name} 逃出去了！`,'#5dff9a',1,q);sfx(null,0,520,1040,.3,.07);}
   for(const t of G.tasks)if(t.sabFx)t.sabFx=Math.max(0,t.sabFx-dt);
   for(const p of G.pings)p.age+=dt;G.pings=G.pings.filter(p=>p.age<1.6);
   for(const m of G.smokes)m.age+=dt;G.smokes=G.smokes.filter(m=>m.age<3);
   if(!G.warned&&G.time>TIME_LIMIT-60){G.warned=true;}
-  if(G.time>=TIME_LIMIT){for(const h of G.humans)if(h.state==='alive'||h.state==='downed'){h.state='dead';G.dead++}addLog('時間到，鬼屋吞噬了剩下的人','#ff3b55',1)}
-  if(!G.over&&G.humans.every(h=>h.state!=='alive')&&G.humans.some(h=>h.state==='downed')){for(const h of G.humans)if(h.state==='downed'){h.state='dead';G.dead++;G.graves.push({x:h.x,y:h.y,color:h.color})}addLog('屋內已經沒有能行動的人，倒地的人無人能救…','#ff3b55',1)}
-  if(G.humans.every(h=>h.state==='dead'||h.state==='escaped')){G.over=true;G.running=false;const g0=G;setTimeout(()=>{if(G===g0){netAll({t:'end'});showEnd()}},1300)}
+  if(G.time>=TIME_LIMIT){for(const h of G.humans)if(h.state==='alive'||h.state==='downed'){fell(h);h.state='dead';G.dead++}addLog('時間到，黑暗吞噬了剩下的人','#ff3b55',1)}
+  if(!G.over&&G.humans.every(h=>h.state!=='alive')&&G.humans.some(h=>h.state==='downed')){for(const h of G.humans)if(h.state==='downed'){fell(h);h.state='dead';G.dead++;G.graves.push({x:h.x,y:h.y,color:h.color})}addLog('屋內已經沒有能行動的人，倒地的人無人能救…','#ff3b55',1)}
+  if(G.humans.every(h=>h.state==='dead'||h.state==='escaped')){G.over=true;G.running=false;finale()}
   for(const e of rem)if(Math.abs(e.x-e.rx)+Math.abs(e.y-e.ry)>.01)e.tp++;      // 被瞬移、鉤走、推開：通知那位玩家改用主機的位置
 }
 window.__sim=(role,secs,cls)=>{newGame(role,cls||(role==='g'?pick(GCLS_KEYS):pick(CLS_KEYS)));G.player.ai=true;const show0=0;let t=0;while(G.running&&t<secs){update(.05);t+=.05}return{gcls:G.ghosts[0].cls,time:G.time|0,done:G.done,escaped:G.escaped,dead:G.dead,hits:G.ghosts[0].hits+G.ghosts[1].hits,drain:G.ghosts[0].drain,downs:G.ghostDowns,over:G.over}};

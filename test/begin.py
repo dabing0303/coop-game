@@ -10,7 +10,7 @@ async def main():
       c=await b.new_context(viewport={'width':1180,'height':664}); g=await c.new_page(); g.on('pageerror',lambda e:print(n,'ERR',str(e)[:300])); await g.goto('file:///home/claude/mini-games/test/test.html'); await g.fill('#name',n); return g
     H=await mk('大冰'); G=await mk('朋友'); await H.click('#btnHost'); w=H.wait_for_timeout; await w(1500); f=lambda P:P.frames[-1]; code=await f(H).inner_text('#lobCode'); await G.fill('#code',code); await G.click('#btnJoin'); await G.wait_for_selector('#gameFrame',timeout=45000); await w(2000)
     for k in('ghost','zombie','hide'):
-      if await f(H).evaluate(E1,'META.id')!=k: await f(H).click(f'#gameTabs button[data-k={k}]'); await w(1500)
+      if await f(H).evaluate(E1,'META.id')!=k: await f(H).dispatch_event(f'#gameTabs button[data-k={k}]','click'); await w(1500)
       await f(G).click('#goBtn'); await w(400)
       for P in(H,G):
         await f(P).evaluate(W)

@@ -1,4 +1,4 @@
-"""鬼屋逃脫：每個職業的逃脫率、每種鬼在場時人類的勝率。python3 test/classes.py 場數"""
+"""厲鬼逃脫：每個職業的逃脫率、每種鬼在場時人類的勝率。python3 test/classes.py 場數"""
 import asyncio,sys,collections
 from playwright.async_api import async_playwright
 async def main():

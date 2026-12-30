@@ -14,6 +14,7 @@ function mkUnit(i,o){return{kind:'h',i,cls:'archer',name:'路人',pid:null,rem:f
   path:[],think:Math.random()*.2,lx:0,ly:0,stuckT:0,nudgeT:0,working:false,noteT:0,brave:Math.random(),...o}}
 function far(from,gap,list){let b=null,bd=-1;for(let n=0;n<60;n++){const c=pick(G.cells),p={x:(c%W)*T+T/2,y:((c/W)|0)*T+T/2},d=Math.min(gap*T,...from.map(o=>dist(o,p)))+Math.random()*T;if(list&&list(p))continue;if(d>bd){bd=d;b=p}}return b}
 function startMatch(players){
+  players=rollCls(players);
   const conf=okConf(CONF);applyConf(conf);genMap();addFixtures();renderMap();paintFixtures();players=players.slice(0,N_HUMAN);
   const aiN=['小明',...NAMES.slice(1)].filter(n=>!players.some(p=>p.name===n)),cells=[],E=[],cl=shuffle(CLS_KEYS.concat(CLS_KEYS,CLS_KEYS)),sd=bfs(rooms[0].cy*W+rooms[0].cx);let ci=0;
   for(let i=0;i<W*H;i++)if(sd[i]>=0&&!collideW((i%W)*T+T/2,((i/W)|0)*T+T/2,11))cells.push(i);
@@ -46,7 +47,7 @@ function misStep(dt){const m=G.mis;if(!m){G.restT-=dt;if(G.restT<=0)startMis();r
   if(m.k==='charm'&&!G.items.some(i=>i.k==='charm')&&!G.humans.some(u=>u.item==='charm')&&!(G.time<(m.ct||0))){m.ct=G.time+6;m.obj.forEach(o=>o.st=0)}
   if(m.k==='charm')for(const o of m.obj)if(o.st===0){o.st=1;G.items.push({k:'charm',x:o.x,y:o.y})}
   if(m.left<=0){if(m.k==='evac'){const L=G.humans.filter(u=>free(u)&&inZone(u,m.zone));for(const u of L){leaveCloset(u);fxRing(u.x,u.y,40,'#ff3b55',.6);jail(u)}if(L.length)addLog(`${L.map(u=>u.name).join('、')} 沒有離開詛咒區`,'#ff8ca0',1);return endMis(runners().some(free))}endMis(false)}}
-function finish(win){if(G.over)return;G.win=win;G.over=true;G.running=false;if(!G.solo){G.snapT=0;netAll(snapMsg(true));netAll({t:'end'})}showEnd()}
+function finish(win){if(G.over)return;G.win=win;G.over=true;G.running=false;finale()}
 
 /* ---------- 櫃子、互動、道具 ---------- */
 function leaveCloset(u){if(u.hide<0)return;const c=CLO[u.hide];c.by=-1;c.fx=.5;u.hide=-1;u.x=c.x;u.y=c.y;u.tp++;u.cdT=.35;sfx(u,5,260,180,.1,.05,'triangle')}

@@ -36,12 +36,15 @@ function thinkZ(u){
   u.tgt=null;
   if(u.last&&G.time-u.last.t<4){goTo(u,u.last.x,u.last.y);if(Math.hypot(u.last.x-u.x,u.last.y-u.y)<30)u.last=null;return}
   if(u.heard&&G.time-u.heard.t<9){goTo(u,u.heard.x,u.heard.y);if(Math.hypot(u.heard.x-u.x,u.heard.y-u.y)<50||!u.path.length)u.heard=null;else return}
+  /* 召喚的殭屍聞得到附近的人，自己走過去；屍母跟著牠們走 */
+  if(u.min){const p=nearestH(u,MIN.smell*T);if(p){goTo(u,p.x,p.y);return}}
+  if(u.king&&u.kt==='mother'){const m=minionsOf(u).filter(q=>q.state==='alive'&&q.tgt).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(m&&dist(u,m)>2*T){goTo(u,m.x,m.y);return}}
   if(!u.path.length||!(G.time<u.roamT)){u.roamT=G.time+14;const ts=G.exitOpen&&Math.random()<.6?G.exits.map(e=>({x:e.x-e.dx*T*2,y:e.y-e.dy*T*2})):G.tasks.filter(t=>!t.done);const c=pick(G.cells),g=ts.length&&Math.random()<.75?ts.map(t=>[dist(u,t)+Math.random()*12*T,t]).sort((a,b)=>a[0]-b[0])[0][1]:{x:(c%W)*T+16,y:((c/W)|0)*T+16};goTo(u,g.x-4,g.y-4)}}
 function aiZ(u,dt){u.think-=dt;if(u.think<=0){u.think=.16+Math.random()*.06;thinkZ(u)}
   const h=u.tgt&&u.tgt.kind==='h'&&u.tgt.state==='alive'?u.tgt:null;u.aimOn=false;
   if(h){const p=sawAt(u,h),d=Math.hypot(p.x-u.x,p.y-u.y);if(u.lungeW<=0&&u.lungeT<=0)turnTo(u,aimAtMan(u,h),handOf(u).turn,dt);
     if(u.lungeW>0){u.lungeW-=dt;u.aimOn=true;u.face=u.aim;if(u.lungeW<=0){u.lungeW=0;lunge(u)}}
     else if(d<u.r+h.r+zReach(u)+6&&h.inv<.3&&u.cdT<=0&&u.biW<=0)clawAI(u,h);
-    else if(!(u.king&&!kOf(u).lunge)&&u.lungeCd<=0&&u.lungeT<=0&&d>1.6*T&&d<3.6*T&&u.biW<=0&&clearLine(u.x,u.y,h.x,h.y,u.r)){u.lungeW=LUNGE.windAI;u.lungeA=u.aim}
+    else if(!u.min&&!(u.king&&!kOf(u).lunge)&&u.lungeCd<=0&&u.lungeT<=0&&d>1.6*T&&d<3.6*T&&u.biW<=0&&clearLine(u.x,u.y,h.x,h.y,u.r)){u.lungeW=LUNGE.windAI;u.lungeA=u.aim}
     u.dir=u.path.length?walkAI(u,dt):d>u.r+h.r+2?{x:p.x-u.x,y:p.y-u.y}:{x:0,y:0}}
   else{u.lungeW=0;u.dir=walkAI(u,dt);if(Math.hypot(u.dir.x,u.dir.y)>.1)u.aim=Math.atan2(u.dir.y,u.dir.x)}}

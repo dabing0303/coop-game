@@ -20,14 +20,18 @@ const ACT={up:['往上','m','up'],down:['往下','m','down'],left:['往左','m',
 const REC_T=[[8,4,2],[12,8,4],[16,13,6],[20,18,10],[24,23,13]];
 /* 引擎會來問的事（每一項的意思寫在 README.md） */
 const GAME={
+  /* 比賽結束的終結鏡頭：大字、小字、顏色、是不是好結局 */
+  finale:()=>{const T0=G.time>=TIME_LIMIT,n=G.escaped;return n>=WIN_ESC?{win:1,title:'逃脫成功',sub:`${n} 人活著逃出去了`,c:'#5dff9a'}:n?{mid:1,title:'人數不足',sub:`${T0?'時間到，':''}逃出 ${n} 人，還差 ${WIN_ESC-n} 人`,c:'#ffb347'}:{title:T0?'時間到':'無人生還',sub:T0?'黑暗吞噬了剩下的人':G.fall?`最後倒下的是 ${G.fall.n}`:'',c:'#ff3b55'}},
+  finMe:()=>escMe(WIN_ESC),
   alt:'放技能',
+  get foeCls(){return GCLS},      // 選角色時，另一邊用的角色表
   claw:{prey:()=>bodies(),can:(g,h)=>h.state==='alive'&&h.inv<=0&&!phase(h)&&!inWard(h),reach:()=>12,hit:(g,h)=>gHit(g,h),no:()=>G.time<GRACE},
   /* 強度項目：[代號, 名稱, 第 n 級的效果文字]；效果寫在規則裡用 pw(陣營,代號) 的地方 */
   power:{h:{name:'人類',items:[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','走路速度',n=>`+${(n*1.5).toFixed(1)}%`],['hp','生命',n=>`+${n}`],['task','做任務速度',n=>`+${n*3}%`],['cd','技能冷卻',n=>`快 ${n*4}%`]]},
     g:{name:'鬼',items:[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','移動速度',n=>`+${(n*1.5).toFixed(1)}%`],['vis','視野',n=>`+${(n*.2).toFixed(1)} 格`],['cd','技能冷卻',n=>`快 ${n*4}%`],['res','抗性',n=>`+${n*2}%`],['blood','開場已吸血',n=>`${n} 滴`]]}},
   keepSide:true,      // 斷線回來時照原本的陣營
-  groups:()=>[['h','人類',CONF.total-N_GHOST],['g','鬼',N_GHOST]].map(([side,title,max])=>{const ps=PL.filter(p=>p.side===side);return{side,title,ps,note:`AI ${max-ps.length} 位`,empty:'目前全部由 AI 扮演',tag:p=>(p.side==='h'?CLS:GCLS)[p.cls].name}}),
-  spec:[['all','看全場','出局或逃脫後看得到整間鬼屋，也能看鬼'],['team','只看隊友','只能看還在場上的隊友，而且只看得到他的視野']],
+  groups:()=>[['h','人類',CONF.total-N_GHOST],['g','鬼',N_GHOST]].map(([side,title,max])=>{const ps=PL.filter(p=>p.side===side);return{side,title,ps,note:`AI ${max-ps.length} 位`,empty:'目前全部由 AI 扮演',tag:clsName}}),
+  spec:[['all','看全場','出局或逃脫後看得到整張地圖，也能看鬼'],['team','只看隊友','只能看還在場上的隊友，而且只看得到他的視野']],
   keyCols:[['m','移動與地圖'],['h','當人類'],['g','當鬼']],
   solid:{who:b=>b.kind==='g'||b.state==='alive',skip:(e,b)=>e.kind!==b.kind&&phase(e.kind==='h'?e:b),
     extra:(e,x,y)=>e.kind==='g'&&[[G.barriers,BAR_R],[G.wards,WARD_R]].some(([L,r])=>L.some(w=>{const dn=Math.hypot(x-w.x,y-w.y);return dn<r*T+e.r&&dn<Math.hypot(e.x-w.x,e.y-w.y)}))},

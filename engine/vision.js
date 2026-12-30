@@ -13,6 +13,7 @@ function visPath(c,pts,ox,oy,s){c.beginPath();for(let i=0;i<pts.length;i+=2){con
 function visTiles(c,pts,ox,oy,s){c.beginPath();for(const t of pts.hit)c.rect(ox+(t%W)*T*s-.5,oy+((t/W)|0)*T*s-.5,T*s+1,T*s+1)}
 function remember(pts,time){if(time-memT<.1&&time>=memT)return;memT=time;for(const f of[visPath,visTiles]){memX.save();f(memX,pts,0,0,1);memX.clip();memX.drawImage(mapCv,0,0,W*T,H*T);memX.restore()}}
 function drawFog(viewer,vR,ox,oy,s,time){
+  drawShrineTop(ox,oy,s,viewer);
   const pts=visPoly(viewer.x,viewer.y,vR,viewer.kind==='g'?{face:viewer.face}:null);remember(pts,time);
   const px=ox+viewer.x*s,py=oy+viewer.y*s,lr=vR*s;
   fx.setTransform(1,0,0,1,0,0);fx.globalCompositeOperation='source-over';fx.clearRect(0,0,fog.width,fog.height);fx.fillStyle='rgba(5,3,10,.97)';fx.fillRect(0,0,fog.width,fog.height);fx.setTransform(FOGK,0,0,FOGK,0,0);
@@ -20,9 +21,9 @@ function drawFog(viewer,vR,ox,oy,s,time){
   fx.globalCompositeOperation='source-atop';fx.globalAlpha=.22;{const k=memCv.width/(W*T),x0=Math.max(0,-ox/s),y0=Math.max(0,-oy/s),x1=Math.min(W*T,(cv.width-ox)/s),y1=Math.min(H*T,(cv.height-oy)/s);if(x1>x0&&y1>y0)fx.drawImage(memCv,x0*k,y0*k,(x1-x0)*k,(y1-y0)*k,ox+x0*s,oy+y0*s,(x1-x0)*s,(y1-y0)*s)}fx.globalAlpha=1;
   fx.globalCompositeOperation='destination-out';
   const gr=fx.createRadialGradient(px,py,0,px,py,lr);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.45,'rgba(0,0,0,.97)');gr.addColorStop(.75,'rgba(0,0,0,.68)');gr.addColorStop(.93,'rgba(0,0,0,.22)');gr.addColorStop(1,'rgba(0,0,0,0)');fx.fillStyle=gr;
-  visPath(fx,pts,ox,oy,s);fx.fill();visTiles(fx,pts,ox,oy,s);fx.fill();
+  visPath(fx,pts,ox,oy,s);fx.fill();visTiles(fx,pts,ox,oy,s);fx.fill();clearBig(fx,pts,ox,oy,s);
   fx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=true;ctx.drawImage(fog,0,0,cv.width,cv.height);
   if(viewer.kind==='h'){ctx.save();visPath(ctx,pts,ox,oy,s);ctx.clip();const k=.15+Math.sin(time*9)*.008+Math.sin(time*23)*.006,l=ctx.createRadialGradient(px,py,0,px,py,lr);l.addColorStop(0,`rgba(255,180,95,${k})`);l.addColorStop(1,'rgba(255,170,90,0)');ctx.fillStyle=l;ctx.fillRect(px-lr,py-lr,lr*2,lr*2);ctx.restore()}}
 /* 用誰的眼睛看：自己；觀戰且只能看隊友時是那位隊友；看全場時沒有迷霧 */
-const eyes=()=>!G.spectate?G.player:SPEC==='team'?camTarget():null;
+const eyes=()=>G.fin?null:!G.spectate?G.player:SPEC==='team'?camTarget():null;
 function specMove(d){const l=specList();camTarget();G.spec=l[(G.specI+d+l.length)%l.length];G.miniT=-9;hud()}

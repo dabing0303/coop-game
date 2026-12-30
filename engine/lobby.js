@@ -2,6 +2,8 @@
 for(const s in GAME.power)for(const[k,t]of GAME.power[s].items)CF[s+'_'+k]=[t,'',0,5,1,0];
 /* 友軍碰撞：每款都有，1 開 0 關，放在規則分頁比較短的那一欄。遊戲的 bodyHit 用 passMate() 判斷 */
 CF.col=['友軍碰撞','',0,1,1,1];GAME.confCols.reduce((a,b)=>b[1].length<a[1].length?b:a)[1].push('col');
+/* 地圖：每款都有，待機室左上角選。不算在「有沒有改過設定」裡 */
+CF.map=['地圖','',-1,MAPS.length-1,1,0];
 const pwKeys=s=>GAME.power[s].items.map(i=>s+'_'+i[0]),isPw=k=>/^[hg]_/.test(k);
 const pwLevel=(c,s)=>{const v=pwKeys(s).map(k=>c[k]);return v.every(x=>x===v[0])?v[0]:'自訂'};
 const pwText=c=>Object.keys(c).some(k=>isPw(k)&&c[k])?Object.keys(GAME.power).map(s=>GAME.power[s].name+' '+pwLevel(c,s)).join('、'):'';
@@ -10,7 +12,7 @@ const defConf=()=>Object.fromEntries(Object.keys(CF).map(k=>[k,CF[k][5]]));
 /* 檢查並修正：每個房間最多放一個任務；開門需求不會超過做得到的數量，不會有開不了門的房間 */
 function okConf(c){const o={};for(const k in CF){const[,,lo,hi,st,df]=CF[k],v=c&&Number.isFinite(+c[k])?+c[k]:df;o[k]=clamp(Math.round(v/st)*st,lo,hi)}
   if('need'in CF){o.norm=Math.min(o.norm,ROOM_MAX-o.big);if(o.norm+o.big*2<1)o.norm=1;o.need=Math.min(o.need,o.norm+o.big*2);}if(GAME.fixConf)GAME.fixConf(o);return o}
-const confSame=(a,b,ok=()=>true)=>Object.keys(CF).every(k=>!ok(k)||a[k]===b[k]),ruleSame=c=>confSame(c,defConf(),k=>!isPw(k));
+const confSame=(a,b,ok=()=>true)=>Object.keys(CF).every(k=>k==='map'||!ok(k)||a[k]===b[k]),ruleSame=c=>confSame(c,defConf(),k=>!isPw(k));
 /* ---------- 待機室：名單由房主保管，其他人送出自己的選擇 ---------- */
 let CONF=(()=>{try{return okConf(JSON.parse(localStorage.getItem(META.store+'_conf')||'null'))}catch(e){return defConf()}})(),SPEC='all',HOST=true,ME='host',PHASE='lobby',PL=[],CODE='',NETINFO='';
 const post=m=>parent.postMessage({ghost:1,...m},'*'),netAll=m=>{if(HOST)post({all:m})},netTo=(id,m)=>post({to:id,m}),toHost=m=>HOST?fromGuest(ME,JSON.parse(JSON.stringify(m))):post({send:m});
@@ -18,13 +20,18 @@ const mePl=()=>PL.find(p=>p.id===ME);
 const lobbyMsg=()=>({t:'lb',ps:PL.map(p=>({id:p.id,name:p.name,side:p.side,cls:p.cls,want:!!p.want,ready:p.ready,ping:p.ping})),...(GAME.save?GAME.save():{}),c:CONF,sp:SPEC,ph:PHASE});
 let KEPT={};
 const keepNow=()=>({...(GAME.save?GAME.save():{}),c:CONF,s:SPEC,pl:Object.fromEntries(PL.map(p=>[p.id,{side:p.side,cls:p.cls,want:p.want}]))});
-function drawTabs(L,k){$('gameTabs').replaceChildren(...L.map(g=>{const b=el('button',g.k===k?'on':'',g.name);b.dataset.k=g.k;b.setAttribute('aria-pressed',g.k===k);b.disabled=!HOST&&g.k!==k;b.title=HOST?g.desc:'由房主選遊戲';b.onclick=()=>{if(!HOST)return;for(const q of $('gameTabs').children)q.classList.toggle('on',q===b);post({game:g.k})};return b}))}
+/* 選遊戲、選地圖共用的卡片：上面一塊圖，下面名稱和一句說明 */
+function pickCard(on,pic,name,desc,f){const b=el('button','mapc'+(on?' on':'')),t=el('span','mapi');t.append(pic);b.setAttribute('aria-pressed',on);b.disabled=!HOST&&!on;b.append(t,el('strong','',name),el('small','',desc));b.onclick=()=>{if(HOST)f()};return b}
+function drawTabs(L,k){$('gameBtn').textContent=(L.find(g=>g.k===k)||META).name;$('gameNote').textContent=HOST?'換遊戲時，房間裡的人會一起過去':'只有房主可以換遊戲';
+  $('gameTabs').replaceChildren(...L.map(g=>{let p=el('b','','?');if(g.cover){p=el('img');p.src=g.cover;p.alt=''}const b=pickCard(g.k===k,p,g.name,g.desc,()=>{for(const q of $('gameTabs').children)q.classList.toggle('on',q===b);closeGames();post({game:g.k})});b.dataset.k=g.k;return b}))}
+const closeGames=()=>{$('gameM').style.display='none'};$('gameClose').addEventListener('click',closeGames);$('gameBtn').addEventListener('click',()=>{$('gameM').style.display='grid'});
+addEventListener('keydown',e=>{if(e.code==='Escape'&&$('gameM').style.display!=='none'){e.stopImmediatePropagation();closeGames()}},true);
 function pushLobby(){if(!HOST)return;if(PHASE==='lobby'&&CONF.total<GAME.minTotal())return setConf({...CONF,total:GAME.minTotal()},'total');      // 進來的人比設定的多，就自動加名額
   post({keep:keepNow()});netAll(lobbyMsg());if(PHASE==='lobby')renderMenu()}
 for(const[id,k]of[['copyBtn','code'],['linkBtn','link']]){const b=$(id),t=b.textContent;let h=0;b.addEventListener('click',()=>{post({copy:k});b.textContent='已複製';clearTimeout(h);h=setTimeout(()=>{b.textContent=t},1500)})}
 /* 開場過場：先讓畫面有反應，等它蓋滿了才去產生地圖，畫好前幾格再淡出。朋友收到 load 會同時出現 */
 let loadT=0,LOADING=false;
-function loadOn(){post({news:0});$('load').classList.add('on');clearTimeout(loadT);loadT=setTimeout(loadOff,6000)}
+function loadOn(){post({news:0});closeGames();closeMaps();$('load').classList.add('on');clearTimeout(loadT);loadT=setTimeout(loadOff,6000)}
 function loadOff(){clearTimeout(loadT);$('load').classList.remove('on')}
 function loadDone(){clearTimeout(loadT);loadT=setTimeout(loadOff,1000);let n=0;const f=()=>++n<4?requestAnimationFrame(f):loadOff();requestAnimationFrame(f)}
 function begin(){if(LOADING)return;LOADING=true;PHASE='play';loadOn();netAll({t:'load'});setTimeout(()=>{LOADING=false;try{startMatch(PL.map(p=>({...p})));pushLobby()}finally{loadDone()}},170)}
@@ -34,7 +41,7 @@ $('rulesBtn').addEventListener('click',()=>{$('rulesM').style.display='grid'});
 $('rulesClose').addEventListener('click',()=>{$('rulesM').style.display='none'});
 document.querySelectorAll('#ruleSeg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#ruleSeg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.rp').forEach((p,i)=>p.classList.toggle('on',i==b.dataset.p))}));
 function goHome(){PHASE='lobby';for(const p of PL)p.ready=false;closeGame();pushLobby()}
-function closeGame(){if(G){G.running=false;G.paused=false}G=null;$('setM').style.display='none';$('end').style.display='none';$('menu').style.display='grid';
+function closeGame(){finOff();if(G){clearTimeout(G.finT);G.running=false;G.paused=false}G=null;$('setM').style.display='none';$('end').style.display='none';$('menu').style.display='grid';
   document.querySelectorAll('.hud').forEach(e=>e.style.display='none');$('hudR').style.display='none';for(const id of['ff','hint','touch','spec'])$(id).style.display='none';$('log').innerHTML='';document.body.classList.remove('aim');$('menuGear').style.display='';renderMenu()}
 $('again').addEventListener('click',()=>{audio();if(PL.length>1)return goHome();begin()});
 $('toMenu').addEventListener('click',goHome);
@@ -66,7 +73,7 @@ document.querySelectorAll('#confSeg button').forEach(b=>b.addEventListener('clic
 function closeConf(){$('confM').style.display='none'}
 $('confBtn').addEventListener('click',()=>openConf('rule'));$('pwBtn').addEventListener('click',()=>openConf('power'));
 $('confClose').addEventListener('click',closeConf);
-$('confReset').addEventListener('click',()=>{const d=defConf(),P=CONFTAB==='power';setConf(Object.fromEntries(Object.keys(CF).map(k=>[k,isPw(k)===P?d[k]:CONF[k]])))});
+$('confReset').addEventListener('click',()=>{const d=defConf(),P=CONFTAB==='power';setConf(Object.fromEntries(Object.keys(CF).map(k=>[k,isPw(k)===P&&k!=='map'?d[k]:CONF[k]])))});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&$('confM').style.display!=='none'){e.stopImmediatePropagation();closeConf()}},true);
 /* ---------- 待機室畫面：共用的部分在這裡，選角色那一塊交給 GAME.drawPick ---------- */
 function renderMenu(){
@@ -81,6 +88,7 @@ function renderMenu(){
   /* 左下：強度（細項在遊戲設定裡）、觀戰模式。房主設定，所有人看得到 */
   {const t=pwText(CONF);$('pwBtn').textContent=t||'標準';$('pwBtn').classList.toggle('mod',!!t)}
   drawConf();
+  $('mapBtn').textContent=CONF.map<0?'隨機地圖':MAPS[CONF.map].name;drawMaps();
   $('specBox').style.display=GAME.spec.length?'':'none';$('specBox').replaceChildren(el('span','','觀戰'),...GAME.spec.map(([v,t,tip])=>{const b=el('button',SPEC===v?'on':'',t);b.dataset.v=v;b.disabled=!HOST;b.title=tip;b.onclick=()=>{SPEC=v;pushLobby()};return b}));
   GAME.drawPick(M);
   const wait=PL.filter(p=>p.id!=='host'&&!p.ready).length,go=$('goBtn');go.classList.toggle('wait',!HOST&&M.ready);
@@ -90,6 +98,18 @@ function renderMenu(){
 }
 /* 待機室右邊，每款遊戲長得一樣：上面兩個陣營、中間選角色、下面說明。
    tabs [[代號,文字,不能按的原因]]、cards [[代號,名稱,圖片 html]]、rows [[左邊小字,標題或內容,內容]] */
+/* ---------- 選地圖的視窗：預覽圖是真的產生一張、拍下代表的地方，第一次打開時才做 ---------- */
+let MAPIMG=null;
+function mapShots(){const keep=CONF;MAPIMG=MAPS.map((q,i)=>{CONF={...keep,map:i};try{genMap();renderMap();const[x,y]=q.at(),w=17*T,h=9.5*T,c=document.createElement('canvas');c.width=w*.9;c.height=h*.9;const m=c.getContext('2d'),X=clamp((x+.5)*T-w/2,0,W*T-w),Y=clamp((y+.5)*T-h/2,0,H*T-h);m.drawImage(mapCv,X*MS,Y*MS,w*MS,h*MS,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}finally{CONF=keep}})}
+function drawMaps(){if($('mapM').style.display==='none')return;if(!MAPIMG)mapShots();
+  $('mapList').replaceChildren(...[-1,...MAPS.keys()].map(i=>{const q=MAPS[i];let g=el('b','','?');if(q){g=el('img');g.src=MAPIMG[i];g.alt=''}const b=pickCard(CONF.map===i,g,q?q.name:'隨機',q?q.desc:META.id==='war'?'開場才抽，每回合重抽':'開場才抽',()=>{closeMaps();setConf({...CONF,map:i},'map')});b.dataset.v=i;return b}));
+  $('mapNote').textContent=HOST?'每一場都會重新產生，格局不會一樣':'只有房主可以換地圖'}
+$('mapBtn').addEventListener('click',()=>{$('mapM').style.display='grid';drawMaps()});
+const closeMaps=()=>{$('mapM').style.display='none'};$('mapClose').addEventListener('click',closeMaps);
+addEventListener('keydown',e=>{if(e.code==='Escape'&&$('mapM').style.display!=='none'){e.stopImmediatePropagation();closeMaps()}},true);
+/* 每款的第一格都是「隨機」：cls 空白，開場時才由 rollCls 抽。keep 是上一回合的人（同一場裡不重抽） */
+const RAND=['','隨機','<b>?</b>'],clsName=p=>p.cls?(p.side==='g'&&GAME.foeCls||CLS)[p.cls].name:'隨機';
+function rollCls(players,keep){const used=players.map(p=>p.cls);return players.map(p=>{if(p.cls)return p;const o=keep&&keep.find(u=>u.pid===p.id),K=Object.keys(p.side==='g'&&GAME.foeCls||CLS),L=K.filter(k=>!used.includes(k)),cls=o?o.cls:pick(L.length?L:K);used.push(cls);return{...p,cls}})}
 function drawPicker({tabs,tab,onTab,cards,card,onCard,name,sub,rows}){
   $('sideSeg').replaceChildren(...tabs.map(([k,t,no])=>{const b=el('button',k===tab?'on':'',t);b.dataset.side=k;b.disabled=!!no&&k!==tab;b.title=no||'';b.setAttribute('aria-pressed',k===tab);b.onclick=()=>{if(k!==tab)onTab(k)};return b}));
   const pk=$('picks');pk.className='lpicks '+tab;pk.replaceChildren(...cards.map(([k,t,img])=>{const b=el('button','pk2'+(k===card?' on':'')),i=el('i');i.innerHTML=img;b.dataset.k=k;b.setAttribute('aria-pressed',k===card);b.append(i,t);b.onclick=()=>onCard(k);return b}));

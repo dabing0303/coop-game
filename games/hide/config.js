@@ -9,11 +9,13 @@ function applyConf(c){N_HUMAN=c.total;N_FOE=c.foes;MISN=c.mis;LIMK=c.lim/100;RES
 const ACT={up:['往上','m','up'],down:['往下','m','down'],left:['往左','m','left'],right:['往右','m','right'],map:['切換地圖範圍','m','map'],
   act:['互動（躲櫃子、任務、救人）','h','act'],use:['用道具','h','item'],drop:['放下搬的東西','h','drop']};
 const GAME={
+  /* 比賽結束的終結鏡頭：大字、小字、顏色、是不是好結局 */
+  finale:()=>G.win?{win:1,title:'任務完成',sub:`${G.won} 個任務全部做完了`,c:'#5dff9a'}:{title:'全部被抓',sub:`完成 ${G.won} 個任務，還差 ${MISN-G.won} 個`,c:'#ff5a70',x:JAIL.x,y:JAIL.y},
   atk:'用道具',
   claw:{prey:()=>G.humans,can:(z,h)=>free(h)&&h.hide<0&&h.inv<=0,reach:()=>10,hit:(z,h)=>grab(h,z),no:z=>z.pauseT>0||z.openT>0||z.goneT>0},
   power:{h:{name:'人類',items:[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','走路速度',n=>`+${(n*1.5).toFixed(1)}%`],['task','互動速度',n=>`+${n*5}%`]]},
     g:{name:'鬼',items:[['ai','反應',n=>`快 ${aiQuick(n)}%`],['sp','追人速度',n=>`+${(n*1.5).toFixed(1)}%`],['vis','視野',n=>`+${(n*.3).toFixed(1)} 格`]]}},
-  groups:()=>[{side:'h',title:'同一隊',ps:PL,note:`AI ${CONF.total-PL.length} 位`,empty:'',tag:p=>CLS[p.cls].name},{side:'g',title:'鬼',ps:[],note:'全部由 AI 當',empty:`一開始 ${CONF.foes} 隻，任務越後面越多`}],
+  groups:()=>[{side:'h',title:'同一隊',ps:PL,note:`AI ${CONF.total-PL.length} 位`,empty:'',tag:clsName},{side:'g',title:'鬼',ps:[],note:'全部由 AI 當',empty:`一開始 ${CONF.foes} 隻，任務越後面越多`}],
   spec:[],
   keyCols:[['m','移動與地圖'],['h','互動和道具']],
   solid:{who:b=>b.kind==='h'&&b.hide<0,skip:(e,b)=>e.kind==='g'||b.state!==e.state},      // 鬼會穿過人和其他鬼

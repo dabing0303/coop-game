@@ -5,7 +5,7 @@ import fs from 'fs';import path from 'path';import {buildSync,transformSync} fro
 const ROOT=import.meta.dirname,rd=(...p)=>fs.readFileSync(path.join(ROOT,...p),'utf8'),has=(...p)=>fs.existsSync(path.join(ROOT,...p));
 const esc=s=>s.replace(/<\/script/g,'<\\/script');
 /* 載入順序：遊戲設定 → 引擎 → 遊戲內容 → 啟動。全部在同一個範圍裡，彼此可以直接呼叫 */
-const ENGINE=['core','audio','path','map','scene','cast','fx','input','vision','human','body','tasks','ui','view','lobby','net'];
+const ENGINE=['core','audio','path','map','scene','cast','fx','input','vision','human','body','tasks','shrine','ui','view','lobby','net'];
 const GAME=['data','art','skills','input','ai','sim','view','hud','lobby','net'];
 const lint=new ESLint({overrideConfigFile:true,overrideConfig:[{languageOptions:{ecmaVersion:2023,sourceType:'script',globals:{...globals.browser,Net:'readonly'}},rules:{'no-undef':'error','no-redeclare':'error','no-dupe-keys':'error','no-unreachable':'error','no-const-assign':'error'}}]});
 async function check(parts,name){      // 找出打錯的名字，並指出在哪個檔案的哪一行
@@ -22,7 +22,7 @@ async function game(id){
 const games=(await Promise.all(fs.readdirSync(path.join(ROOT,'games')).filter(d=>has('games',d,'game.json')).map(game))).sort((a,b)=>a.meta.order-b.meta.order);
 const net=buildSync({entryPoints:[path.join(ROOT,'shell/net.js')],bundle:true,minify:true,format:'iife',globalName:'Net',write:false,logLevel:'error'}).outputFiles[0].text;
 const shellParts=fs.readdirSync(path.join(ROOT,'shell')).filter(f=>/^\d.*\.js$/.test(f)).sort().map(f=>['shell/'+f,rd('shell',f)]);
-const list=Object.fromEntries(games.map(g=>[g.id,{name:g.meta.name,desc:g.meta.desc,max:g.meta.max,src:g.id+'Src'}]));
+const list=Object.fromEntries(games.map(g=>[g.id,{name:g.meta.name,desc:g.meta.desc,max:g.meta.max,cover:has('games',g.id,'cover.webp')?'data:image/webp;base64,'+fs.readFileSync(path.join(ROOT,'games',g.id,'cover.webp')).toString('base64'):'',src:g.id+'Src'}]));
 const shell=await check([['(自動)',"'use strict';"],...shellParts],'shell'),VER=new Date(Date.now()+288e5).toISOString().replace(/\D/g,'').slice(2,12);
 const page=(tag,sh)=>rd('shell','page.html').replace('<!--GAMES-->',()=>games.map(g=>`<script type="text/plain" id="${g.id}Src">${esc(tag(g.html))}</script>`).join('\n')).replace('/*NETLIB*/',()=>esc(net)).replace('/*GAME*/',()=>sh.replace('/*GAMES*/{}',()=>JSON.stringify(list)).replace('/*NEWS*/[]',()=>esc(JSON.stringify(JSON.parse(rd('news.json'))))).replace('/*VER*/0',VER));
 fs.writeFileSync(path.join(ROOT,'index.html'),page(s=>s,shell));

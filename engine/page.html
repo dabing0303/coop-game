@@ -22,7 +22,7 @@
 <div id="rot"><div><div class="ph"></div><b>請將手機轉成橫向</b><p class="sub2">{{name}}以橫向畫面遊玩</p></div></div>
 
 <div id="menu" class="overlay lobbyw"><div class="lby">
-  <header class="lhead"><nav id="gameTabs" aria-label="選遊戲"></nav>
+  <header class="lhead"><button id="gameBtn" class="lpick" title="選遊戲"></button><button id="mapBtn" class="lpick" title="選地圖"></button>
     <div class="lcode"><span>房號</span><b id="lobCode"></b><span id="lobWait"></span><button id="copyBtn">複製房號</button><button id="linkBtn">複製連結</button></div>
     <button class="lghost" id="menuGear">設定</button></header>
   <div class="lbody">
@@ -49,6 +49,20 @@
   <p id="keyMsg" role="status"></p>
   <p class="kfix">{{keyNote}}</p>
   <div class="sbtns"><button class="btn" id="keysReset">恢復預設</button><button class="btn go" id="keysClose">完成</button></div>
+</div></div>
+
+<div id="gameM" class="overlay" style="display:none;z-index:6;background:rgba(6,3,10,.95)"><div class="card kcard">
+  <h2>選遊戲</h2>
+  <div id="gameTabs" class="mapl"></div>
+  <p class="kfix" id="gameNote"></p>
+  <div class="sbtns"><button class="btn go" id="gameClose">關閉</button></div>
+</div></div>
+
+<div id="mapM" class="overlay" style="display:none;z-index:6;background:rgba(6,3,10,.95)"><div class="card kcard">
+  <h2>選地圖</h2>
+  <div id="mapList" class="mapl"></div>
+  <p class="kfix" id="mapNote"></p>
+  <div class="sbtns"><button class="btn go" id="mapClose">關閉</button></div>
 </div></div>
 
 <div id="confM" class="overlay" style="display:none;z-index:6"><div class="card kcard">

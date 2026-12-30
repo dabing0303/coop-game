@@ -86,7 +86,7 @@ function ghostSkill(g,s){
     g.dashCd=dashCd(g)*(k==='dash'&&evo(g)?.5:1);return true}
   if(s==='sense'&&g.senseCd<=0){g.senseT=senseDur(g);g.senseCd=senseCd(g);for(const h of bodies())if(h.state==='alive'&&!hidden(h)&&!still(h))G.pings.push({x:h.x,y:h.y,age:0,big:1});if(G.role==='h')addLog('鬼發動了「感知」——位置被看穿了！','#ff3b55');return true}
   if(s==='howl'&&g.howlCd<=0){g.howlCd=howlCd(g);g.howlFx=1;let n=0;for(const h of G.humans)if(h.state==='alive'&&dist(h,g)<5*T){h.slow=2.5;n++;if(h.ai){h.flee=2.5;h.mem={x:g.x,y:g.y}}}
-    sfx(null,0,500,120,.6,.09,'sawtooth');addLog(n?`鬼嚎！${n} 人被嚇得腿軟`:'鬼嚎響徹鬼屋…','#ff3b55');return true}
+    sfx(null,0,500,120,.6,.09,'sawtooth');addLog(n?`鬼嚎！${n} 人被嚇得腿軟`:'鬼嚎響徹四周…','#ff3b55');return true}
   return false}
 function playerGhost(g){const I=g.in||(g.in=blankIn());if(G.time<GRACE){g.dir={x:0,y:0};doneIn(I);return}g.dir=g.down>0?{x:0,y:0}:I.d;
 if(I.a!=null)g.aim=I.a;if(I.A)clawStart(g);if(I.S){ghostSkill(g,'dash')}if(I.Q)ghostSkill(g,'sense');if(I.R)ghostSkill(g,'howl');doneIn(I)}
