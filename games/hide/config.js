@@ -9,6 +9,8 @@ function applyConf(c){N_HUMAN=c.total;N_FOE=c.foes;MISN=c.mis;LIMK=c.lim/100;RES
 const ACT={up:['往上','m','up'],down:['往下','m','down'],left:['往左','m','left'],right:['往右','m','right'],map:['切換地圖範圍','m','map'],
   act:['互動（躲櫃子、任務、救人）','h','act'],use:['用道具','h','item'],drop:['放下搬的東西','h','drop']};
 const GAME={
+  /* 聲音：說明在厲鬼逃脫的 config.js */
+  near:P=>free(P)?foes().filter(g=>g.stun<=0).map(g=>[g,8*T]):[],walk:u=>u.kind==='g'?'wraith':0,
   /* 比賽結束的終結鏡頭：大字、小字、顏色、是不是好結局 */
   finale:()=>G.win?{win:1,title:'任務完成',sub:`${G.won} 個任務全部做完了`,c:'#5dff9a'}:{title:'全部被抓',sub:`完成 ${G.won} 個任務，還差 ${MISN-G.won} 個`,c:'#ff5a70',x:JAIL.x,y:JAIL.y},
   atk:'用道具',

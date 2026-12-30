@@ -30,9 +30,25 @@ const repelDist=()=>3.5+0.2*(hLv()-1);
 /* 替身：騙得到人但不能當成免死金牌，所以冷卻是最長的一級、撲空只停頓一下 */
 const DBL={t:3,stun:.8,fool:.55,down:10,crawl:.24};
 const doubleCd=()=>Math.max(12,22-0.9*(hLv()-1));
+/* 監視器：max 最多幾台、R 拍得到幾格、see 鬼走多近才看得到它、gap 兩台至少隔幾格 */
+const CAM={max:3,R:5,see:4,gap:3,linger:.5};
+const camCd=()=>Math.max(5,10-.8*(hLv()-1));
+const camsOf=h=>G.cams.filter(c=>c.owner===h);
+function placeCam(h){if(G.cams.some(c=>dist(c,h)<CAM.gap*T)){if(!h.ai)ft(h.x,h.y-34,'離另一台太近','#aaa');return false}
+  const mine=camsOf(h);if(mine.length>=CAM.max)G.cams.splice(G.cams.indexOf(mine[0]),1);const used=camsOf(h).map(c=>c.n);let n=1;while(used.includes(n))n++;
+  G.cams.push({x:h.x,y:h.y+4,n,owner:h,age:0,on:false,quiet:0});G.camN=(G.camN||0)+1;snd('reload',h,4);sfx(h,4,900,1300,.12,.04);if(!h.ai)addLog(`${n} 號監視器裝好了，畫面在右邊`,'#7fe0ff',1,h);return true}
+const camSpots=(c,g)=>g.lurkT<=0&&g.down<=0&&dist(c,g)<CAM.R*T&&los(c.x,c.y,g.x,g.y);
+function camStep(dt){for(const g of G.ghosts)g.camT=Math.max(0,(g.camT||0)-dt);
+  for(const c of G.cams){c.age+=dt;c.quiet=Math.max(0,c.quiet-dt);if(c.age<.5||G.time<GRACE)continue;const L=G.ghosts.filter(g=>camSpots(c,g)),was=c.on;c.on=L.length>0;for(const g of L)g.camT=CAM.linger;
+    if(c.on&&!was&&c.quiet<=0){c.quiet=6;G.camHit=(G.camHit||0)+1;if(!c.owner.ai){addLog(`${c.n} 號監視器拍到「${gC(L[0]).name}」`,'#ffb347',1,c.owner);sfx(c.owner,0,1200,1200,.09,.06,'square')}}}}
+/* 鬼揮爪沒打到人，但前面有監視器：打壞它 */
+const camNear=(g,r)=>G.cams.filter(c=>dist(c,g)<r&&gSeesP(g,c)).sort((a,b)=>dist(a,g)-dist(b,g))[0];
+function smashCam(g){const c=G.cams.filter(c=>dist(c,g)<g.r+30&&los(g.x,g.y,c.x,c.y)).sort((a,b)=>dist(a,g)-dist(b,g))[0];if(!c||dist(c,g)>g.r+8&&clawAng(g,Math.atan2(c.y-g.y,c.x-g.x))>CLAW.arc)return false;G.cams.splice(G.cams.indexOf(c),1);G.camOut=(G.camOut||0)+1;
+  fxP(c.x,c.y-8,{n:20,c:'#7fe0ff',sh:'line',sp:220,life:.4,sz:2});fxP(c.x,c.y-6,{n:12,c:'#3a3f4c',sp:120,life:.7,sz:3,add:false,g:260});fxRing(c.x,c.y-6,26,'#7fe0ff',.35,3);snd('smash',c,9);ft(c.x,c.y-26,'打壞了','#7fe0ff');
+  if(!c.owner.ai)addLog(`${c.n} 號監視器被「${gC(g).name}」打壞了`,'#ff8c5a',1,c.owner);return true}
 const downMax=h=>DOWN_T+(h.cls==='stunt'?DBL.down:0);
 const bodies=()=>G.doubles.length?[...G.humans,...G.doubles]:G.humans;      // 鬼眼中的「人」：真人加上替身
-const skillCdMax=h=>({double:doubleCd,boost:boostCd,blink:blinkCd,stealth:stealthCd,leap:leapCd,charge:chargeCd,ward:wardCd,repel:repelCd,snare:snareCd,barrier:barrierCd,flare:flareCd})[h.skill]();
+const skillCdMax=h=>({cam:camCd,double:doubleCd,boost:boostCd,blink:blinkCd,stealth:stealthCd,leap:leapCd,charge:chargeCd,ward:wardCd,repel:repelCd,snare:snareCd,barrier:barrierCd,flare:flareCd})[h.skill]();
 const phase=h=>h.boostT>0||h.leapT>0||h.chargeT>0;
 const inWard=h=>G.wards.some(w=>Math.hypot(h.x-w.x,h.y-w.y)<WARD_R*T);
 const gC=g=>GCLS[g.cls];
@@ -109,14 +125,14 @@ function aimAt(h,R){const t=G.ghosts.filter(g=>dist(h,g)<R+g.r&&los(h.x,h.y,g.x,
 function flashBurst(h,strong){const R=FLASH_R*T,a=aimAt(h,R);h.face=a;let n=0;
   for(const g of G.ghosts){if(inCone(h,g,R,a,FLASH_HALF)){n++;g.hurtFx=1;
     if(strong){CUR=h;g.stun=Math.max(g.stun,snareDur()*ccM(g));g.dashT=0;ft(g.x,g.y-40,'定身！','#ffd28a')}else{g.slowT=Math.max(g.slowT,2.2*ccM(g));ft(g.x,g.y-40,'緩速','#7fe0ff')}}}
-  G.flashes.push({x:h.x,y:h.y,age:0,strong,R,a,half:FLASH_HALF});fxP(h.x,h.y,{n:strong?26:14,c:strong?'#fff3c0':'#ffffff',sh:'line',a,spread:FLASH_HALF*2,sp:R*2.4,life:.35,sz:1.8,drag:3});sfx(h,strong?8:0,strong?1600:1200,strong?400:600,.15,strong?.07:.04,'triangle');return n}
+  G.flashes.push({x:h.x,y:h.y,age:0,strong,R,a,half:FLASH_HALF});fxP(h.x,h.y,{n:strong?26:14,c:strong?'#fff3c0':'#ffffff',sh:'line',a,spread:FLASH_HALF*2,sp:R*2.4,life:.35,sz:1.8,drag:3});snd('shutter',h,strong?8:5);return n}
 const ghostInFlash=h=>G.ghosts.some(g=>dist(h,g)<FLASH_R*T+g.r&&los(h.x,h.y,g.x,g.y));
 function useSkill(h){
   if(h.skillCd>0||h.state!=='alive')return false;
   if(h.silenceT>0){if(!h.ai)ft(h.x,h.y-30,'被封印了！','#c9a0ff');return false}
   CUR=h;
   if(h.skill==='boost'){h.boostT=boostDur();h.skillCd=boostCd();sfx(h,0,300,700,.18,.08,'triangle')}
-  else if(h.skill==='blink'){blink(h);h.skillCd=blinkCd();sfx(h,6,900,300,.25,.07,'sine')}
+  else if(h.skill==='blink'){blink(h);h.skillCd=blinkCd();snd('poof',h,6)}
   else if(h.skill==='stealth'){h.stealthT=stealthDur();h.skillCd=stealthCd();sfx(h,0,500,250,.3,.06,'triangle')}
   else if(h.skill==='leap'){const g=nearestGhost(h)||G.ghosts[0];let an;
     if(!h.ai&&Math.hypot(h.dir.x,h.dir.y)>.2)an=Math.atan2(h.dir.y,h.dir.x);
@@ -129,14 +145,15 @@ function useSkill(h){
     flashBurst(h,true);h.skillCd=snareCd()}
   else if(h.skill==='repel'){const R=REPEL_R*T,an=aimAt(h,R);const hit=G.ghosts.filter(g=>inCone(h,g,R,an,SPRAY_HALF));
     if(!hit.length){if(!h.ai)ft(h.x,h.y-30,'鬼不在噴霧範圍','#aaa');return false}
-    h.face=an;for(const g of hit){pushGhost(h,repelDist()*T,.8,g);ft(g.x,g.y-40,'麻醉！','#ffe08c')}h.skillCd=repelCd();G.flashes.push({x:h.x,y:h.y,age:0,spray:true,R,a:an,half:SPRAY_HALF});fxP(h.x,h.y,{n:22,c:'#c8ffd8',sh:'smoke',add:false,a:an,spread:SPRAY_HALF*2,sp:R*2.2,life:.7,sz:4,grow:12});sfx(null,0,880,330,.35,.08,'sine')}
+    h.face=an;for(const g of hit){pushGhost(h,repelDist()*T,.8,g);ft(g.x,g.y-40,'麻醉！','#ffe08c')}h.skillCd=repelCd();G.flashes.push({x:h.x,y:h.y,age:0,spray:true,R,a:an,half:SPRAY_HALF});fxP(h.x,h.y,{n:22,c:'#c8ffd8',sh:'smoke',add:false,a:an,spread:SPRAY_HALF*2,sp:R*2.2,life:.7,sz:4,grow:12});snd('spray',h,8)}
   else if(h.skill==='barrier'){const g=nearestGhost(h,7*T);let an=g?Math.atan2(g.y-h.y,g.x-h.x):h.face+Math.PI;let bx=h.x,by=h.y;
     for(let k=0;k<8;k++){const nx=bx+Math.cos(an)*4,ny=by+Math.sin(an)*4;if(collideW(nx,ny,6))break;bx=nx;by=ny}
-    G.barriers.push({x:bx,y:by,t:barrierDur(),max:barrierDur()});h.skillCd=barrierCd();sfx(h,7,300,200,.25,.08,'square')}
+    G.barriers.push({x:bx,y:by,t:barrierDur(),max:barrierDur()});h.skillCd=barrierCd();snd('board',h,7)}
   else if(h.skill==='flare'){G.flareT=flareDur();G.flareFx=1;G.flareP={x:h.x,y:h.y};h.skillCd=flareCd();h.sprintT=flareDur();for(const o of G.humans)if(o.ai&&o.state==='alive'&&o!==h)o.think=0;
     addLog(`${h.name} 發射照明彈！鬼的位置全部暴露`,'#fff3b0');sfx(null,0,1400,700,.5,.06,'sine')}
+  else if(h.skill==='cam'){if(!placeCam(h))return false;h.skillCd=camCd()}
   else if(h.skill==='double'){castDouble(h);h.skillCd=doubleCd()}
-  else if(h.skill==='charge'){h.chargeT=chargeDur();h.chargeHit=false;h.skillCd=chargeCd();sfx(h,0,180,420,.3,.08,'sawtooth')}
+  else if(h.skill==='charge'){h.chargeT=chargeDur();h.chargeHit=false;h.skillCd=chargeCd();snd('whoosh',h,6)}
   else if(h.skill==='ward'){G.wards.push({x:h.x,y:h.y,t:wardDur(),max:wardDur()});h.skillCd=wardCd();sfx(h,7,520,1040,.4,.06,'sine')}
   return true}
 const sabTarget=g=>G.tasks.find(t=>!t.done&&t.prog>0.01&&(t.lost||0)<SAB_MAX-1e-3&&dist(t,g)<taskR(t)+4);

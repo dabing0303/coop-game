@@ -41,3 +41,7 @@ function ghoPic(k,off){const id='g'+k+(off?1:0);if(PIC[id])return PIC[id];const 
 const ghoImg=(k,off)=>`<img src="${ghoPic(k,off)}" alt="">`;
 /* 蛛網 */
 function webArt(m,r){m.save();m.scale(1,.85);m.lineWidth=1.3;for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;m.beginPath();m.moveTo(0,0);m.lineTo(Math.cos(a)*r,Math.sin(a)*r);m.stroke()}for(const q of[.3,.58,.85]){m.beginPath();for(let i=0;i<=8;i++){const a=i*Math.PI/4+.2;m[i?'lineTo':'moveTo'](Math.cos(a)*r*q,Math.sin(a)*r*q)}m.stroke()}m.restore()}
+
+/* 監視器：三腳架上的小攝影機，紅燈會閃；拍到鬼時紅燈一直亮 */
+function camArt(m,t,on){const O='#130c14';poly(m,[-9,7,-5,3,6,3,10,7,5,10,-5,10],'rgba(0,0,0,.4)');m.strokeStyle=O;m.lineWidth=4;m.beginPath();m.moveTo(0,-4);m.lineTo(-6,7);m.moveTo(0,-4);m.lineTo(6,7);m.moveTo(0,-4);m.lineTo(0,8);m.stroke();m.strokeStyle='#8b93a2';m.lineWidth=1.8;m.stroke();
+  m.save();m.translate(0,-9);m.rotate(Math.sin(t*.8)*.18);poly(m,[-8,-5,5,-5,5,4,-8,4],'#dfe5ec',O,1.4);poly(m,[-8,1,5,1,5,4,-8,4],'#9aa3b0');poly(m,[5,-3.5,10,-5,10,4,5,2.5],'#2a2f3c',O,1.2);rc(m,'#7fe0ff',8,-2.5,1.5,4);m.restore();if(on||t%1<.55){m.save();m.shadowColor='#ff3a2a';m.shadowBlur=10;rc(m,'#ff4a3a',-6,-13,3.5,3.5);m.restore()}}

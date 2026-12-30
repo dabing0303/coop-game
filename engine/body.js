@@ -51,7 +51,7 @@ function clawStart(z){if(z.cdT>0||z.biW>0||clawNo(z))return;z.biW=z.ai?CLAW.wind
 const clawAng=(z,a)=>Math.min(angDiff(a,z.aim??z.face),!z.ai&&Math.hypot(z.dir.x,z.dir.y)>.1?angDiff(a,Math.atan2(z.dir.y,z.dir.x)):9);
 function clawFind(z,reach,arc){let b=null,bd=1e9;for(const h of GAME.claw.prey()){if(!GAME.claw.can(z,h))continue;spots(z,h).forEach(([x,y],i)=>{const d=Math.hypot(x-z.x,y-z.y);if(d<z.r+h.r+reach+(i&&arc>3?3:0)&&d<bd&&(arc>3||clawAng(z,Math.atan2(y-z.y,x-z.x))<arc)&&los(z.x,z.y,h.x,h.y)){bd=d;b=h}})}return b}
 function clawStep(z,dt){const C=GAME.claw;if(clawNo(z)){z.biW=0;return}
-  if(z.biW>0){z.biW-=dt;if(z.biW<=0){z.biW=0;z.cdT=CLAW.cd;z.sw=.2;const h=clawFind(z,C.reach(z),CLAW.arc);if(h)C.hit(z,h);else{z.rec=Math.max(z.rec||0,z.ai?.25:.12);sfx(z,8,240,120,.08,.04,'triangle')}return}}
+  if(z.biW>0){z.biW-=dt;if(z.biW<=0){z.biW=0;z.cdT=CLAW.cd;z.sw=.2;const h=clawFind(z,C.reach(z),CLAW.arc);if(h)C.hit(z,h);else if(!(C.miss&&C.miss(z))){z.rec=Math.max(z.rec||0,z.ai?.25:.12);snd('swish',z,8)}return}}
   if(!(z.cdT>0)){const h=clawFind(z,CLAW.touch,9);if(h){z.biW=0;z.cdT=CLAW.cd;z.sw=.2;C.hit(z,h,true)}}}
 /* AI：看起來夠近就揮，距離用看的，會有撲空的時候 */
 function clawAI(z,h){if(!(z.cdT>0)&&!(z.biW>0)&&!(h.inv>.3)&&dist(z,h)<z.r+h.r+GAME.claw.reach(z)+6&&clickNow(z)){z.aim=aimAtMan(z,h);clawStart(z)}}

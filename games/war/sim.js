@@ -55,20 +55,20 @@ function hurt(o,d,a,kn,stun,by,k){if(!alive(o)||o.inv>0)return;if(o.arm>0){const
 /* 決戰時刻：到了設定的時間就不再復活，死掉就出局；已經在等復活的人還會再出來一次 */
 const finalOn=()=>!!(MODE&&FINAL&&G.time>=FINAL);
 function die(o,by,k){fell(o);o.hp=0;o.deaths++;by.kills++;o.useT=0;o.dir={x:0,y:0};o.path=[];o.tgt=null;o.sl[0]=null;o.rlT=o.arm=0;for(let i=1;i<4;i++)if(o.sl[i]&&isGun(o.sl[i].k)&&o.sl[i].a<=0)o.sl[i]=null;else dropSlot(o,i,true);o.state=MODE&&!o.vip&&!finalOn()?'dead':'gone';o.t=RESP;
-  addLog(`${by.name} 用${WPN[k].name}打倒了 ${o.vip?'守護對象 ':''}${o.name}`,TEAM[by.side].l,1);fxP(o.x,o.y,{n:18,c:'#8a1c2c',sp:140,life:.7,sz:3,add:false,g:200});sfx(o,14,260,60,.45,.07,'sawtooth')}
+  addLog(`${by.name} 用${WPN[k].name}打倒了 ${o.vip?'守護對象 ':''}${o.name}`,TEAM[by.side].l,1);fxP(o.x,o.y,{n:18,c:'#8a1c2c',sp:140,life:.7,sz:3,add:false,g:200});snd('scream',o,12)}
 /* 手槍子彈無限，但一匣 12 發，打完會自動換彈；換彈時切到別的武器就中斷 */
-function reload(u){const s=u.sl[0];if(!s||u.rlT>0||s.a>=WPN.pistol.ammo||u.useT>0)return;u.sel=0;u.rlT=WPN.pistol.rl;sfx(u,4,240,420,.12,.05,'square')}
+function reload(u){const s=u.sl[0];if(!s||u.rlT>0||s.a>=WPN.pistol.ammo||u.useT>0)return;u.sel=0;u.rlT=WPN.pistol.rl;snd('reload',u,4)}
 function fire(u,press){if(u.cdT>0||u.useT>0||u.stun>0)return;const s=held(u);if(!s||u.rlT>0&&s.k==='pistol')return;const W0=WPN[s.k];u.inv=0;
   if(W0.heal){if(!press)return;if(u.hp>=u.maxHp){if(!u.ai)ft(u.x,u.y-30,'血量已滿','#aaa');return}u.useT=W0.use;return}
   if(s.a<=0&&s.k==='pistol')return reload(u);
-  if(s.a<=0){if(press){u.cdT=.25;sfx(u,0,900,700,.04,.04,'square');if(!u.ai)ft(u.x,u.y-30,'沒子彈了','#ff8ca0')}return}
+  if(s.a<=0){if(press){u.cdT=.25;snd('click',u,1);if(!u.ai)ft(u.x,u.y-30,'沒子彈了','#ff8ca0')}return}
   s.a--;u.cdT=W0.cd;u.sw=.12;const hits=new Map();
   for(let p=0;p<(W0.pel||1);p++){const a=u.aim+(Math.random()-.5)*2*W0.spread,c=Math.cos(a),n=Math.sin(a);let D=cast(u.x,u.y,a,W0.range*T,opaque,new Set()),b=null;
     for(const o of G.humans){if(!foe(o,u)||!alive(o))continue;for(const[x,y]of spots(u,o)){const al=(x-u.x)*c+(y-u.y)*n;if(al>0&&al<D&&Math.abs((x-u.x)*n-(y-u.y)*c)<o.r+3){D=al;b=o}}}
     tracer(u.x+c*14,u.y+n*14-2,u.x+c*D,u.y+n*D-2,W0.c);if(b){const h=hits.get(b)||[0,a];h[0]+=W0.dmg;hits.set(b,h)}else fxP(u.x+c*D,u.y+n*D,{n:3,c:'#d8c8a8',sp:70,life:.25,sz:1.6})}
   for(const[o,[d,a]]of hits)hurt(o,d,a,W0.knock,0,u,s.k);
   fxP(u.x+Math.cos(u.aim)*16,u.y+Math.sin(u.aim)*16,{n:6,c:'#ffe6a0',a:u.aim,spread:.6,sp:200,life:.14,sz:2.6});shakeFor(s.k==='shotgun'||s.k==='sniper'?.4:.15,u);
-  sfx(u,W0.noise,s.k==='shotgun'?190:s.k==='rifle'?420:s.k==='sniper'?140:330,s.k==='sniper'?30:60,s.k==='shotgun'?.22:s.k==='sniper'?.34:.1,.08,'square');noise(u,W0.noise);if(s.a<=0&&s.k==='pistol')reload(u)}
+  snd('gun_'+s.k,u,W0.noise);noise(u,W0.noise);if(s.a<=0&&s.k==='pistol')reload(u)}
 /* 防彈衣走過去就穿上，不佔格子；還有護甲時，掉了 2 滴以上才會換新的 */
 function wear(u,it){if(u.arm>WPN.armor.arm-2)return false;u.arm=WPN.armor.arm;ft(u.x,u.y-30,'防彈衣 +'+u.arm,WPN.armor.c);fxRing(u.x,u.y,26,WPN.armor.c,.4,3);G.items=G.items.filter(x=>x!==it);sfx(u,0,420,700,.12,.05);return true}
 /* 守護玩法：在自己基地復活，手上有一把手槍，剛出來 2.5 秒不會受傷（開火就取消） */
@@ -86,7 +86,7 @@ function step(dt){STEP_DT=dt;if(G.brk>0){G.brk=Math.max(.01,G.brk-dt);if(G.brk<=
   /* 兩隊輪流先動，同時開槍時才公平 */
   G.odd=!G.odd;for(const u of G.odd?E:E.slice().reverse()){for(const k of['cdT','useT','rlT','inv','stun','hurtFx','sw'])if(u[k]>0){const was=u[k];u[k]=Math.max(0,u[k]-dt);
         if(k==='useT'&&u.useT===0&&was>0&&alive(u)){const s=held(u);if(s&&s.k==='med'){const a=Math.min(WPN.med.heal,u.maxHp-u.hp);u.hp+=a;u.sl[u.sel]=null;ft(u.x,u.y-30,'+'+a,'#5dff9a');fxP(u.x,u.y,{n:12,c:'#5dff9a',sh:'plus',sp:40,up:50,life:1,sz:3,jit:18,drag:1});sfx(u,5,520,780,.2,.06)}}}
-    if(u.rlT>0&&u.sel!==0)u.rlT=0;else if(u.rlT===0&&u.rl0&&u.sl[0]){u.sl[0].a=WPN.pistol.ammo;sfx(u,3,420,700,.07,.05,'square')}u.rl0=u.rlT>0;
+    if(u.rlT>0&&u.sel!==0)u.rlT=0;else if(u.rlT===0&&u.rl0&&u.sl[0]){u.sl[0].a=WPN.pistol.ammo;snd('click',u,3)}u.rl0=u.rlT>0;
     if(u.state==='dead'){u.t-=dt;if(u.t<=0)respawn(u);continue}
     if(!alive(u))continue;
     if(G.time<WAKE){u.dir={x:0,y:0};if(u.in)doneIn(u.in);if(!u.ai)u.face=u.aim;continue}

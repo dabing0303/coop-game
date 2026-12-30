@@ -36,7 +36,7 @@ function startMatch(players){
     humans.forEach((h,i)=>{h.pers=AIF.pers?HPERS[order[i%order.length]]:{name:'',det:1,flee:1,crowd:7,zone:0,avoid:0,rest:.5};const z=zones[i%zones.length];h.zone={x:z.cx*T+T/2,y:z.cy*T+T/2};h.exitPref=rnd(0,2);h.taskT=0;h.hitsTaken=0});
     const gp=shuffle(Object.keys(GPERS));ghosts.forEach((g,i)=>{g.persKey=gp[i];g.pers=GPERS[gp[i]];g.zone=i===0?1:0;g.visited={};g.waitT=0;g.waited=false})}
   const itemCands=[];{const sd0=bfs(tIdx(humans[0].x,humans[0].y)),noR=[rooms[0],rooms[1],rooms[RX],rooms[RX+1],gs];for(let i=0;i<W*H;i++){if(sd0[i]<0)continue;const tx=i%W,ty=(i/W)|0;if(noR.some(r=>Math.abs(tx-r.cx)<=RW/2&&Math.abs(ty-r.cy)<=RH/2))continue;if(collideW(tx*T+T/2,ty*T+T/2,11)||tasks.some(t=>Math.abs(t.tx-tx)+Math.abs(t.ty-ty)<2))continue;itemCands.push(i)}}
-  G={role,cls,humans,ghosts,tasks,items:[],itemCands,itemT:15,cargos,courierT:0,parts:[],shake:0,exit:null,exitCands,done:0,exitOpen:false,exitD:null,time:0,pings:[],graves:[],arrows:[],fts:[],wards:[],smokes:[],hooks:[],traps:[],doubles:[],wisps:[],flashes:[],barriers:[],flareT:0,flareFx:0,escaped:0,dead:0,ghostDowns:0,over:false,running:true,ff:false,player:mine,spectate:false,pulse:0,hb:0,warned:false,catchFx:0};
+  G={role,cls,humans,ghosts,tasks,items:[],itemCands,itemT:15,cargos,courierT:0,parts:[],shake:0,exit:null,exitCands,done:0,exitOpen:false,exitD:null,time:0,pings:[],graves:[],arrows:[],fts:[],wards:[],smokes:[],hooks:[],traps:[],doubles:[],wisps:[],flashes:[],barriers:[],cams:[],flareT:0,flareFx:0,escaped:0,dead:0,ghostDowns:0,over:false,running:true,ff:false,player:mine,spectate:false,pulse:0,hb:0,warned:false,catchFx:0};
   G.diff=pwText(conf);
   G.players=players;G.solo=players.length===1;G.conf=conf;
   for(const h of humans){h.maxHp+=pw('h','hp');h.hp=h.maxHp}for(const g of ghosts)g.drain=pw('g','blood');
@@ -54,18 +54,18 @@ function openExit(){
   showExits();if(REC)EV.push(['x',G.exits]);
   const ds=G.exits.map(e=>bfs(e.ty*W+e.tx));G.exitD=new Int16Array(W*H);for(let i=0;i<W*H;i++){let m=-1;for(const d of ds)if(d[i]>=0&&(m<0||d[i]<m))m=d[i];G.exitD[i]=m}
   G.ghosts.forEach((q,i)=>{const e=G.exits[i%G.exits.length];q.heard={x:e.x,y:e.y,t:G.time}});
-  sfx(null,0,440,880,.5,.09,'triangle')}
+  sfx(null,0,440,880,.5,.09,'triangle');snd('gate',null)}
 function touches(g,x,y,h,R){if(Math.hypot(x-h.x,y-h.y)<R)return true;if(!g.rem||!h.trail)return false;const t0=G.time-lagOf(g)-(h.rem?.05:0);return h.trail.some(p=>p[0]>=t0&&Math.hypot(x-p[1],y-p[2])<R+4)}
 /* 鬼打中人：扣血、吸血成長、解鎖能力，打完自己要停一下 */
 function gHit(g,h){if(h.fake)return popDouble(g,h);const P=G.player;
     const amb=g.cls==='shade'&&evo(g)&&g.lurkT>0;if(amb){g.lurkT=0;ft(g.x,g.y-56,'偷襲！','#c9a0ff')}const dmg=Math.min(gDmg(g)+(amb?3:0),h.hp);h.hp-=dmg;h.hitsTaken=(h.hitsTaken||0)+1;g.hits++;hitDone(g);g.dashT=0;h.stealthT=0;
     const beforeD=gD(g),dmgBefore=gDmg(g);g.drain+=dmg;ft(g.x,g.y-40,'吸血 +'+dmg,'#c9a0ff');
-    hitFx(h,g);sfx(null,0,900,180,.45,.08,'sawtooth');ft(h.x,h.y-24,'-'+dmg,'#ff3b55');fxP(h.x,h.y,{n:18,c:'#ff3b55',sp:200,life:.5,sz:2.5,g:200,add:false});fxP(h.x,h.y,{n:12,c:'#c9a0ff',sp:60,life:1.2,sz:2.5,tg:g});fxRing(g.x,g.y,26,'#c9a0ff',.4,3);
+    hitFx(h,g);snd('slash',h,12,1);ft(h.x,h.y-24,'-'+dmg,'#ff3b55');fxP(h.x,h.y,{n:18,c:'#ff3b55',sp:200,life:.5,sz:2.5,g:200,add:false});fxP(h.x,h.y,{n:12,c:'#c9a0ff',sp:60,life:1.2,sz:2.5,tg:g});fxRing(g.x,g.y,26,'#c9a0ff',.4,3);
     const unlock=Object.keys(UNLOCK).filter(k=>beforeD<UNLOCK[k]&&gD(g)>=UNLOCK[k]).map(k=>({dash:SKG[gC(g).skill],sense:'感知',howl:'鬼嚎'})[k])[0];
     const dmgUp=gDmg(g)>dmgBefore;
     if(beforeD<T_RADAR&&gD(g)>=T_RADAR){addLog(`你覺醒「狩獵本能」：小地圖顯示 ${RADAR_R} 格內的人！`,'#ff3b55',!g.ai,g);addLog(`「${gC(g).name}」覺醒「狩獵本能」：小地圖顯示 ${RADAR_R} 格內的人！`,'#ff3b55',1,'h')}
     if(beforeD<T_EVO&&gD(g)>=T_EVO){fxRing(g.x,g.y,90,'#ff3b55',1.1,5);fxP(g.x,g.y,{n:40,c:'#ff3b55',sp:260,life:1,sz:3})}if(beforeD<T_EVO&&gD(g)>=T_EVO){addLog(`你的「${SKG[gC(g).skill]}」進化了：${GEVO[g.cls]}`,'#ff3b55',!g.ai,g);addLog(`「${gC(g).name}」的「${SKG[gC(g).skill]}」進化了：${GEVO[g.cls]}`,'#ff3b55',1,'h')}
-    if(h.hp<=0){fxP(h.x,h.y,{n:10,c:'#5a0a18',sh:'smoke',add:false,sp:30,life:2.5,sz:6,grow:6,drag:4});fxRing(h.x,h.y,40,'#ff3b55',.7,4);h.state='downed';h.downT=downMax(h);h.revP=0;h.working=false;h.reviving=null;h.stealthT=0;g.kills++;addLog(`${h.name}（${CLS[h.cls].name}）倒地了！${downMax(h)} 秒內救起他`,'#ff3b55');addLog('你倒地了…等隊友來救你','#ff8c5a',!h.ai,h)}
+    if(h.hp<=0){fxP(h.x,h.y,{n:10,c:'#5a0a18',sh:'smoke',add:false,sp:30,life:2.5,sz:6,grow:6,drag:4});fxRing(h.x,h.y,40,'#ff3b55',.7,4);h.state='downed';snd('scream',h,14,1);h.downT=downMax(h);h.revP=0;h.working=false;h.reviving=null;h.stealthT=0;g.kills++;addLog(`${h.name}（${CLS[h.cls].name}）倒地了！${downMax(h)} 秒內救起他`,'#ff3b55');addLog('你倒地了…等隊友來救你','#ff8c5a',!h.ai,h)}
     else{h.inv=4;h.flee=3;h.mem={x:g.x,y:g.y};h.skillCd=0;if(h===P||g===P||G.role==='h')addLog(`${h.name} 被抓傷 -${dmg}，剩 ${h.hp} 血`,'#ff8c5a')}
     if(h.cls==='thief'&&h.state==='alive'){blindGhost(g,3,.45,'煙霧！',h);G.smokes.push({x:h.x,y:h.y,age:0})}
     if(unlock)addLog(`你解鎖技能「${unlock}」！`,'#c9a0ff',!g.ai,g);}
@@ -94,7 +94,7 @@ function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem
       if(k.d>k.R*T||opaque(tile(k.x),tile(k.y))){k.done=true;break}
       for(const h of bodies()){if(h.state!=='alive'||h.inv>0||phase(h)||inWard(h))continue;if(touches(g,k.x,k.y,h,h.r+7)){k.done=true;if(h.fake){popDouble(g,h);break}
         const a=Math.atan2(g.y-h.y,g.x-h.x);for(let j=0;j<90;j++){if(dist(h,g)<h.r+g.r+3)break;const nx=h.x+Math.cos(a)*4,ny=h.y+Math.sin(a)*4;if(collideW(nx,ny,h.r))break;h.x=nx;h.y=ny}
-        h.slow=Math.max(h.slow,1.2);if(k.evo)h.rootT=Math.max(h.rootT,.8);h.stealthT=0;h.path=[];h.think=0;ft(h.x,h.y-30,'被鉤住！','#ff8c5a');fxP(h.x,h.y,{n:16,c:'#ff8c5a',sh:'line',sp:240,life:.4,sz:2});shakeFor(.6,h);sfx(null,0,500,160,.25,.07,'square');if(!h.ai||!g.ai)addLog(`${h.name} 被鎖鏈鉤拉了過去！`,'#ff8c5a');break}}}}
+        h.slow=Math.max(h.slow,1.2);if(k.evo)h.rootT=Math.max(h.rootT,.8);h.stealthT=0;h.path=[];h.think=0;ft(h.x,h.y-30,'被鉤住！','#ff8c5a');fxP(h.x,h.y,{n:16,c:'#ff8c5a',sh:'line',sp:240,life:.4,sz:2});shakeFor(.6,h);snd('chain',h,12,1);if(!h.ai||!g.ai)addLog(`${h.name} 被鎖鏈鉤拉了過去！`,'#ff8c5a');break}}}}
   G.hooks=G.hooks.filter(k=>!k.done);
   // 咒術師追魂靈
   for(const w of G.wisps){w.life-=dt;const h=w.tg;if(!h||h.state!=='alive'||hidden(h)||still(h)){w.life=Math.min(w.life,.3);continue}
@@ -104,11 +104,11 @@ function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem
     const sp=(w.sp||WISP_SPD)*dt;w.x+=dx/d*sp;w.y+=dy/d*sp}
   G.wisps=G.wisps.filter(w=>w.life>0);
   // 咒術師陷阱
-  webStep(dt);
+  webStep(dt);camStep(dt);
   // 保全衝撞撞暈
   for(const g of GH)for(const h of G.humans)if(h.state==='alive'&&h.chargeT>0&&!h.chargeHit&&dist(h,g)<h.r+g.r+6){h.chargeHit=true;g.stun=Math.max(g.stun,1.3*ccM(g));g.dashT=0;
     const a=Math.atan2(g.y-h.y,g.x-h.x);for(let k=0;k<Math.round(10*ccM(g));k++){const nx=g.x+Math.cos(a)*3,ny=g.y+Math.sin(a)*3;if(collideW(nx,ny,g.r))break;g.x=nx;g.y=ny}
-    ft(g.x,g.y-30,'撞暈！','#ffd28a');fxP(g.x,g.y,{n:18,c:'#ffd28a',sh:'line',sp:280,life:.4,sz:2.5});fxRing(g.x,g.y,40,'#ffd28a',.5);shakeFor(.5,h,g);sfx(null,0,160,80,.25,.09,'square');if(!h.ai||!g.ai)addLog(`${h.name} 衝撞撞暈了鬼！`,'#ffd28a')}
+    ft(g.x,g.y-30,'撞暈！','#ffd28a');fxP(g.x,g.y,{n:18,c:'#ffd28a',sh:'line',sp:280,life:.4,sz:2.5});fxRing(g.x,g.y,40,'#ffd28a',.5);shakeFor(.5,h,g);snd('thud',g,12,1);if(!h.ai||!g.ai)addLog(`${h.name} 衝撞撞暈了鬼！`,'#ffd28a')}
   // 攝影師自動閃光燈
   for(const h of G.humans){if(h.state!=='alive'||h.cls!=='archer'||h.arrowCd>0)continue;
     if(ghostInFlash(h)){flashBurst(h,false);h.arrowCd=ARROW_CD}}
@@ -144,7 +144,7 @@ function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem
       const ok=q=>q&&q.ai&&q.state==='alive'&&!q.carry;if(G.exitOpen){c.courier=null;continue}if(ok(c.courier))continue;
       const cd=bfs(tIdx(c.x,c.y));let best=null,bd=1e9;for(const q of G.humans){if(!ok(q)||G.cargos.some(o=>o!==c&&o.courier===q))continue;const v=cd[tIdx(q.x,q.y)];if(v>=0&&v<bd){bd=v;best=q}}c.courier=best}}
   // 鬼攻擊
-  if(!G.awoke&&G.time>=GRACE){G.awoke=true;addLog('鬼甦醒了！獵捕開始','#ff3b55',1);sfx(null,0,140,70,.8,.09,'sawtooth')}
+  if(!G.awoke&&G.time>=GRACE){G.awoke=true;addLog('鬼甦醒了！獵捕開始','#ff3b55',1);snd('growl',null)}
   for(const g of GH){for(const k of['cdT','sw','rec','hitT'])g[k]=Math.max(0,g[k]-dt);clawStep(g,dt)}
   // 倒地與救援
   for(const h of G.humans){if(h.state!=='downed')continue;

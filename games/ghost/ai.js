@@ -5,7 +5,7 @@ function humanThink(h){
   {const w=G.wisps.find(w=>w.tg===h&&Math.hypot(w.x-h.x,w.y-h.y)<2.2*T);if(w&&h.skillCd<=0&&['charge','blink','stealth'].includes(h.skill))useSkill(h)}
   /* 看得到的範圍不超過玩家的視野；膽小的早點警覺，大膽的靠近了才理會。
      跟玩家一樣，鬼靠近時聽得到心跳、看得到紅色箭頭，所以先有警覺；等真的看見鬼，只要再慢一小拍就會跑 */
-  const inEye=q=>{const dq=dist(h,q);return dq<Math.min(hVis(h),(gDetect(q)+(h.cls==='scout'?2:0)+(lvOf(h)-1)*LV_VIS)*h.pers.det)*T&&los(h.x,h.y,q.x,q.y)||dq<(q.lurkT>0?1:1.8)*T||lit(q)&&dq<9*T};
+  const inEye=q=>{const dq=dist(h,q);return dq<Math.min(hVis(h),(gDetect(q)+(h.cls==='scout'?2:0)+(lvOf(h)-1)*LV_VIS)*h.pers.det)*T&&los(h.x,h.y,q.x,q.y)||dq<(q.lurkT>0?1:1.8)*T||lit(q)&&dq<9*T||q.camT>0&&dq<(h.skill==='cam'?9:6.5)*T};      // 監視器拍到的鬼，小地圖上看得到
   for(const q of noticed(h,G.ghosts.filter(q=>inEye(q)||dist(h,q)<gSenseR(q)*T),h.working,true)){const dq=dist(h,q),e=h.eyeT||(h.eyeT={});if(!inEye(q)){delete e[q.gi];continue}e[q.gi]??=G.time+hand.react*(.35+Math.random()*.35);if(G.time<e[q.gi])continue;h.sawT=G.time;
     if(h.stealthT>0&&dq>1.6*T){/* 隱身中：照常行動 */}
     else if(h.flee<=0||!h.mem||dq<Math.hypot(h.x-h.mem.x,h.y-h.mem.y)){h.flee=(2+Math.random()*1.2)*h.pers.flee;h.mem={x:q.x,y:q.y,t:G.time}}}
@@ -47,11 +47,13 @@ function humanThink(h){
     if(dist(h,priest)>HEAL_R*T*.7){const m=lastSaw(h,priest,40);if(Math.hypot(m.x-h.x,m.y-h.y)<40&&!eye(priest))delete h.mates[priest.i];h.path=buildPath(sd,tIdx(m.x,m.y))}else h.path=[];
     return}
   h.resting=false;
+  /* 工程師：在任務旁邊或窄門口裝監視器；三台都裝了就偶爾換地方 */
+  if(h.skill==='cam'&&h.skillCd<=0&&!(h.silenceT>0)&&Math.random()<.35&&!G.cams.some(c=>dist(c,h)<6*T)&&(camsOf(h).length<CAM.max||Math.random()<.12)){const x=tile(h.x),y=tile(h.y);if(G.tasks.some(t=>!t.done&&dist(t,h)<2.5*T)||opaque(x-1,y)&&opaque(x+1,y)||opaque(x,y-1)&&opaque(x,y+1))useSkill(h)}
   let t=G.tasks[h.taskIdx];
   if(!t||t.done||(AIF.task&&dist(h,t)>14&&G.time-h.taskT>8)){const P=h.pers,mem=h.mem&&G.time-(h.mem.t||0)<12?h.mem:null;let bc=1e9,bi=-1;
     G.tasks.forEach((tk,i)=>{if(tk.done)return;const dd=sd[tk.ty*W+tk.tx];if(dd<0)return;
       const crowd=G.humans.filter(o=>o!==h&&o.state==='alive'&&o.taskIdx===i&&lastSaw(h,o,12)).length,near=G.humans.filter(o=>o!==h&&o.state==='alive'&&lastSaw(h,o,12)&&dist(o,tk)<4*T).length;
-      const c=AIF.task?dd+crowd*P.crowd+near*P.crowd*.5+P.zone*dist(tk,h.zone)/T+(mem&&dist(tk,mem)<5*T?P.avoid:0)+Math.random()*3:dd+crowd*7+Math.random()*3;if(c<bc){bc=c;bi=i}});
+      const c=AIF.task?dd+crowd*P.crowd+near*P.crowd*.5+P.zone*dist(tk,h.zone)/T+(mem&&dist(tk,mem)<5*T?P.avoid:0)+(G.ghosts.some(q=>q.camT>0&&dist(q,tk)<6*T)?6+P.avoid*.5:0)+Math.random()*3:dd+crowd*7+Math.random()*3;if(c<bc){bc=c;bi=i}});
     h.taskIdx=bi;h.taskT=G.time;t=G.tasks[bi]}
   if(!t){h.path=[];return}
   if(dist(h,t)<(t.big?28:14)){h.working=true;h.path=[]}else h.path=buildPath(sd,t.ty*W+t.tx);
@@ -76,17 +78,17 @@ function hurtGhost(d,msg){const g=G.ghosts[0];if(g.down>0)return;g.hp-=d;g.hurtF
 function ghostSkill(g,s){
   if(!has(g,s)||g.down>0)return false;
   if(s==='dash'&&g.dashCd<=0&&g.stun<=0){const k=gC(g).skill;
-    if(k==='dash'){g.dashT=.35;fxRing(g.x,g.y,30,'#ff5577',.35,3);sfx(g,0,200,90,.2,.08,'sawtooth')}
+    if(k==='dash'){g.dashT=.35;fxRing(g.x,g.y,30,'#ff5577',.35,3);snd('whoosh',g,8)}
     else if(k==='lurk'){g.lurkT=lurkDur(g)*(evo(g)?1.5:1);sfx(g,0,300,120,.4,.06,'triangle')}
-    else if(k==='hook'){const a=g.aim!=null?g.aim:g.face;{const sp=evo(g)?760:580;G.hooks.push({x:g.x,y:g.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,sp,R:hookR(g),evo:evo(g),d:0,owner:g})}g.aim=null;sfx(null,0,260,520,.2,.06,'square')}
+    else if(k==='hook'){const a=g.aim!=null?g.aim:g.face;{const sp=evo(g)?760:580;G.hooks.push({x:g.x,y:g.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,sp,R:hookR(g),evo:evo(g),d:0,owner:g})}g.aim=null;snd('chain',g,10,1)}
     else if(k==='wisp'){const tgs=G.humans.filter(h=>h.state==='alive'&&!hidden(h)&&!still(h)&&dist(h,g)<WISP_R*T).sort((a,b)=>dist(a,g)-dist(b,g)).slice(0,evo(g)?2:1);
       if(!tgs.length){if(!g.ai)ft(g.x,g.y-30,'附近沒有目標','#aaa');return false}
-      for(const tg of tgs)G.wisps.push({x:g.x,y:g.y-6,tg,life:WISP_LIFE,owner:g,trail:[],sp:evo(g)?215:WISP_SPD});sfx(null,0,700,300,.35,.06,'sine')}
+      for(const tg of tgs)G.wisps.push({x:g.x,y:g.y-6,tg,life:WISP_LIFE,owner:g,trail:[],sp:evo(g)?215:WISP_SPD});snd('wisp',g,12,1)}
     else if(k==='web'){if(!layWeb(g))return false}
     g.dashCd=dashCd(g)*(k==='dash'&&evo(g)?.5:1);return true}
   if(s==='sense'&&g.senseCd<=0){g.senseT=senseDur(g);g.senseCd=senseCd(g);for(const h of bodies())if(h.state==='alive'&&!hidden(h)&&!still(h))G.pings.push({x:h.x,y:h.y,age:0,big:1});if(G.role==='h')addLog('鬼發動了「感知」——位置被看穿了！','#ff3b55');return true}
   if(s==='howl'&&g.howlCd<=0){g.howlCd=howlCd(g);g.howlFx=1;let n=0;for(const h of G.humans)if(h.state==='alive'&&dist(h,g)<5*T){h.slow=2.5;n++;if(h.ai){h.flee=2.5;h.mem={x:g.x,y:g.y}}}
-    sfx(null,0,500,120,.6,.09,'sawtooth');addLog(n?`鬼嚎！${n} 人被嚇得腿軟`:'鬼嚎響徹四周…','#ff3b55');return true}
+    snd('howl',g,20,1);addLog(n?`鬼嚎！${n} 人被嚇得腿軟`:'鬼嚎響徹四周…','#ff3b55');return true}
   return false}
 function playerGhost(g){const I=g.in||(g.in=blankIn());if(G.time<GRACE){g.dir={x:0,y:0};doneIn(I);return}g.dir=g.down>0?{x:0,y:0}:I.d;
 if(I.a!=null)g.aim=I.a;if(I.A)clawStart(g);if(I.S){ghostSkill(g,'dash')}if(I.Q)ghostSkill(g,'sense');if(I.R)ghostSkill(g,'howl');doneIn(I)}
@@ -121,6 +123,8 @@ function ghostThink(g){
   {let bi=null,bv=11;for(const it of G.items){const v=sd[it.ty*W+it.tx];if(v>=0&&v<bv&&gSeesP(g,it)){bv=v;bi=it}}if(bi){g.path=buildPath(sd,bi.ty*W+bi.tx);return}}
   {const dn=G.humans.find(h=>h.state==='downed'&&dist(h,g)<6*T&&g.aware&&g.aware[h.i]);
     if(dn&&g.persKey!=='sweep'&&dn.downT>4){if(dist(dn,g)>2.2*T)g.path=buildPath(sd,tIdx(dn.x,dn.y));else g.path=[];return}}
+  /* 沒在追人時，看到監視器就過去打壞 */
+  {const c=camNear(g,CAM.see*T);if(c&&(G.time-(g.camAt||0)>6||g.camGo===c)){if(g.camGo!==c){g.camGo=c;g.camAt=G.time}if(G.time-g.camAt<6){if(dist(c,g)<g.r+26){g.aim=Math.atan2(c.y-g.y,c.x-g.x);g.face=g.aim;g.path=[];if(clickNow(g))clawStart(g)}else g.path=buildPath(sd,tIdx(c.x,c.y));return}}}
   for(const k of['lastSeen','heard']){const m=g[k];if(m&&G.time-m.t<(k==='heard'?g.pers.mem*2:g.pers.mem)){const ti=tIdx(m.x,m.y);if(sd[ti]<=1)g[k]=null;else{g.path=buildPath(sd,ti);return}}}
   if(g.patrol>=0&&sd[g.patrol]>=0&&sd[g.patrol]<=1){
     const ri=rooms.findIndex(r=>Math.abs(r.cx-g.patrol%W)<=RW/2&&Math.abs(r.cy-((g.patrol/W)|0))<=RH/2);if(ri>=0)g.visited[ri]=G.time;

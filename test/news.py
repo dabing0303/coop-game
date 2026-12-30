@@ -20,7 +20,7 @@ async def main():
     await f.click('#newsBtn');await f.evaluate("window.__E('begin()')");await P.wait_for_timeout(900);ok('開打時自動關掉',not await vis())
     await P.goto(U);ok('重新整理後記得看過',not await dot(P));await P.evaluate("localStorage.setItem('mini-news','舊的')");await P.reload();ok('有新公告又亮紅點',await dot(P));await P.click('#newsBtn');ok('首頁打得開',await vis())
     ok('本地顯示未上版',(await P.inner_text('#newsList h2'))=='未上版（測試中）');await P.screenshot(path='out/news_wip.png')
-    for d,want in(('2026-12-30T09:00:00Z','未上版（測試中）|版本 2026/12/30 16:01|版本 2026/12/30 15:41|版本 2026/12/30 12:54|2026/12/29|2026/12/28'),('2026-12-30T16:30:00Z','未上版（測試中）|2026/12/30|2026/12/29|2026/12/28'),('2027-01-05T09:30:00Z','未上版（測試中）|2026/12/30|2026/12/29'),('2027-03-01T00:00:00Z','未上版（測試中）')):
+    for d,want in(('2026-12-30T09:00:00Z','未上版（測試中）|版本 2026/12/30 17:52|版本 2026/12/30 16:01|版本 2026/12/30 15:41|版本 2026/12/30 12:54|2026/12/29|2026/12/28'),('2026-12-30T16:30:00Z','未上版（測試中）|2026/12/30|2026/12/29|2026/12/28'),('2027-01-05T09:30:00Z','未上版（測試中）|2026/12/30|2026/12/29'),('2027-03-01T00:00:00Z','未上版（測試中）')):
       Q=await (await b.new_context(viewport={'width':1180,'height':1000})).new_page();Q.on('pageerror',lambda e:print('ERR',str(e)[:300]));await Q.clock.set_fixed_time(d);await Q.goto(U);await Q.click('#newsBtn');L='|'.join(await Q.locator('#newsList h2').all_inner_texts());ok(d+' '+L,L==want)
       if 'T16' in d: await Q.add_style_tag(content='#newsCard{height:980px!important;max-height:none!important}');await Q.screenshot(path='out/news_merge.png')
       await Q.close()

@@ -298,3 +298,18 @@ body.mob #spec{transform:translateX(-50%) scale(.8);transform-origin:50% 100%}
 
 /* 終結鏡頭：先把介面收起來 */
 body.fin .hud,body.fin #hudR,body.fin #hudL,body.fin #hint,body.fin #log,body.fin #ban,body.fin #spec,body.fin #ff,body.fin #touch,body.fin #menuGear{opacity:0!important;pointer-events:none!important;transition:opacity .15s}
+
+/* 字體大小、語言 */
+#uiRows{display:grid;gap:12px}.urow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;font-weight:900}.urow>span{white-space:nowrap;min-width:6em}
+.useg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:#0d0a12;border-radius:10px;padding:4px}.useg button{font:inherit;font-weight:700;font-size:14px;color:var(--mu);background:none;border:0;border-radius:7px;padding:6px 4px;cursor:pointer;white-space:nowrap}.useg button:hover{color:var(--ink)}.useg button.on{background:#2f273d;color:var(--ink)}.useg button:focus-visible{outline:2px solid var(--amber)}
+/* 英文比較長：技能名可以折成兩行 */
+html[lang=en] .slot em{white-space:normal;width:max-content;max-width:76px;text-align:center;line-height:1.1}html[lang=en] .slot.sm em{max-width:56px}
+/* 選角色的格子放不下太大的字；英文再小一點 */
+#picks .pk2{font-size:calc(var(--fc,1)*15PX)!important;line-height:1.15;gap:6px;padding:7px 5px}html[lang=en] #picks .pk2{font-size:12PX!important;white-space:normal;text-align:left}
+html[lang=en] #picks.g .pk2{font-size:calc(var(--fc,1)*14PX)!important}
+/* 固定寬度的標題欄跟著字級變寬，英文再寬一點 */
+:root{--lw:0px}html[lang=en]{--lw:16px}
+#specBox,#pwBox{grid-template-columns:calc(66px*var(--fs,1) + var(--lw)) 1fr!important}#specBox{grid-template-columns:calc(66px*var(--fs,1) + var(--lw)) 1fr 1fr!important}
+.drow2{grid-template-columns:calc(48px*var(--fs,1) + var(--lw)*2) minmax(0,1fr)}
+.vit{width:calc(236px*(.4 + .6*var(--fs,1)));height:auto;min-height:64px}.vit .nx,.vit .vs{flex-shrink:0}.vit .nx>:first-child{overflow:hidden;text-overflow:ellipsis}
+.krow button{min-width:calc(84px/var(--fs,1))}#setM .scard{width:min(480px,100%)}

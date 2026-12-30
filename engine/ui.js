@@ -13,7 +13,7 @@ function slot(o){const cd=o.on!==false&&o.cd>0,cls=['slot',o.sm&&'sm',o.on===fal
 function ban(t,sub,c){const b=$('ban');b.innerHTML=`<b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:''}`;b.style.setProperty('--c',c);b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
 const PIC={};
 const KM='\u0001',kh=a=>KM+kn(a)+KM;
-function setHint(t){const e=$('hint');if(e._t===t)return;e._t=t;e.style.display=t?'flex':'none';if(!t)return;
+function setHint(t){const e=$('hint');t=t&&UI18.lang()==='en'?UI18.tr(t):t;if(e._t===t)return;e._t=t;e.style.display=t?'flex':'none';if(!t)return;
   const p=/(\d+)%$/.exec(t);e.textContent='';e.style.setProperty('--p',p?p[1]+'%':'0%');e.classList.toggle('pg',!!p);
   t.split(KM).forEach((x,i)=>{if(i%2){const b=document.createElement('b');b.textContent=x;e.append(b)}else if(x.trim())e.append(x.trim())})}
 function resize(){DPR=Math.min(2,devicePixelRatio||1)*QS;VW=innerWidth;VH=innerHeight;document.body.classList.toggle('mob',isTouch||VH<540);document.body.classList.toggle('tch',isTouch);$('rot').style.display=(isTouch&&VH>VW)?'grid':'none';const rl=$('rules');if(rl&&!isTouch&&VH>=540&&!rl.dataset.set){rl.open=true;rl.dataset.set=1}cv.width=VW*DPR;cv.height=VH*DPR;cv.style.width=VW+'px';cv.style.height=VH+'px';FOGK=DPR>1.4?.35:.5;FX_MAX=document.body.classList.contains('mob')?400:900;fog.width=Math.ceil(cv.width*FOGK);fog.height=Math.ceil(cv.height*FOGK)}
@@ -21,14 +21,16 @@ addEventListener('resize',resize);
 addEventListener('orientationchange',()=>setTimeout(resize,200));
 resize();
 $('fsBtn').addEventListener('click',async()=>{audio();try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}setTimeout(resize,300)});
-function syncVol(){$('volR').value=Math.round(VOL*100);$('volV').textContent=Math.round(VOL*100)+'%';$('muteBtn').textContent=VOL>0?'🔊':'🔇';try{localStorage.setItem('gh_vol',VOL)}catch(e){}}
+function syncVol(){$('volR').value=Math.round(VOL*100);$('volV').textContent=Math.round(VOL*100)+'%';$('muteBtn').textContent=VOL>0?'🔊':'🔇';$('ambR').value=Math.round(AMB*100);$('ambV').textContent=Math.round(AMB*100)+'%';try{localStorage.setItem('gh_vol',VOL);localStorage.setItem('gh_amb',AMB)}catch(e){}if(SM)SM.out.gain.value=VOL}
 function inGame(){return G&&G.running&&$('menu').style.display==='none'}
 function openSet(){audio();syncVol();mouse.on=mouse.mv=false;const ig=inGame();$('homeBtn').style.display=ig&&HOST?'':'none';$('homeBtn').textContent='結束這場，回待機室';$('homeBtn').dataset.c='';$('quitBtn').style.display=ig?'':'none';$('setClose').textContent=ig?'繼續遊戲':'完成';$('setT').textContent=ig?(G.solo&&HOST?'設定・遊戲已暫停':'設定（連線中不會暫停）'):'設定';if(ig){G.paused=G.solo&&HOST;for(const k in keys)keys[k]=false;joy.on=false;joy.dx=joy.dy=0}$('setM').style.display='grid'}
 function closeSet(){$('setM').style.display='none';if(G)G.paused=false}
+UI18.rows($('uiRows'));
 $('gearBtn').addEventListener('click',openSet);
 $('menuGear').addEventListener('click',openSet);
 $('setClose').addEventListener('click',closeSet);
 $('volR').addEventListener('input',e=>{VOL=+e.target.value/100;if(VOL>0)VOL_PREV=VOL;syncVol()});
+$('ambR').addEventListener('input',e=>{AMB=+e.target.value/100;syncVol()});
 $('volR').addEventListener('change',()=>tone(660,880,.12,.06));
 $('muteBtn').addEventListener('click',()=>{VOL=VOL>0?0:VOL_PREV;syncVol();tone(660,880,.12,.06)});
 $('homeBtn').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.c){b.dataset.c=1;b.textContent='確定結束這場？';return}goHome()});

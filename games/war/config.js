@@ -11,6 +11,7 @@ const ACT={up:['往上','m','up'],down:['往下','m','down'],left:['往左','m',
 const TEAM={h:{name:'藍隊',c:'#3f86e0',l:'#8fc4ff'},g:{name:'紅隊',c:'#d8443e',l:'#ff9a90'}},MODES=['殲滅','守護'],other=s=>s==='h'?'g':'h';
 const PWI=[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','走路速度',n=>`+${(n*1.5).toFixed(1)}%`],['hp','生命',n=>`+${n}`],['vis','視野',n=>`+${(n*.2).toFixed(1)} 格`]];
 const GAME={
+  mood:.35,      // 環境音的恐怖程度：這款是對戰，只留風聲和一點低鳴
   /* 比賽結束的終結鏡頭：大字、小字、顏色、是不是好結局 */
   finale(){const w=G.win,t=TEAM[w];return w==='d'?{title:'平手',sub:ROUNDS>1?'兩隊贏的回合一樣多':'兩隊同時倒下',c:'#ffd98a'}:{title:G.byTime?t.name+'獲勝':MODE?'守護失敗':'全隊殲滅',sub:(ROUNDS>1?`藍 ${G.rd.h}：${G.rd.g} 紅　`:'')+(G.byTime?'時間到':MODE?`${TEAM[other(w)].name}的守護對象倒下了，${t.name}獲勝`:`${t.name}獲勝`),c:t.l}},
   keepSide:true,

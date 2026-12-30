@@ -43,14 +43,14 @@ const watcher=(u,state)=>({...u,buf:[],path:[],dir:{x:0,y:0},i:-1,pid:ME,ai:fals
 const specHint=t=>G.watch?'比賽進行中，先觀戰。等這場結束就能一起玩':t;
 /* ---------- 每款共用的收送 ---------- */
 /* 事件裡用編號代表人：-1 沒有、字串是陣營、100 以上是 G.ghosts */
-const eid=e=>e==null?-1:typeof e==='string'?e:e.gi!=null?100+e.gi:e.i??-1,ent=c=>typeof c==='string'?c:c>=100?G.ghosts[c-100]:G.humans[c];
+const eid=e=>e==null?-1:typeof e==='string'?e:e.gi!=null?100+e.gi:e.i??(e.x!=null?[Math.round(e.x),Math.round(e.y)]:-1),ent=c=>typeof c==='string'?c:Array.isArray(c)?{x:c[0],y:c[1],kind:'o'}:c>=100?G.ghosts[c-100]:G.humans[c];
 const forMe=w=>w==null||w===G.player||typeof w==='string'&&w===sideOf(G.player);
 /* 房主收到朋友的位置：順便留一份帶時間的紀錄，畫面才平滑 */
 function moveIn(e,m){const n=v=>Number.isFinite(+v)?+v:0;e.x=clamp(n(m.x),T,W*T-T);e.y=clamp(n(m.y),T,H*T-T);if(e.rbTp!==e.tp||!e.rb){e.rb=[];e.rbTp=e.tp}const at=performance.now(),st=m.c?srcTime(e,n(m.c),at):at,l=e.rb[e.rb.length-1];if(!l||st>l[0]){e.rb.push([st,e.x,e.y,n(m.f)]);if(e.rb.length>12)e.rb.shift()}}
 function readMap(m){MAPK=m.mk||0;FL=m.fl&&m.fl.map(r=>[...r]);OB=m.ob&&m.ob.map(r=>[...r]);grid=m.grid.map(r=>Uint8Array.from(r,Number));rooms=m.rooms.map(([x0,y0])=>({x0,y0,cx:x0+(RW>>1),cy:y0+(RH>>1)}));gridVer++}
 /* 朋友端重播房主那邊發生的特效、聲音、訊息；onExit 收到出口打開 */
 function playEvents(ev,onExit){const un=v=>v===null?undefined:v;for(const e of ev){const k=e[0];if(k==='p')fxP(e[1],e[2],e[3].tg!=null?{...e[3],tg:ent(e[3].tg)}:e[3]);else if(k==='r')fxRing(...e.slice(1).map(un));else if(k==='f')ft(e[1],e[2],e[3],e[4]);else if(k==='l')addLog(e[1],e[2],1,e[3]===-1?null:ent(e[3]));
-    else if(k==='t')sfx(e[1]===-1?null:ent(e[1]),e[2],...e.slice(3).map(un));else if(k==='c')hitFx(ent(e[1]),ent(e[2]));else if(k==='k')shakeFor(e[1],...e[2].map(ent));else if(k==='b')tracer(e[1],e[2],e[3],e[4],e[5]);else if(k==='x'&&onExit)onExit(e)}}
+    else if(k==='t')sfx(e[1]===-1?null:ent(e[1]),e[2],...e.slice(3).map(un));else if(k==='s')snd(e[1],e[2]===-1?null:ent(e[2]),e[3],e[4]);else if(k==='c')hitFx(ent(e[1]),ent(e[2]));else if(k==='k')shakeFor(e[1],...e[2].map(ent));else if(k==='b')tracer(e[1],e[2],e[3],e[4],e[5]);else if(k==='x'&&onExit)onExit(e)}}
 /* 朋友端移動其他人：延遲 110ms 補間。near(e) 為真的（會抓人的）改成預測到「現在」，才不會看起來還有距離就被抓 */
 function followAll(dt,near){const P=G.player,now=performance.now();for(const e of G.ghosts.length?[...G.humans,...G.ghosts]:G.humans){if(e===P||!e.buf.length)continue;const pre=!!(near&&near(e)),p=sampleAt(e.buf,now+(pre?20:-110));
     if(pre&&e.sm===e.tp&&Math.hypot(p[0]-e.x,p[1]-e.y)<60&&!opaque(tile(p[0]),tile(p[1]))){const k=1-Math.exp(-dt*22);e.x+=(p[0]-e.x)*k+(e.vx||0)*dt*(1-k);e.y+=(p[1]-e.y)*k+(e.vy||0)*dt*(1-k)}else if(!pre||!opaque(tile(p[0]),tile(p[1]))){e.x=p[0];e.y=p[1]}

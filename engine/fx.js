@@ -1,6 +1,6 @@
 /* ---------- 特效粒子 ---------- */
 let FX_MAX=900;
-function sfx(who,R,...a){if(REC)EV.push(['t',eid(who),R,...a]);if(G&&(forMe(who)||R&&who&&who.kind&&dist(who,G.player)<R*T))tone(...a)}
+function sfx(who,R,...a){if(REC)EV.push(['t',eid(who),R,...a]);if(!G)return;const p=R||forMe(who)?hearAt(who,R||1):null;if(p){const q=SP;SP=p;tone(...a);SP=q}}
 function hitFx(h,g){if(REC)EV.push(['c',eid(h),eid(g)]);if(h===G.player||g===G.player){G.catchFx=1;fxShake(1)}}
 function shakeFor(v,...es){if(REC)EV.push(['k',v,es.map(eid)]);if(es.includes(G.player))fxShake(v)}
 function fxP(x,y,o){if(REC)EV.push(['p',Math.round(x),Math.round(y),o.tg?{...o,tg:eid(o.tg)}:o]);if(!G||!G.rendering||G.parts.length>FX_MAX)return;const n=o.n||1;for(let i=0;i<n;i++){const a=o.a!=null?o.a+(Math.random()-.5)*(o.spread!=null?o.spread:6.28):Math.random()*6.28,sp=(o.sp||0)*(.35+Math.random()*.65),life=(o.life||.6)*(.6+Math.random()*.4),j=o.jit||0;

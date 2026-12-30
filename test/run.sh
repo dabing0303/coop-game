@@ -3,4 +3,4 @@
 # bash test/run.sh zombie   只跑一個
 cd "$(dirname "$0")" && mkdir -p out
 node relays.cjs </dev/null >/dev/null 2>&1 & R=$!; trap 'kill $R 2>/dev/null; rm -f aud*.html' EXIT; sleep 2
-for t in ${@:-ghost zombie kings newrole draw total collide power hide war rounds guns control keys switch flash begin watch reconnect invite news shrine rand finale full}; do echo "━━ $t"; timeout 240 python3 $t.py </dev/null 2>&1; echo "（結束碼 $?）"; done
+for t in ${@:-ghost zombie kings newrole newcam draw total collide power hide war rounds guns control keys switch flash begin watch reconnect invite news lang lang2 sound shrine rand finale full}; do echo "━━ $t"; timeout 240 python3 $t.py </dev/null 2>&1; echo "（結束碼 $?）"; done

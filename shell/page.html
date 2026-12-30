@@ -31,6 +31,11 @@
   #result { z-index: 2; }
   #newsBtn { position: relative; padding: 5px 14px; font-size: 14px; }
   #newsBtn.fresh::after { content: ""; position: absolute; right: -4px; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: #ff5a4d; }
+  .mini { display: flex; gap: 10px; justify-content: center; } #setBtn { padding: 5px 14px; font-size: 14px; }
+  #set { position: fixed; inset: 0; z-index: 8; background: #06030af2; display: grid; place-items: center; }
+  #setCard { width: 460px; max-width: 94vw; display: grid; gap: 18px; background: #252b35; border-radius: 10px; padding: 20px 26px; } #setCard h1 { margin: 0; font-size: 24px; text-align: center; }
+  #uiRows { display: grid; gap: 12px; } .urow { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; } .urow > span { white-space: nowrap; min-width: 6em; }
+  .useg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: #171b22; border-radius: 8px; padding: 4px; } .useg button { background: none; padding: 5px 4px; color: #b4bdcb; font-size: 15px; } .useg button.on { background: #3a6fd0; color: #fff; }
   #news { position: fixed; inset: 0; z-index: 8; background: #06030af2; display: grid; place-items: center; }
   #newsCard { width: 560px; max-width: 94vw; height: 560px; max-height: 92vh; display: flex; flex-direction: column; background: #252b35; border-radius: 10px; padding: 20px 26px; }
   #newsCard h1 { margin: 0 0 10px; font-size: 24px; text-align: center; }
@@ -54,13 +59,18 @@
   <div class="row"><input id="code" maxlength="5" placeholder="輸入房號"><button id="btnJoin">加入</button></div>
   <p id="msg" role="status"></p>
   <p id="ver" class="hint"></p>
-  <button id="newsBtn" class="back">更新公告</button>
+  <div class="mini"><button id="newsBtn" class="back">更新公告</button><button id="setBtn" class="back">設定</button></div>
 </div>
 <div id="recon" hidden><p id="reconT" role="status"></p><button id="btnGiveUp" class="back">離開房間</button></div>
 <div id="news" role="dialog" aria-modal="true" aria-labelledby="newsT" hidden><div id="newsCard">
   <h1 id="newsT">更新公告</h1>
   <div id="newsList" tabindex="-1"></div>
   <button id="newsClose">知道了</button>
+</div></div>
+<div id="set" role="dialog" aria-modal="true" aria-labelledby="setT" hidden><div id="setCard">
+  <h1 id="setT">設定</h1>
+  <div id="uiRows"></div>
+  <button id="setClose">完成</button>
 </div></div>
 <div id="result" class="panel" hidden>
   <h1 id="resTitle"></h1>

@@ -1,4 +1,4 @@
-Object.assign(IC,{double:'M4 3h6v6H4zM3 10h8v6H9v6H5v-6H3zM15 3h5v2h-3v2h-2zM18 7h2v2h-2zM14 10h3v2h-1v3h-2zM19 11h2v5h-2zM14 17h2v5h-2zM18 18h2v4h-2z',web:'M11 1h2v22h-2zM1 11h22v2H1zM4.200 2.800l17 17-1.400 1.400-17-17zM19.800 2.800l1.400 1.400-17 17-1.400-1.400zM12 6l6 6-6 6-6-6zM12 8.500L8.500 12l3.500 3.500 3.500-3.500z',crawl:'M17 7h5v5h-5zM9 11h7v4h-4l-3 5H2v-3h5z'});
+Object.assign(IC,{cam:'M3 6h11v3l6-3v9l-6-3v2H3zM8 14h2l4 8h-2.5L9 17.5 6.5 22H4zM5 8v2h2V8z',double:'M4 3h6v6H4zM3 10h8v6H9v6H5v-6H3zM15 3h5v2h-3v2h-2zM18 7h2v2h-2zM14 10h3v2h-1v3h-2zM19 11h2v5h-2zM14 17h2v5h-2zM18 18h2v4h-2z',web:'M11 1h2v22h-2zM1 11h22v2H1zM4.200 2.800l17 17-1.400 1.400-17-17zM19.800 2.800l1.400 1.400-17 17-1.400-1.400zM12 6l6 6-6 6-6-6zM12 8.500L8.500 12l3.500 3.500 3.500-3.500z',crawl:'M17 7h5v5h-5zM9 11h7v4h-4l-3 5H2v-3h5z'});
 function specBar(){const on=G.spectate&&G.running;$('spec').style.display=on?'flex':'none';$('hudL').style.display=on?'none':'flex';if(!on)return;
   const e=camTarget(),l=specList(),hu=e.kind==='h',st=hu?(e.state==='downed'?`<em class="bad">倒地 ${Math.ceil(e.downT)} 秒</em>`:`<em>${e.hp} / ${e.maxHp} 血</em>`):`<em class="bad">已吸 ${e.drain} 血</em>`;
   setHTML($('specWho'),`<span class="sp">${hu?manImg(e.cls,e.color):ghoImg(e.cls)}</span><span class="st"><b${e.ai?'':' class="p"'}>${esc(e.name&&hu||!e.ai?e.name:'鬼')}</b>${hu?CLS[e.cls].name:gC(e).name}${st}</span><small>${G.specI+1} / ${l.length}</small>`)}
@@ -16,6 +16,7 @@ function hud(){
       slot({key:kn('skill'),ic:P.skill,name:SKN[P.skill],cd:P.skillCd,max:skillCdMax(P)})+
       (P.item?slot({key:kn('item'),ic:P.item,name:ITEMS[P.item].name,col:ITEMS[P.item].c}):slot({key:kn('item'),empty:1,ic:'bag',name:'沒有道具'}))+
       (P.cls==='stunt'?slot({sm:1,ic:'crawl',name:'耐摔',cls:'pas',tag:'被動'}):'')+
+      (P.cls==='monitor'?slot({sm:1,ic:'cam',name:'監看中',cls:'pas',tag:camsOf(P).length+' / '+CAM.max}):'')+
       (P.cls==='archer'?slot({sm:1,ic:'bolt',name:'閃光燈',cd:P.arrowCd,max:ARROW_CD,tag:'被動'}):'')+
       `<div class="auto${AUTO.on?' on':''}" data-act="auto"><b>${esc(kn('auto'))}</b>自動${AUTO.on?'開':'關'}</div></div>`;
   }else{const mul=gC(g).drainMul||1,need=v=>Math.ceil(v/mul),sk=gC(g).skill;
@@ -40,6 +41,7 @@ function hud(){
   else if(G.role==='h'&&P.state==='alive'&&nearCargo(P)&&!nearTask(P)){const c=nearCargo(P);ht=`${isTouch?'按「任務」':'按 '+kh('task')} 搬起「${c.name}」・送達觸發「${CARGO_FX[c.fx].name}」：${CARGO_FX[c.fx].desc}`}
   else if(G.role==='h'&&P.state==='alive'){const t=nearTask(P);if(t)ht=P.working?`${t.name}${t.big?'（大型）':''}… ${Math.floor(t.prog*100)}%`:`${isTouch?'按住「任務」':'按住 '+kh('task')} ${t.name}${t.big?'（大型任務：60 秒，完成算 2 個）':''}`;else if(P.healT>0)ht=`回血中… ${Math.ceil(HEAL_TIME-P.healT)}`}
   if(G.role==='g'&&!G.spectate){const t=sabTarget(P);if(t)ht=t.sabCd>0?`「${t.name}」剛被破壞過，${t.sabCd.toFixed(1)} 秒後才能再破壞（還能扣 ${Math.round((SAB_MAX-(t.lost||0))*100)}%）`:`靠近任務自動破壞「${t.name}」`}
+  if(G.role==='g'&&!G.spectate&&!ht&&camNear(P,2.5*T))ht=`有監視器，${atkKey()}揮爪可以打壞`;
   if(G.spectate)ht=specHint((G.player.state==='escaped'?'你已逃脫':'你已出局')+'，觀戰中');
   setHint(ht);
   if(isTouch){document.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.k;let cd=0,max=1,on=true;

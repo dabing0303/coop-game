@@ -22,10 +22,12 @@ const REC_T=[[8,4,2],[12,8,4],[16,13,6],[20,18,10],[24,23,13]];
 const GAME={
   /* 比賽結束的終結鏡頭：大字、小字、顏色、是不是好結局 */
   finale:()=>{const T0=G.time>=TIME_LIMIT,n=G.escaped;return n>=WIN_ESC?{win:1,title:'逃脫成功',sub:`${n} 人活著逃出去了`,c:'#5dff9a'}:n?{mid:1,title:'人數不足',sub:`${T0?'時間到，':''}逃出 ${n} 人，還差 ${WIN_ESC-n} 人`,c:'#ffb347'}:{title:T0?'時間到':'無人生還',sub:T0?'黑暗吞噬了剩下的人':G.fall?`最後倒下的是 ${G.fall.n}`:'',c:'#ff3b55'}},
+  /* 聲音：near 是隔牆也聽得到腳步的對手和距離（跟心跳聲同一個範圍），walk 是走路的聲音種類，hush 走路沒聲音 */
+  near:P=>P.kind==='h'&&P.state==='alive'?G.ghosts.map(g=>[g,gSenseR(g)*T]):[],walk:u=>u.kind==='g'?u.cls:0,hush:u=>u.stealthT>0||u.fake,
   finMe:()=>escMe(WIN_ESC),
   alt:'放技能',
   get foeCls(){return GCLS},      // 選角色時，另一邊用的角色表
-  claw:{prey:()=>bodies(),can:(g,h)=>h.state==='alive'&&h.inv<=0&&!phase(h)&&!inWard(h),reach:()=>12,hit:(g,h)=>gHit(g,h),no:()=>G.time<GRACE},
+  claw:{prey:()=>bodies(),can:(g,h)=>h.state==='alive'&&h.inv<=0&&!phase(h)&&!inWard(h),reach:()=>12,hit:(g,h)=>gHit(g,h),miss:g=>smashCam(g),no:()=>G.time<GRACE},
   /* 強度項目：[代號, 名稱, 第 n 級的效果文字]；效果寫在規則裡用 pw(陣營,代號) 的地方 */
   power:{h:{name:'人類',items:[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','走路速度',n=>`+${(n*1.5).toFixed(1)}%`],['hp','生命',n=>`+${n}`],['task','做任務速度',n=>`+${n*3}%`],['cd','技能冷卻',n=>`快 ${n*4}%`]]},
     g:{name:'鬼',items:[['ai','AI 反應',n=>`快 ${aiQuick(n)}%`],['sp','移動速度',n=>`+${(n*1.5).toFixed(1)}%`],['vis','視野',n=>`+${(n*.2).toFixed(1)} 格`],['cd','技能冷卻',n=>`快 ${n*4}%`],['res','抗性',n=>`+${n*2}%`],['blood','開場已吸血',n=>`${n} 滴`]]}},

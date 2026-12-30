@@ -21,7 +21,7 @@ const HPERS={
   loner:{name:'獨行',det:1.05,flee:1.1,crowd:20,zone:.35,avoid:8,rest:.45}
 };
 const GPERS={hunter:{name:'獵殺',hear:18,mem:7},ambush:{name:'伏擊',hear:16,mem:5},sweep:{name:'巡查',hear:12,mem:4}};
-const SKN={boost:'疾跑',blink:'瞬移魔術',stealth:'隱身',leap:'後躍射擊',snare:'定格閃光',barrier:'路障',flare:'照明彈',charge:'衝撞',ward:'庇護結界',repel:'麻醉噴霧',double:'替身'};
+const SKN={boost:'疾跑',blink:'瞬移魔術',stealth:'隱身',leap:'後躍射擊',snare:'定格閃光',barrier:'路障',flare:'照明彈',charge:'衝撞',ward:'庇護結界',repel:'麻醉噴霧',double:'替身',cam:'監視器'};
 const CARGO_FX={
   exorcise:{name:'驅邪儀式',desc:'兩隻鬼定身 4 秒，之後 25 秒全隊小地圖看得到鬼'},
   bless:{name:'祝福之光',desc:'全隊回滿血，倒地的人立刻站起來'},

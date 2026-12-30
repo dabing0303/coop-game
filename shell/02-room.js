@@ -47,6 +47,11 @@ function closeNews() { if ($('news').hidden) return; $('news').hidden = true; if
 $('newsBtn').onclick = openNews; $('newsClose').onclick = closeNews;
 $('news').onclick = e => { if (e.target === $('news')) closeNews(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') closeNews(); });
+UI18.rows($('uiRows'));
+const closeSet = () => { $('set').hidden = true; };
+$('setBtn').onclick = () => { $('set').hidden = false; $('setClose').focus(); }; $('setClose').onclick = closeSet;
+$('set').onclick = e => { if (e.target === $('set')) closeSet(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSet(); });
 /* 每款遊戲放在獨立框架裡跑。連線都由這裡代收代送，遊戲本身只管自己的規則 */
 let frameEl = null, frameKind = '', frameReady = false, frameQ = [], onFrame = () => {}, switchGame = () => {}, keeps = {};
 const closeFrames = but => { for (const f of document.querySelectorAll('.gameFrame')) if (f !== but) f.remove(); if (!but) { frameEl = null; frameReady = false; frameQ = []; } };

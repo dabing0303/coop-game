@@ -1,5 +1,5 @@
 const HF=['hp','maxHp','inv','boostT','stealthT','chargeT','slow','silenceT','rootT','adrT','sprintT','skillCd','arrowCd','xp','downT','revP','healT','stillT','flee'];
-const GF=['stun','dashCd','dashT','senseCd','senseT','howlCd','slowT','blindT','blindMul','lurkT','drain','hits','kills','hurtFx','howlFx','down','wind','cdT','biW','sw','rec','hitT'];
+const GF=['stun','dashCd','dashT','senseCd','senseT','howlCd','slowT','blindT','blindMul','lurkT','drain','hits','kills','hurtFx','howlFx','down','wind','cdT','biW','sw','rec','hitT','camT'];
 function goMsg(){return{t:'go',c:G.conf,n:F2(G.time),x:G.exitOpen?G.exits:0,...mapMsg(),diff:G.diff,
   H:G.humans.map(h=>[h.name,h.cls,h.pid,R1(h.x),R1(h.y),h.hp,h.maxHp]),Q:G.ghosts.map(g=>[g.name,g.cls,g.pid,R1(g.x),R1(g.y),g.r]),
   T:G.tasks.map(t=>[t.tx,t.ty,t.x,t.y,t.big?1:0,t.name]),C:G.cargos.map(c=>[c.name,c.fx,c.col,c.x,c.y,c.bx,c.by,c.btx,c.bty])}}
@@ -9,7 +9,7 @@ function snapMsg(slow){const m={t:'s',n:F2(G.time),g:[G.done,G.escaped,G.dead,F2
   hk:G.hooks.map(k=>[R1(k.x),R1(k.y),k.owner.gi]),wi:G.wisps.map(w=>[R1(w.x),R1(w.y),w.tg?w.tg.i:-1]),fl:G.flashes.map(f=>[R1(f.x),R1(f.y),F2(f.age),f.strong?1:0,f.spray?1:0,f.R,F2(f.a),F2(f.half)]),
   ba:G.barriers.map(w=>[R1(w.x),R1(w.y),F2(w.t),F2(w.max)]),pi:G.pings.map(p=>[R1(p.x),R1(p.y),F2(p.age),p.big?1:0]),sm:G.smokes.map(p=>[R1(p.x),R1(p.y),F2(p.age)]),
   bl:G.humans.filter(h=>h.blinkFx).map(h=>[h.i,R1(h.blinkFx.x),R1(h.blinkFx.y),F2(h.blinkFx.age)]),rp:G.ghosts.filter(g=>g.repelFx).map(g=>[g.gi,R1(g.repelFx.x),R1(g.repelFx.y),F2(g.repelFx.age)]),ev:EV};
-  if(G.doubles.length)m.db=G.doubles.map(d=>[d.fake.i,R1(d.x),R1(d.y),F2(d.face)]);if(G.traps.length)m.wb=G.traps.map(w=>[R1(w.x),R1(w.y),F2(Math.min(9,w.age)),w.owner.gi]);
+  if(G.doubles.length)m.db=G.doubles.map(d=>[d.fake.i,R1(d.x),R1(d.y),F2(d.face)]);if(G.traps.length)m.wb=G.traps.map(w=>[R1(w.x),R1(w.y),F2(Math.min(9,w.age)),w.owner.gi]);if(G.cams.length)m.cm=G.cams.map(c=>[R1(c.x),R1(c.y),c.n,c.owner.i,c.on?1:0]);
   if(slow){m.T=G.tasks.map(t=>[F2(t.prog*100)/100,t.done?1:0,F2(t.lost||0),F2(Math.max(0,t.sabCd||0)),F2(t.sabFx||0)]);m.I=G.items.map(i=>[i.tx,i.ty,ITEM_KEYS.indexOf(i.type)]);m.gr=G.graves.map(q=>[R1(q.x),R1(q.y),q.color])}
   m.C=G.cargos.map(c=>[CS.indexOf(c.state),R1(c.x),R1(c.y),c.carrier?c.carrier.i:-1]);EV=[];return m}
 /* 主機收到朋友的操作 */
@@ -23,7 +23,7 @@ function buildReplica(m){readMap(m);renderMap();
   const ghosts=m.Q.map(([name,cls,pid,x,y,r],gi)=>({...base,buf:[],kind:'g',gi,name,cls,pid,ai:!pid,x,y,r,...Object.fromEntries(GF.map(k=>[k,0])),blindMul:1}));
   const own=[...humans,...ghosts].find(e=>e.pid===ME),mine=own||watcher(humans[0],'dead');
   G={remote:true,watch:!own,role:mine.kind,cls:mine.cls,player:mine,humans,ghosts,tasks:m.T.map(([tx,ty,x,y,big,name])=>({tx,ty,x,y,big:!!big,name,prog:0,done:false})),cargos:m.C.map(([name,fx,col,x,y,bx,by,btx,bty])=>({name,fx,col,x,y,bx,by,btx,bty,state:'hidden',carrier:null})),
-    items:[],parts:[],shake:0,exits:null,exitOpen:false,done:0,time:0,pings:[],graves:[],arrows:[],fts:[],wards:[],smokes:[],hooks:[],traps:[],doubles:[],wisps:[],flashes:[],barriers:[],flareT:0,flareFx:0,flareP:null,revealT:0,escaped:0,dead:0,over:false,running:true,spectate:false,pulse:0,hb:0,catchFx:0,diff:m.diff};
+    items:[],parts:[],shake:0,exits:null,exitOpen:false,done:0,time:0,pings:[],graves:[],arrows:[],fts:[],wards:[],smokes:[],hooks:[],traps:[],doubles:[],wisps:[],flashes:[],barriers:[],cams:[],flareT:0,flareFx:0,flareP:null,revealT:0,escaped:0,dead:0,over:false,running:true,spectate:false,pulse:0,hb:0,catchFx:0,diff:m.diff};
   applyConf(G.conf=m.c);G.time=m.n||0;if(m.x){G.exits=m.x;G.exitOpen=true}
   beginView();return true}
 function applySnap(m){if(!G||!G.remote)return;const P=G.player,at=srcTime(G,m.n*1000,performance.now());G.time=m.n;[G.done,G.escaped,G.dead,G.flareT,G.flareFx]=m.g;G.flareP=m.g[5]?{x:m.g[5][0],y:m.g[5][1]}:null;G.revealT=m.g[6];
@@ -33,7 +33,7 @@ function applySnap(m){if(!G||!G.remote)return;const P=G.player,at=srcTime(G,m.n*
   for(const [i,x,y,age] of m.bl)G.humans[i].blinkFx={x,y,age};for(const [i,x,y,age] of m.rp)G.ghosts[i].repelFx={x,y,age};
   G.hooks=m.hk.map(([x,y,g])=>({x,y,owner:G.ghosts[g]}));const old=G.wisps;G.wisps=m.wi.map(([x,y,t],i)=>{const o=old.find(w=>w.tg===G.humans[t]&&Math.hypot(w.x-x,w.y-y)<60),trail=o?o.trail:[];trail.push([x,y]);if(trail.length>6)trail.shift();return{x,y,tg:G.humans[t],trail}});
   G.flashes=m.fl.map(([x,y,age,s,p,R,a,half])=>({x,y,age,strong:!!s,spray:!!p,R,a,half}));G.barriers=m.ba.map(([x,y,t,max])=>({x,y,t,max}));G.pings=m.pi.map(([x,y,age,big])=>({x,y,age,big}));G.smokes=m.sm.map(([x,y,age])=>({x,y,age}));
-  G.traps=(m.wb||[]).map(([x,y,age,g])=>({x,y,age,owner:G.ghosts[g]}));{const old=G.doubles;G.doubles=(m.db||[]).map(([i,x,y,face])=>{const o=old.find(d=>d.fake.i===i),h=G.humans[i],D=o||{x,y};return Object.assign(D,{...h,x:D.x,y:D.y,i:100+i,fake:h,state:'alive',inv:0,stealthT:0,slow:0,stillT:0,silenceT:0,rootT:0,chargeT:0,boostT:0,blinkFx:null,carry:null,working:false,qx:x,qy:y,face,dir:{x:Math.cos(face),y:Math.sin(face)},wx:D.wx,wy:D.wy,wp:D.wp,wt:D.wt})})}
+  G.cams=(m.cm||[]).map(([x,y,n,o,on])=>({x,y,n,owner:G.humans[o],on:!!on,age:9}));G.traps=(m.wb||[]).map(([x,y,age,g])=>({x,y,age,owner:G.ghosts[g]}));{const old=G.doubles;G.doubles=(m.db||[]).map(([i,x,y,face])=>{const o=old.find(d=>d.fake.i===i),h=G.humans[i],D=o||{x,y};return Object.assign(D,{...h,x:D.x,y:D.y,i:100+i,fake:h,state:'alive',inv:0,stealthT:0,slow:0,stillT:0,silenceT:0,rootT:0,chargeT:0,boostT:0,blinkFx:null,carry:null,working:false,qx:x,qy:y,face,dir:{x:Math.cos(face),y:Math.sin(face)},wx:D.wx,wy:D.wy,wp:D.wp,wt:D.wt})})}
   if(m.T){m.T.forEach((a,i)=>{const t=G.tasks[i];t.prog=a[0];t.done=!!a[1];t.lost=a[2];t.sabCd=a[3];t.sabFx=a[4]});G.items=m.I.map(([tx,ty,k])=>({tx,ty,x:tx*T+T/2,y:ty*T+T/2,type:ITEM_KEYS[k]}));G.graves=m.gr.map(([x,y,color])=>({x,y,color}))}
   m.C.forEach((a,i)=>{const c=G.cargos[i];c.state=CS[a[0]];c.x=a[1];c.y=a[2];c.carrier=a[3]>=0?G.humans[a[3]]:null;if(c.carrier)c.carrier.carry=c});
   playEvents(m.ev,e=>{G.exits=e[1];showExits()})}

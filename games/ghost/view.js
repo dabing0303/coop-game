@@ -49,6 +49,14 @@ function drawGhost(g,t){const mine=g===G.player&&!G.spectate;
   ctx.restore()}
 /* ---------- 觀戰：左右切換看誰（真人朋友排前面，接著其他人類，最後是鬼） ---------- */
 function specList(){const h=G.humans.filter(h=>h.state==='alive'||h.state==='downed');return[...h.filter(x=>!x.ai),...h.filter(x=>x.ai),...(SPEC==='team'&&h.length?[]:G.ghosts)]}
+/* 工程師的監看畫面：右邊一排小螢幕，照每台監視器實際拍得到的範圍畫 */
+function drawFeeds(v,time){const L=camsOf(v).sort((a,b)=>a.n-b.n);if(!L.length)return;const D=DPR,mob=document.body.classList.contains('mob'),w=(mob?118:204)*D,h=(mob?74:126)*D,z=w/(CAM.R*2.1*T),X=cv.width-w-12*D;
+  L.forEach((c,i)=>{const Y=(mob?52:66)*D+i*(h+10*D),R=CAM.R*T,see=e=>dist(c,e)<R+e.r&&los(c.x,c.y,e.x,e.y);ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(X,Y,w,h);ctx.clip();ctx.fillStyle='#04060a';ctx.fillRect(X,Y,w,h);
+    ctx.setTransform(z,0,0,z,X+w/2-c.x*z,Y+h/2-c.y*z);const hw=w/z/2,hh=h/z/2,x0=clamp(c.x-hw,0,W*T),y0=clamp(c.y-hh,0,H*T),x1=clamp(c.x+hw,0,W*T),y1=clamp(c.y+hh,0,H*T);ctx.drawImage(mapCv,x0*MS,y0*MS,(x1-x0)*MS,(y1-y0)*MS,x0,y0,x1-x0,y1-y0);
+    for(const t of G.tasks)if(Math.abs(t.x-c.x)<hw+40&&Math.abs(t.y-c.y)<hh+40)drawTask(t,time,false);for(const p of G.humans)if(p.state==='alive'&&!hidden(p)&&see(p))drawHuman(p,false,time,false);for(const g of G.ghosts)if(g.lurkT<=0&&see(g))drawGhost(g,time);
+    ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle='rgba(40,120,110,.2)';ctx.fillRect(X,Y,w,h);ctx.fillStyle='rgba(0,0,0,.2)';for(let y=Y+(time*20*D)%(4*D);y<Y+h;y+=4*D)ctx.fillRect(X,y,w,1.4*D);
+    ctx.fillStyle='rgba(4,6,10,.75)';ctx.fillRect(X,Y,w,17*D);ctx.font=`bold ${11*D}px "Noto Sans TC",sans-serif`;ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle=c.on?'#ff6a5a':'#bfeaf6';ctx.fillText(`${c.n} 號`+(c.on?'　發現鬼':''),X+7*D,Y+9*D);ctx.textAlign='right';if(time%1<.6){ctx.fillStyle='#ff4a3a';ctx.fillRect(X+w-13*D,Y+5.5*D,7*D,7*D)}ctx.restore();
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.lineWidth=(c.on?3:1.5)*D;ctx.strokeStyle=c.on?`rgba(255,74,58,${.7+Math.sin(time*10)*.3})`:'rgba(127,224,255,.45)';ctx.strokeRect(X,Y,w,h);ctx.restore()})}
 function render(time){
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050308';ctx.fillRect(0,0,cv.width,cv.height);
   if(!G)return;
@@ -72,6 +80,8 @@ function render(time){
     ctx.lineWidth=2;ctx.beginPath();ctx.arc(w.x,w.y,R+4,-Math.PI/2,-Math.PI/2+Math.PI*2*(w.t/w.max));ctx.stroke();ctx.restore()}
   /* 蛛網：鬼都看得到；人類要走近 3 格內才看得到 */
   for(const w of G.traps){if(!onScr(w.x,w.y,30)||viewer&&viewer.kind==='h'&&!seesWeb(viewer,w))continue;const k=Math.min(1,w.age/.6);ctx.save();ctx.translate(w.x,w.y);ctx.globalAlpha=(viewer&&viewer.kind==='h'?.6:.85)*k;ctx.strokeStyle='#f0ebfa';webArt(ctx,17*k);ctx.restore()}
+  /* 監視器：人類走近、鬼走到 4 格內才看得到 */
+  for(const c of G.cams){if(!onScr(c.x,c.y,30)||viewer&&(viewer.kind==='g'?!(dist(viewer,c)<CAM.see*T&&gSeesP(viewer,c)):!(dist(viewer,c)<vR0&&los(viewer.x,viewer.y,c.x,c.y))))continue;ctx.save();ctx.translate(c.x,c.y);camArt(ctx,time,c.on);if(!viewer||viewer.kind==='h'){ctx.font='bold 10px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillStyle='#7fe0ff';ctx.fillText(c.n,0,16)}ctx.restore()}
   for(const gr of G.graves){ctx.fillStyle='#55505e';ctx.beginPath();ctx.roundRect(gr.x-7,gr.y-10,14,18,[7,7,2,2]);ctx.fill();ctx.fillStyle=gr.color;ctx.fillRect(gr.x-3,gr.y-4,6,2)}
   const vR=viewer?(viewer.kind==='g'?gVis(viewer):hVis(viewer))*T:0;
   const inView=(x,y,r)=>!viewer||(Math.hypot(viewer.x-x,viewer.y-y)<vR+(r||0)&&los(viewer.x,viewer.y,x,y));
@@ -151,6 +161,7 @@ function render(time){
     ctx.save();ctx.translate(ax,ay);ctx.rotate(an);ctx.globalAlpha=al;ctx.shadowColor='#ff2244';ctx.shadowBlur=18*DPR;ctx.fillStyle='#ff3355';
     ctx.beginPath();ctx.moveTo(sz,0);ctx.lineTo(-sz*.7,-sz*.75);ctx.lineTo(-sz*.35,0);ctx.lineTo(-sz*.7,sz*.75);ctx.closePath();ctx.fill();
     ctx.rotate(-an);ctx.shadowBlur=0;ctx.fillStyle='#ffd0d6';ctx.font=`900 ${11*DPR}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.ceil(d/T)+'格',-Math.cos(an)*sz*1.9,-Math.sin(an)*sz*1.9);ctx.restore()}}
+  if(G.running&&viewer&&viewer.kind==='h'&&viewer.cls==='monitor')drawFeeds(viewer,time);
   if(joy.on){ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=3*DPR;ctx.beginPath();ctx.arc(joy.ox*DPR,joy.oy*DPR,50*DPR,0,7);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc((joy.ox+joy.dx*50)*DPR,(joy.oy+joy.dy*50)*DPR,22*DPR,0,7);ctx.fill()}
   if(!G.miniT||time-G.miniT>(NEARBY?.03:.066)||time<G.miniT){G.miniT=time;drawMini()}
 }
@@ -172,6 +183,6 @@ function drawMini(){
   if(!v||v.kind==='h')for(const c of G.cargos){if(c.state==='done'||c.state==='hidden')continue;const [bx,by]=edge(c.bx/T*sc,c.by/T*sc);P(bx,by,di(12),null,OL,5);P(bx,by,di(12),null,c.col,2.500);P(c.x/T*sc,c.y/T*sc,[-7,-7,7,-7,7,7,-7,7],c.col,OL,2);P(c.x/T*sc,c.y/T*sc,[-7,-1,7,-1,7,1,-7,1],OL)}
   if(!v||v.kind==='h')for(const it of G.items)P(it.x/T*sc,it.y/T*sc,[-5,-5,5,-5,5,5,-5,5],OL,ITEMS[it.type].c,3);
   if(!v)return;
-  if(v.kind==='h'){const vr=hVis(v)*T;for(const h of G.humans)if(h!==v&&h.state==='alive'&&Math.hypot(h.x-v.x,h.y-v.y)<vr&&los(v.x,v.y,h.x,h.y))dot(h,h.color,6);for(const q of G.ghosts)if(lit(q)||G.revealT>0)P(q.x/T*sc,q.y/T*sc,tri(10),'#ff3b55',OL,2);me(v)}
+  if(v.kind==='h'){for(const c of G.cams){const x=c.x/T*sc,y=c.y/T*sc;if(c.owner===v){mx.strokeStyle=c.on?'rgba(255,90,74,.8)':'rgba(127,224,255,.4)';mx.lineWidth=2*f;mx.beginPath();mx.arc(x,y,CAM.R*sc,0,7);mx.stroke()}P(x,y,[-6,-4,3,-4,3,-2,7,-5,7,5,3,2,3,4,-6,4],c.on?'#ff5a4a':'#7fe0ff',OL,2)}const vr=hVis(v)*T;for(const h of G.humans)if(h!==v&&h.state==='alive'&&Math.hypot(h.x-v.x,h.y-v.y)<vr&&los(v.x,v.y,h.x,h.y))dot(h,h.color,6);for(const q of G.ghosts)if(lit(q)||G.revealT>0||q.camT>0)P(q.x/T*sc,q.y/T*sc,tri(10),'#ff3b55',OL,2);me(v)}
   else{for(const w of G.traps)P(w.x/T*sc,w.y/T*sc,di(6),null,'#f0ebfa',2);if(G.exitOpen||G.ghosts.some(q=>q.senseT>0))for(const h of bodies())if(h.state==='alive'&&!hidden(h)&&!still(h))dot(h,'#ff3b55',7);if(hasRadar(v)){mx.strokeStyle='rgba(255,59,85,.45)';mx.lineWidth=2*f;mx.beginPath();mx.arc(v.x/T*sc,v.y/T*sc,RADAR_R*sc,0,7);mx.stroke();for(const h of radarList(v))dot(h,'#ff3b55',7)}for(const q of G.ghosts)if(q!==v)P(q.x/T*sc,q.y/T*sc,tri(9),'#ff9ab0',OL,2);me(v)}
 }

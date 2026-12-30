@@ -2,7 +2,7 @@
 function roam(u){const p=cellXY(pick(G.cells));goTo(u,p.x,p.y)}
 /* ---------- 鬼：只追自己看到的人，追丟了就到最後看到的地方找，附近的櫃子有時會打開看 ---------- */
 function thinkG(g){const vis=noticed(g,G.humans.filter(u=>free(u)&&u.inv<=0&&canSee(g,u)),false,!!g.tgt).sort((a,b)=>dist(g,a)-(a===g.tgt?60:0)-dist(g,b)+(b===g.tgt?60:0)),u=vis[0];
-  if(u){if(!g.run){g.run=true;if(!g.tire)g.runT=0;sfx(g,9,160,320,.3,.07,'sawtooth')}g.tgt=u;g.sawT=G.time;g.check=null;g.heard=null;const v=u.dir||{x:0,y:0},n=Math.hypot(v.x,v.y)||1;g.last={x:u.x,y:u.y,dx:v.x/n,dy:v.y/n,t:G.time};if(clearLine(g.x,g.y,u.x,u.y,g.r))g.path=[];else goTo(g,u.x,u.y);return}
+  if(u){if(!g.run){g.run=true;if(!g.tire)g.runT=0;snd('screech',g,9)}g.tgt=u;g.sawT=G.time;g.check=null;g.heard=null;const v=u.dir||{x:0,y:0},n=Math.hypot(v.x,v.y)||1;g.last={x:u.x,y:u.y,dx:v.x/n,dy:v.y/n,t:G.time};if(clearLine(g.x,g.y,u.x,u.y,g.r))g.path=[];else goTo(g,u.x,u.y);return}
   if(g.check){const c=CLO[g.check.i];g.tgt=null;g.run=G.time-g.check.t<4;if(G.time-g.check.t>12||c.by<0&&G.time-g.check.t>3&&!g.check.peek)g.check=null;else{if(dist(g,c)<26){g.path=[];if(!(g.openT>0))g.openT=.7}else goTo(g,c.x,c.y);return}}
   if(g.tgt&&G.time-g.sawT<.5&&g.path.length)return;      // 剛跟丟的一瞬間還會照原路追
   g.tgt=null;
@@ -18,7 +18,7 @@ function thinkG(g){const vis=noticed(g,G.humans.filter(u=>free(u)&&u.inv<=0&&can
     if(r<.3&&ps.length){const o=pick(ps),L=G.cells.filter(c=>{const p=cellXY(c),d=dist(p,o);return d<8*T&&d>2*T});const p=cellXY(L.length?pick(L):pick(G.cells));goTo(g,p.x,p.y)}
     else if(r<.42&&jailed()&&!foes().some(f=>f!==g&&dist(f,{x:JAIL.lx,y:JAIL.ly})<8*T))goTo(g,JAIL.lx+(Math.random()<.5?-1:1)*2*T,JAIL.ly);else{let b=null,bd=-1;for(let n=0;n<4;n++){const p=cellXY(pick(G.cells)),d=Math.min(...foes().filter(f=>f!==g).map(f=>dist(f,p)),20*T);if(d>bd){bd=d;b=p}}goTo(g,b.x,b.y)}}}
 function aiG(g,dt){
-  if(g.openT>0){g.openT-=dt;g.dir={x:0,y:0};const c=g.check&&CLO[g.check.i];if(c)g.face=-Math.PI/2;if(g.openT<=0){g.openT=0;if(c){c.fx=1;sfx(g,8,120,70,.25,.07,'triangle');const u=c.by>=0&&G.humans.find(q=>q.i===c.by);if(u){u.inv=0;grab(u,g)}else g.pauseT=.6}g.check=null;g.think=0}return}
+  if(g.openT>0){g.openT-=dt;g.dir={x:0,y:0};const c=g.check&&CLO[g.check.i];if(c)g.face=-Math.PI/2;if(g.openT<=0){g.openT=0;if(c){c.fx=1;snd('bang',g,8);const u=c.by>=0&&G.humans.find(q=>q.i===c.by);if(u){u.inv=0;grab(u,g)}else g.pauseT=.6}g.check=null;g.think=0}return}
   if(g.run&&g.tire<=0){g.runT+=dt;if(g.runT>RUN_T){g.runT=0;g.tire=TIRE_T}}else if(!g.run)g.runT=Math.max(0,g.runT-dt*1.5);
   g.think-=dt;if(g.think<=0){g.think=.15+Math.random()*.06;thinkG(g)}
   const u=g.tgt;if(u&&free(u)&&!g.path.length){const p=sawAt(g,u);g.dir={x:p.x-g.x,y:p.y-g.y};const l=Math.hypot(g.dir.x,g.dir.y);if(l<3)g.dir={x:u.x-g.x,y:u.y-g.y}}else g.dir=walkAI(g,dt);if(u&&free(u)&&u.hide<0)clawAI(g,u);

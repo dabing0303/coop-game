@@ -22,7 +22,7 @@ function startMatch(players){
   for(let i=0;i<N_HUMAN;i++){const p=players[i],q=far(E,5);E.push(mkUnit(i,{cls:p?p.cls:cl[i],name:p?p.name:aiN[ci++%aiN.length],pid:p?p.id:null,ai:!p,rem:!!p&&p.id!==ME,x:q.x,y:q.y,lx:q.x,ly:q.y}))}
   for(let i=0;i<N_FOE;i++)addFoe(true);G.player=E.find(e=>e.pid===ME)||E[0];G.cls=G.player.cls;for(let i=0;i<N_ITEM;i++)dropItem();
   beginView();if(!G.solo)netAll(goMsg())}
-function addFoe(first){if(foes().length>=FOE_MAX)return;const q=far(G.humans,12),i=G.humans.length,g=mkUnit(i,{kind:'g',name:'鬼',cls:'foe',color:'#d9d4de',x:q.x,y:q.y,lx:q.x,ly:q.y,r:11,pauseT:first?6:2.5});G.humans.push(g);if(!first){fxRing(g.x,g.y,60,'#ff3b55',.8);sfx(null,0,90,260,.7,.08,'sawtooth')}return g}
+function addFoe(first){if(foes().length>=FOE_MAX)return;const q=far(G.humans,12),i=G.humans.length,g=mkUnit(i,{kind:'g',name:'鬼',cls:'foe',color:'#d9d4de',x:q.x,y:q.y,lx:q.x,ly:q.y,r:11,pauseT:first?6:2.5});G.humans.push(g);if(!first){fxRing(g.x,g.y,60,'#ff3b55',.8);snd('growl',null)}return g}
 function dropItem(k){const q=far([...G.items,...G.humans],6);if(q)G.items.push({k:k||pick(['shoe','shoe','smoke','smoke','charm']),x:q.x,y:q.y})}
 
 /* ---------- 任務 ---------- */
@@ -50,8 +50,8 @@ function misStep(dt){const m=G.mis;if(!m){G.restT-=dt;if(G.restT<=0)startMis();r
 function finish(win){if(G.over)return;G.win=win;G.over=true;G.running=false;finale()}
 
 /* ---------- 櫃子、互動、道具 ---------- */
-function leaveCloset(u){if(u.hide<0)return;const c=CLO[u.hide];c.by=-1;c.fx=.5;u.hide=-1;u.x=c.x;u.y=c.y;u.tp++;u.cdT=.35;sfx(u,5,260,180,.1,.05,'triangle')}
-function enterCloset(u,i){const c=CLO[i];if(c.by>=0||u.carry)return;c.by=u.i;c.fx=.5;u.hide=i;u.hideT=0;u.x=c.x;u.y=c.y-6;u.tp++;u.cdT=.5;u.working=false;u.dir={x:0,y:0};u.path=[];sfx(u,5,180,260,.1,.05,'triangle');
+function leaveCloset(u){if(u.hide<0)return;const c=CLO[u.hide];c.by=-1;c.fx=.5;u.hide=-1;u.x=c.x;u.y=c.y;u.tp++;u.cdT=.35;snd('locker',u,5)}
+function enterCloset(u,i){const c=CLO[i];if(c.by>=0||u.carry)return;c.by=u.i;c.fx=.5;u.hide=i;u.hideT=0;u.x=c.x;u.y=c.y-6;u.tp++;u.cdT=.5;u.working=false;u.dir={x:0,y:0};u.path=[];snd('locker',u,5);
   for(const g of foes())if(g.stun<=0&&(g.tgt===u&&G.time-(g.sawT||-9)<.7||canSee(g,u)))g.check={i,t:G.time,u:u.i}}      // 鬼親眼看到有人躲進去
 const nearCloset=u=>{let b=-1,bd=36;CLO.forEach((c,i)=>{const d=dist(u,c);if(d<bd&&c.by<0){bd=d;b=i}});return b};
 const jailed=()=>G.humans.some(u=>u.state==='jail');
@@ -77,7 +77,7 @@ function canSee(g,u){const d=dist(g,u);if(u.hide>=0&&u.hideT>.1||d>uVis(g)*T||d>
 function noise(x,y,R){G.pings.push({x,y,R:R*T,age:0});for(const g of foes())if(Math.hypot(g.x-x,g.y-y)<R*T&&!g.tgt&&!g.check)g.heard={x:x+(Math.random()-.5)*70,y:y+(Math.random()-.5)*70,t:G.time}}
 
 /* ---------- 被抓、牢房 ---------- */
-function grab(u,g){if(u.state!=='alive'||u.inv>0)return;dropCarry(u);if(u.hide>=0){CLO[u.hide].by=-1;CLO[u.hide].fx=1;u.hide=-1;u.x=clamp(u.x,T,W*T);u.tp++}u.state='caught';u.t=CATCH_T;u.working=false;u.dir={x:0,y:0};u.path=[];g.pauseT=CATCH_T+.8;g.run=false;g.tgt=null;g.check=null;g.last=null;g.done++;hitFx(u,g);shakeFor(.8,u);addLog(`${u.name} 被鬼抓到了`,'#ff8ca0',1);sfx(null,0,300,60,.6,.08,'sawtooth')}
+function grab(u,g){if(u.state!=='alive'||u.inv>0)return;dropCarry(u);if(u.hide>=0){CLO[u.hide].by=-1;CLO[u.hide].fx=1;u.hide=-1;u.x=clamp(u.x,T,W*T);u.tp++}u.state='caught';u.t=CATCH_T;u.working=false;u.dir={x:0,y:0};u.path=[];g.pauseT=CATCH_T+.8;g.run=false;g.tgt=null;g.check=null;g.last=null;g.done++;hitFx(u,g);shakeFor(.8,u);addLog(`${u.name} 被鬼抓到了`,'#ff8ca0',1);snd('scream',u,14,1)}
 function jail(u){dropCarry(u);u.state='jail';u.t=G.time;u.working=false;u.stun=0;u.fast=0;u.x=JAIL.x+(Math.random()-.5)*50;u.y=JAIL.y+(Math.random()-.5)*20;u.tp++;u.path=[];u.job=null}
 /* 一次救一個，關最久的先出來 */
 const nextOut=()=>G.humans.reduce((a,u)=>u.state==='jail'&&(!a||u.t<a.t)?u:a,null);
@@ -92,7 +92,7 @@ function step(dt){STEP_DT=dt;G.time+=dt;trailStep();unstack(dt);const E=G.humans
     if(u.kind==='g'){if(u.goneT>0){u.goneT-=dt;if(u.goneT<=0)u.out=true}if(G.time>=WAKE&&u.stun<=0&&u.pauseT<=0)aiG(u,dt);else u.dir={x:0,y:0};const sp=uSp(u);if(sp>0)moveEnt(u,u.dir.x,u.dir.y,sp,dt);continue}
     if(u.state==='caught'){u.t-=dt;if(u.t<=0)jail(u);continue}
     if(G.time<WAKE){u.dir={x:0,y:0};u.working=false;if(u.in)doneIn(u.in);if(!u.ai)u.face=u.aim;continue}
-    if(u.hide>=0){u.hideT+=dt;if(u.hideT>BREATH&&!(G.time<u.brT)){u.brT=G.time+3.5;noise(u.x,u.y,6);sfx(u,7,140,110,.4,.05,'triangle');if(!u.ai)addLog('躲太久了，喘氣聲會引來鬼','#ffb347',1,u)}}
+    if(u.hide>=0){u.hideT+=dt;if(u.hideT>BREATH&&!(G.time<u.brT)){u.brT=G.time+3.5;noise(u.x,u.y,6);snd('pant',u,7);if(!u.ai)addLog('躲太久了，喘氣聲會引來鬼','#ffb347',1,u)}}
     if(u.ai)(u.state==='jail'?aiJail:aiH)(u,dt);else playerU(u);
     if(u.ai&&!u.working&&u.state==='alive'&&u.hide<0&&!giveWay(u,dt))apart(u);
     if(!u.rem){const sp=uSp(u);if(sp>0&&!u.working){const f=u.face;moveEnt(u,u.dir.x,u.dir.y,sp,dt);if(!u.ai||u.aimOn)u.face=f}}
