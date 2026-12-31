@@ -12,7 +12,7 @@ const ITM={shoe:{name:'跑鞋',c:'#7fe0ff',tip:'加速 3.5 秒'},smoke:{name:'�
 /* ---------- 在地圖上加牢房和櫃子 ---------- */
 let CLO=[],JAIL=null;
 function addFixtures(){
-  const r=rooms[pick([2*RX+2,2*RX+3,3*RX+2,3*RX+3])],{x0,y0}=r;
+  const r=rooms[MAPK===PARK?PROOM:pick([2*RX+2,2*RX+3,3*RX+2,3*RX+3])],{x0,y0}=r;
   for(let y=y0;y<y0+RH;y++)for(let x=x0;x<x0+RW;x++)grid[y][x]=0;
   if(OB)for(let y=y0;y<y0+RH;y++)for(let x=x0;x<x0+RW;x++){OB[y][x]=' ';FL[y][x]='p'}
   const bars=[];for(let y=y0+1;y<=y0+4;y++)for(let x=x0+2;x<=x0+6;x++)if(y===y0+1||y===y0+4||x===x0+2||x===x0+6){grid[y][x]=4;bars.push([x,y])}
@@ -20,8 +20,8 @@ function addFixtures(){
   /* 櫃子：背靠牆、前面走得到，不能擋住路 */
   CLO=[];const start=rooms[0].cy*W+rooms[0].cx,inJail=(x,y)=>x>=x0&&x<x0+RW&&y>=y0&&y<y0+RH,caged=(x,y)=>x>x0+2&&x<x0+6&&y>y0+1&&y<y0+4,c=[];
   const ok=()=>{gridVer++;const d=bfsRaw(start);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(grid[y][x]===0&&d[y*W+x]<0&&!caged(x,y))return false;return true};
-  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(x%(RW+1)&&y%(RH+1)&&!inJail(x,y)&&grid[y][x]!==1&&grid[y-1][x]===1&&grid[y+1][x]===0&&!(x===rooms[0].cx&&y===rooms[0].cy))c.push([x,y]);
-  shuffle(c);if(MAPK)c.sort((a,b)=>'WF'.includes(OB[b[1]-1][b[0]])-'WF'.includes(OB[a[1]-1][a[0]]));      // 神社：先放在建築和土牆邊，不夠才放樹下
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if((x-OF)%(RW+1)&&(y-OF)%(RH+1)&&!inJail(x,y)&&grid[y][x]!==1&&(MAPK!==PARK||OB[y][x]===' '&&!'CUms='.includes(FL[y][x]))&&grid[y-1][x]===1&&grid[y+1][x]===0&&!(x===rooms[0].cx&&y===rooms[0].cy))c.push([x,y]);
+  shuffle(c);if(MAPK)c.sort((a,b)=>'WFZ'.includes(OB[b[1]-1][b[0]])-'WFZ'.includes(OB[a[1]-1][a[0]]));      // 神社：先放在建築和土牆邊，不夠才放樹下
   for(const gap of[6,4,2.5])for(const[x,y]of c){if(CLO.length>=N_CLOSET)break;if(CLO.some(o=>Math.hypot(o.tx-x,o.ty-y)<gap))continue;const old=grid[y][x];grid[y][x]=4;
     if(D4.some(([dx,dy])=>grid[y+dy][x+dx]===0&&D4.filter(([a,b])=>grid[y+dy+b][x+dx+a]===0).length<1)||!ok()){grid[y][x]=old;continue}if(OB)OB[y][x]=' ';CLO.push({tx:x,ty:y,x:x*T+T/2,y:(y+1)*T+T/2,by:-1,fx:0})}
   gridVer++}

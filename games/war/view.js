@@ -52,7 +52,7 @@ function render(time){
   if(!G.miniT||time-G.miniT>(NEARBY?.03:.066)||time<G.miniT){G.miniT=time;drawMini()}}
 function drawMini(){const sc=8,MW=W*sc,MH=H*sc;if(mini.width!==MW){mini.width=MW;mini.height=MH}
   const c0=camTarget(),z=NEARBY&&c0?2.6:1,vw=MW/z,vh=MH/z,vx=z>1?clamp(c0.x/T*sc-vw/2,0,MW-vw):0,vy=z>1?clamp(c0.y/T*sc-vh/2,0,MH-vh):0,f=z>1?1.5/z:1,edge=(x,y)=>[clamp(x,vx+13*f,vx+vw-13*f),clamp(y,vy+13*f,vy+vh-13*f)],v=eyes(),time=G.lastRT||0;
-  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);mx.imageSmoothingEnabled=false;mx.drawImage(miniBase,0,0,MW,MH);
+  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);mx.imageSmoothingEnabled=false;mx.drawImage(miniBase,0,0,MW,MH);miniTrain(mx,sc);
   const Q=(x,y,p,c,o,w)=>poly(mx,p.map((q,i)=>q*f+(i%2?y:x)),c,o,w*f),OL='#0d0814',X=e=>e.x/T*sc,Y=e=>e.y/T*sc,oct=r=>[-r*.5,-r,r*.5,-r,r,-r*.5,r,r*.5,r*.5,r,-r*.5,r,-r,r*.5,-r,-r*.5],cr=[-11,-7,-5,-1,0,-10,5,-1,11,-7,8,7,-8,7];
   for(const k of['h','g'])Q(X(G.base[k]),Y(G.base[k]),[-16,-16,16,-16,16,16,-16,16],null,TEAM[k].c,4);
   for(const it of G.items)if(!v||dist(v,it)<uVis(v)*T&&los(v.x,v.y,it.x,it.y))Q(X(it),Y(it),[-5,-5,5,-5,5,5,-5,5],OL,WPN[it.k].c,3);

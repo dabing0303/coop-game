@@ -4,13 +4,31 @@
    公平原則：隔著牆聽得到腳步的，只有「心跳聲本來就會提醒」的對手（GAME.near），其他人要在旁邊而且沒被牆擋住 */
 const volGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:+v}catch(e){return d}};
 let VOL=volGet('gh_vol',1),VOL_PREV=VOL||1,AMB=volGet('gh_amb',1);
+/* 細項音量：每個聲音屬於一種，倍率 0～1，存在這台電腦。加新音效時，不是「道具與機關」就要在 KINDOF 登記
+   try 是拉完滑桿放的試聽 */
+const MIXS={foot:['腳步聲',()=>playSnd('wood',HERE,1)],voice:['鬼叫與尖叫',()=>playSnd('growl',HERE)],hit:['武器與打擊',()=>playSnd('slash',HERE)],heart:['心跳聲',()=>thump(.2)],tool:['道具與機關',()=>playSnd('locker',HERE)],tip:['提示音',()=>tone(520,780,.16,.06)]};
+const KINDOF={};for(const[k,l]of[['voice','scream growl snarl groan screech howl bite pant wisp'],['hit','swish slash thud smash bang chain board reload gun_pistol gun_rifle gun_shotgun gun_sniper']])for(const n of l.split(' '))KINDOF[n]=k;
+const MIX=Object.fromEntries(Object.keys(MIXS).map(k=>[k,clamp(volGet('gh_mix_'+k,1)||0,0,1)]));
+const mixOf=n=>MIX[FEET[n]?'foot':KINDOF[n]||'tool'];
+/* 音效風格：full 擬真、lite 簡潔（給覺得聲音太雜的人）。
+   簡潔只留「會影響判斷」的聲音：被打、鬼的招式、敵人的腳步、心跳、槍聲、任務和出口；
+   環境音、自己和隊友的腳步、揮空、修理、換彈、喘氣這些都不出聲。每個聲音是一小段柔和的單音，左右遠近照舊。
+   數字：[起頻,終頻,長度,音量,波形]，0 是不出聲；加新音效要在這裡也寫一個 */
+let STYLE=(()=>{try{return localStorage.getItem('gh_snd')==='lite'?'lite':'full'}catch(e){return'full'}})();
+const LITE={scream:[520,280,.34,.3,'triangle'],slash:[640,240,.15,.34,'triangle'],bite:[230,105,.14,.42,'triangle'],thud:[150,60,.16,.45],howl:[330,190,.5,.3,'triangle'],growl:[125,72,.45,.4,'triangle'],snarl:[170,235,.14,.32,'triangle'],screech:[250,370,.2,.26,'triangle'],chain:[400,250,.18,.26,'triangle'],wisp:[600,390,.3,.22],shutter:[1100,700,.07,.2],poof:[660,320,.18,.22],spray:[720,420,.18,.2],board:[260,185,.12,.32,'triangle'],bang:[130,72,.16,.42],smash:[470,220,.14,.3,'triangle'],locker:[240,170,.08,.24,'triangle'],gate:[330,640,.5,.32,'triangle'],whistle:[640,690,.5,.2,'triangle'],laugh:[420,250,.4,.3,'triangle'],carousel:[523,494,.3,.14,'triangle'],
+  gun_pistol:[290,90,.08,.42,'triangle'],gun_rifle:[340,110,.06,.36,'triangle'],gun_shotgun:[200,60,.14,.5,'triangle'],gun_sniper:[180,45,.22,.52,'triangle'],swish:0,whoosh:0,groan:0,reload:0,click:0,tinker:0,pant:0,chug:0};
+/* 同一種聲音 0.18 秒內只響一次，同時最多三個，打群架也不會糊成一團 */
+const liteAt={};let liteQ=[];
+function playLite(n,pl,k){const d=FEET[n]?[98,58,.07,.3*k]:LITE[n];if(!d)return;const t=ac.currentTime;if(t-(liteAt[n]??-9)<.18)return;liteQ=liteQ.filter(x=>t-x<.22);if(liteQ.length>2)return;liteAt[n]=t;liteQ.push(t);const q=SP;SP={...pl,g:1.7*mixOf(n),wet:Math.min(pl.wet,.1)};try{osc(placed(),{a:.012,d:d[2],v:d[3],type:d[4]||'sine',f:d[0],f2:d[1],lp:1500})}finally{SP=q}}
+const LOUD=.45;
 let ac=null,SM=null;
 const HERE={pan:0,v:1,lp:20000,wet:.12};
 let SP=HERE;      // 正在發出的聲音該放在哪
 function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();sndInit()}catch(e){}}
 addEventListener('pointerdown',audio,{capture:true});addEventListener('keydown',audio,{capture:true});
 function sndInit(){if(SM&&SM.ac===ac)return;const sr=ac.sampleRate,g=v=>{const n=ac.createGain();n.gain.value=v;return n},buf=(s,f)=>{const b=ac.createBuffer(1,Math.ceil(sr*s),sr),d=b.getChannelData(0);f(d);return b};
-  const m=SM={ac,out:g(VOL),fx:g(1),am:g(0),wet:g(.5)},cp=ac.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;cp.attack.value=.003;cp.release.value=.2;m.out.connect(cp).connect(ac.destination);
+  const m=SM={ac,out:g(VOL),fx:g(1),am:g(0),wet:g(.5)},cp=ac.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;cp.attack.value=.003;cp.release.value=.2;/* LOUD：總音量 100% 時實際多大聲。放在壓縮器後面，全部聲音一起變小，彼此的大小關係不變 */
+  m.end=g(LOUD);m.out.connect(cp).connect(m.end).connect(ac.destination);
   m.white=buf(2,d=>{for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1});m.brown=buf(4,d=>{let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}for(let i=0;i<sr*.1;i++){const k=i/(sr*.1);d[i]=d[i]*k+d[d.length-Math.floor(sr*.1)+i]*(1-k)}});
   const rv=ac.createConvolver(),L=Math.ceil(sr*1.9),ir=ac.createBuffer(2,L,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let p=0;for(let i=0;i<L;i++){p+=((Math.random()*2-1)-p)*.35;d[i]=p*(1-i/L)**3.2}}rv.buffer=ir;m.wet.connect(rv).connect(m.out);m.fx.connect(m.out);m.am.connect(m.out)}
 /* 依目前位置 SP 接到效果音 */
@@ -22,11 +40,16 @@ function osc(o,{t=0,a=.006,d=.2,v=.1,type='sine',f=200,f2=f,lp=0,w=0}){const s=a
   env(g,s,a,d,v);let q=n;if(lp){const b=ac.createBiquadFilter();b.type='lowpass';b.frequency.value=lp;q=n.connect(b)}q.connect(g).connect(o);n.start(s);n.stop(s+a+d+.05)}
 /* 雜訊：過一個濾波器，中心頻率 f → f2 */
 function hiss(o,{t=0,a=.004,d=.1,v=.1,ft='bandpass',f=1000,f2=f,q=1}){const s=ac.currentTime+t,n=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();n.buffer=SM.white;n.loop=true;b.type=ft;b.Q.value=q;b.frequency.setValueAtTime(f,s);b.frequency.exponentialRampToValueAtTime(Math.max(20,f2),s+a+d);env(g,s,a,d,v);n.connect(b).connect(g).connect(o);n.start(s,Math.random()*1.5);n.stop(s+a+d+.05)}
-function tone(f1,f2,dur,vol,type){if(!ac||VOL<=0)return;osc(placed(),{a:.01,d:dur,v:vol*5,type:type||'sine',f:f1,f2,lp:type==='sawtooth'||type==='square'?2600:0})}
-function thump(v){if(!ac||VOL<=0)return;const o=placed();osc(o,{d:.16,v:v*1.3,f:82,f2:38});hiss(o,{d:.05,v:v*.25,ft:'lowpass',f:200});osc(o,{t:.17,d:.14,v:v*.8,f:74,f2:36})}
+function tone(f1,f2,dur,vol,type){vol*=MIX.tip;if(!ac||VOL<=0||vol<=0)return;if(STYLE==='lite'){vol*=.65;type=type==='sawtooth'||type==='square'?'triangle':type}osc(placed(),{a:.01,d:dur,v:vol*5,type:type||'sine',f:f1,f2,lp:type==='sawtooth'||type==='square'?2600:0})}
+function thump(v){v*=MIX.heart*rideMask();if(!ac||VOL<=0||v<=0)return;const o=placed();osc(o,{d:.16,v:v*1.3,f:82,f2:38});hiss(o,{d:.05,v:v*.25,ft:'lowpass',f:200});osc(o,{t:.17,d:.14,v:v*.8,f:74,f2:36})}
 /* ---------- 有名字的音效 ---------- */
 const ra=(a,b)=>a+Math.random()*(b-a);
 const SND={
+  /* 走音的旋轉木馬音樂、小丑大笑 */
+  carousel(o){[0,7,4,7,5,9,7,2].forEach((s,i)=>{osc(o,{t:i*.25,d:.34,v:i%2?.07:.11,type:'triangle',f:392*2**((s+ra(-.2,.12))/12)});if(i%2===0)osc(o,{t:i*.25,d:.2,v:.08,f:196*2**(s/12)})})},
+  laugh(o){for(let i=0;i<8;i++)osc(o,{t:i*.15+(i>4?.08:0),a:.02,d:.11,v:.16-i*.008,type:'sawtooth',f:430-i*18+ra(-14,14),f2:300-i*12,lp:1700,w:[26,18]})},
+  whistle(o){for(const f of[620,784,932])osc(o,{a:.06,d:1,v:.08,type:'triangle',f:f*.97,f2:f,w:[6,7]});hiss(o,{a:.05,d:.9,v:.06,f:2400,q:2})},
+  chug(o){hiss(o,{a:.01,d:.13,v:.16,ft:'lowpass',f:900,f2:300});osc(o,{a:.005,d:.09,v:.12,f:95,f2:55})},
   swish:o=>hiss(o,{a:.05,d:.11,v:.16,f:700,f2:2600,q:1.4}),
   slash(o){hiss(o,{a:.012,d:.13,v:.4,f:3800,f2:700,q:.9});for(let i=0;i<3;i++)hiss(o,{t:i*.028,d:.05,v:.3,f:ra(1800,3200),q:3});osc(o,{t:.02,d:.2,v:.35,f:150,f2:46})},
   thud(o){osc(o,{d:.17,v:.4,f:130,f2:44});hiss(o,{d:.07,v:.25,ft:'lowpass',f:700,f2:200})},
@@ -58,7 +81,7 @@ const SND={
   gun_sniper(o){hiss(o,{a:.001,d:.45,v:.9,ft:'lowpass',f:7500,f2:200});osc(o,{a:.001,d:.26,v:.6,f:180,f2:34});hiss(o,{t:.05,a:.02,d:.5,v:.1,f:1400,f2:400,q:.7})}};
 /* ---------- 腳步聲：看地板材質，或看是什麼東西在走 ---------- */
 /* 每個聲音量測後校正的倍率（test/soundcal.py 產生），改了音效內容要重跑 */
-const GAIN=/*GAIN*/{"swish":5.47,"slash":3.51,"thud":5.33,"scream":3.27,"growl":1.39,"snarl":3.15,"groan":1.47,"screech":3.93,"howl":2.15,"bite":5.51,"chain":4.69,"wisp":2.18,"whoosh":3.58,"smash":3.61,"shutter":2.33,"spray":2.24,"board":1.53,"poof":4.75,"gate":1.17,"locker":1.47,"bang":4.43,"pant":4.1,"reload":3.28,"click":14.01,"tinker":2.99,"gun_pistol":3.69,"gun_rifle":4.1,"gun_shotgun":2.77,"gun_sniper":2.45,"wood":6.11,"stone":8.28,"soft":23.66,"grass":7.87,"gravel":7.95,"butcher":4.48,"spider":6.56,"wraith":8.66,"hexer":7.41,"shade":8.31,"zombie":2.63,"giant":3.94,"*creak":0.8,"*door":1.0,"*clock":12.87,"*sigh":5.49,"*rat":6.02,"*piano":2.02,"*drip":1.76,"*bell":0.49,"*owl":1.01,"*bamboo":1.0,"*suzu":3.59,"*crow":1.33};
+const GAIN=/*GAIN*/{"carousel":1.15,"laugh":2.57,"whistle":1.76,"chug":7.83,"swish":5.51,"slash":3.56,"thud":5.34,"scream":3.17,"growl":1.41,"snarl":3.19,"groan":1.51,"screech":3.93,"howl":2.16,"bite":5.6,"chain":4.62,"wisp":2.21,"whoosh":3.49,"smash":3.75,"shutter":2.0,"spray":2.25,"board":1.53,"poof":4.44,"gate":1.21,"locker":1.58,"bang":4.54,"pant":3.81,"reload":3.18,"click":11.08,"tinker":2.96,"gun_pistol":3.92,"gun_rifle":3.93,"gun_shotgun":2.87,"gun_sniper":2.53,"wood":5.99,"stone":8.19,"soft":29.7,"grass":8.17,"gravel":7.52,"butcher":4.48,"spider":5.83,"wraith":7.7,"hexer":6.87,"shade":10.3,"zombie":4.26,"giant":3.96,"*creak":0.8,"*door":1.19,"*clock":8.87,"*sigh":5.51,"*rat":5.5,"*piano":1.73,"*drip":1.73,"*bell":0.5,"*owl":1.0,"*bamboo":1.02,"*suzu":3.31,"*jingle":1.54,"*metal":1.37,"*giggle":0.77,"*crow":1.31};
 const FEET={
   wood(o,k){osc(o,{d:.05,v:.16*k,type:'triangle',f:ra(105,140),f2:62});hiss(o,{d:.028,v:.1*k,f:ra(420,760),q:1.6});if(Math.random()<.05)osc(o,{a:.03,d:.16,v:.012*k,type:'sawtooth',f:ra(240,330),f2:ra(300,420),lp:1500,w:[17,30]})},
   stone(o,k){hiss(o,{d:.03,v:.15*k,f:ra(1300,1900),q:1.5});osc(o,{d:.035,v:.1*k,f:170,f2:90})},
@@ -72,13 +95,13 @@ const FEET={
   shade:(o,k)=>hiss(o,{a:.1,d:.2,v:.06*k,f:900,f2:500,q:2}),
   zombie(o,k){hiss(o,{a:.05,d:.2,v:.13*k,f:ra(420,700),f2:300,q:1});osc(o,{t:.02,d:.07,v:.16*k,f:98,f2:52});if(Math.random()<.05)SND.groan(o)},
   giant(o,k){osc(o,{d:.26,v:.6*k,f:80,f2:28});hiss(o,{d:.12,v:.2*k,ft:'lowpass',f:320})}};
-function floorKind(x,y){const a=tile(x),b=tile(y);if(MAPK){const f=FL&&FL[b]&&FL[b][a];return'gdk'.includes(f)?'grass':'pr'.includes(f)?'gravel':f==='s'?'stone':'tc'.includes(f)?'soft':'wood'}
+function floorKind(x,y){const a=tile(x),b=tile(y);if(MAPK===PARK){const f=pFl(a,b);return f==='g'?'grass':'ps=n'.includes(f)?'gravel':'mx'.includes(f)?'stone':'wood'}if(MAPK){const f=FL&&FL[b]&&FL[b][a];return'gdk'.includes(f)?'grass':'pr'.includes(f)?'gravel':f==='s'?'stone':'tc'.includes(f)?'soft':'wood'}
   const t=THEMES[theme[roomOf(a,b)]];return!t||t.f==='wood'||t.f==='plank'?'wood':'stone'}
 /* 這個位置的聲音，在我這裡聽起來如何；聽不到回傳 null。all＝太遠也聽得到一點悶悶的回音，但分不出方向 */
 function hearAt(who,R,all){if(forMe(who))return HERE;const L=camTarget();if(!L)return null;const p=typeof who==='string'?null:who,d=p?Math.hypot(p.x-L.x,p.y-L.y):1e9,r=R*T;
   if(d<r){const k=d/r,op=los(L.x,L.y,p.x,p.y);return{pan:clamp((p.x-L.x)/(6*T),-.9,.9)*Math.min(1,d/T),v:(1-.8*k)*(op?1:.65),lp:op?18000-9000*k:1300-500*k,wet:.12+.4*k}}
   return all?{pan:0,v:.28,lp:620,wet:.9}:null}
-function playSnd(n,pl,k){if(!ac||!SM||VOL<=0||!pl)return;const q=SP;SP={...pl,g:GAIN[n]??1};try{(SND[n]||FEET[n])(placed(),k??1)}finally{SP=q}}
+function playSnd(n,pl,k){if(!ac||!SM||VOL<=0||!pl||mixOf(n)<=0)return;if(STYLE==='lite')return playLite(n,pl,k??1);const q=SP;SP={...pl,g:(GAIN[n]??1)*mixOf(n)};try{(SND[n]||FEET[n])(placed(),k??1)}finally{SP=q}}
 /* 有名字的音效：snd('slash',誰或位置,幾格內聽得到,太遠要不要有回音)。誰＝null 是所有人都聽得到 */
 function snd(n,who,R=8,all){if(REC)EV.push(['s',n,eid(who),R,all?1:0]);if(G)playSnd(n,hearAt(who,R,all))}
 /* ---------- 環境音 ---------- */
@@ -102,19 +125,24 @@ const ODD={
   owl(o){for(const[t,d]of[[0,.18],[.42,.14],[.66,.5]])osc(o,{t,a:.05,d,v:.08,f:395,f2:350,w:[7,5]})},
   bamboo(o){for(let i=0,n=2+Math.random()*3;i<n;i++)osc(o,{t:i*ra(.14,.3),d:.07,v:.1,type:'triangle',f:ra(560,840),f2:500})},
   suzu(o){for(let i=0;i<10;i++)osc(o,{t:i*.05+ra(0,.03),d:.16,v:.022,f:ra(2700,4400)})},
+  /* 遊樂園：走音的音樂盒、金屬擠壓聲、遠處的笑聲 */
+  jingle(o){[0,4,7,12,7,4,0].forEach((s,i)=>osc(o,{t:i*.24+ra(0,.05),d:.6,v:.05,type:'triangle',f:523*2**((s+ra(-.35,.15))/12)}))},
+  metal(o){osc(o,{a:.3,d:1.2,v:.05,type:'sawtooth',f:ra(170,240),f2:ra(120,330),lp:1700,w:[ra(7,14),ra(20,60)]});hiss(o,{a:.2,d:.9,v:.04,f:900,f2:500,q:6})},
+  giggle(o){for(let i=0;i<6;i++)osc(o,{t:i*.13,a:.015,d:.09,v:.06,type:'sawtooth',f:560-i*22+ra(-15,15),f2:430-i*18,lp:1500})},
   crow(o){for(const t of[0,.36])osc(o,{t,a:.03,d:.22,v:.05,type:'sawtooth',f:620,f2:480,lp:1900,w:[42,90]})}};
-const ODDS=[['creak','creak','door','clock','sigh','rat','piano','drip'],['bamboo','owl','bell','suzu','drip','creak','sigh','crow','bamboo']];
+const ODDS=[['creak','creak','door','clock','sigh','rat','piano','drip'],['bamboo','owl','bell','suzu','drip','creak','sigh','crow','bamboo'],['jingle','metal','giggle','creak','jingle','metal','owl','sigh']];
 let ambT=0,gust=0,gustTo=.4;
-function soundTick(dt){if(!ac||!SM)return;const on=G&&G.running&&!G.fin&&!G.paused&&!document.hidden,t=ac.currentTime,to=(p,v,s=.6)=>p.setTargetAtTime(v,t,s);SM.out.gain.setTargetAtTime(VOL,t,.03);
-  if(!on||AMB<=0||VOL<=0){to(SM.am.gain,0,.35);if(!on)return}else{ambStart();to(SM.am.gain,AMB,.8)}
+function soundTick(dt){if(!ac||!SM)return;trainSound(dt);const on=G&&G.running&&!G.fin&&!G.paused&&!document.hidden,t=ac.currentTime,to=(p,v,s=.6)=>p.setTargetAtTime(v,t,s);SM.out.gain.setTargetAtTime(VOL,t,.03);
+  if(!on||AMB<=0||VOL<=0||STYLE==='lite'){to(SM.am.gain,0,.35);if(!on)return}else{ambStart();to(SM.am.gain,AMB,.8)}
   const P=camTarget(),near=GAME.near&&!G.spectate?GAME.near(G.player):[];let tn=0;for(const[u,R]of near)tn=Math.max(tn,1-Math.hypot(u.x-P.x,u.y-P.y)/R);
   steps(P,near);
-  if(!SM.wind||AMB<=0||(ambT-=dt)>0)return;ambT=.2;const mood=GAME.mood??1,sh=MAPK?1:0,out=!sh||'gpdkrs'.includes(FL[tile(P.y)]?.[tile(P.x)])?1:.5;
+  if(!SM.wind||AMB<=0||STYLE==='lite'||(ambT-=dt)>0)return;ambT=.2;const mood=GAME.mood??1,sh=MAPK,out=!sh||'gpdkrs=voj123'.includes(FL[tile(P.y)]?.[tile(P.x)])?1:.5;
   if(Math.random()<.04)gustTo=Math.random();gust+=(gustTo-gust)*.05;SM.tn=(SM.tn||0)+(tn-(SM.tn||0))*.25;const k=Math.max(SM.tn,G.exitOpen?.22:0)*mood;
   to(SM.wind.g,(sh?.22*out:.2)*(.45+gust)*(1-.45*k));to(SM.wind.f,(sh?380:240)+gust*(sh?420:200));to(SM.leaf.g,sh?.013*out*gust*gust*2:0);
   to(SM.dron.g,.011*(.4+.6*mood)+.03*k);to(SM.dron.f,200+260*k);to(SM.tens.g,.012*k*k);to(SM.trem,.007*k*k);to(SM.tens.f,350+1500*k);
   SM.odd=(SM.odd??6)-.2*(.35+.65*mood);if(SM.odd<=0){SM.odd=ra(6,17);const n=pick(ODDS[sh]);if(!(mood<.6&&/sigh|piano/.test(n))){const q=SP;SP={...ambAt(k>.4?.5:1),g:GAIN['*'+n]??1};ODD[n](placed());SP=q}}}
 /* 走路：自己、身邊看得到的人，加上 GAME.near 給的對手 */
 function steps(P,near){let n=0;const go=(u,R,mine,foe)=>{const d=Math.hypot(u.x-(u.sx??u.x),u.y-(u.sy??u.y));u.sx=u.x;u.sy=u.y;if(d>50||GAME.hush&&GAME.hush(u)){u.sd=0;return}u.sd=(u.sd||0)+d;const w=GAME.walk&&GAME.walk(u);if(u.sd<(w==='spider'?38:w?58:50))return;u.sd=0;if(n>4)return;
-    const pl=mine?{pan:(u.st=!u.st)?.12:-.12,v:.55,lp:20000,wet:.1}:hearAt({x:u.x,y:u.y},R);if(!pl||!mine&&!foe&&pl.lp<1400)return;n++;playSnd(w||floorKind(u.x,u.y),pl,mine||foe?1:.4)};
+    if(STYLE==='lite'&&!foe)return;      // 簡潔：只留敵人的腳步
+    const pl=mine?{pan:(u.st=!u.st)?.12:-.12,v:.55,lp:20000,wet:.1}:hearAt({x:u.x,y:u.y},R);if(!pl||!mine&&!foe&&pl.lp<1400)return;n++;playSnd(w||floorKind(u.x,u.y),pl,(mine||foe?1:.4)*(mine?1:rideMask()))};
   const F=new Map(near);for(const u of[...G.humans,...G.ghosts]){if(u.state&&u.state!=='alive'){u.sx=u.x;u.sy=u.y;continue}const r=F.get(u);go(u,r?r/T:4,u===P,!!r)}}

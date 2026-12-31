@@ -29,7 +29,7 @@ const GAME={
   fixConf:o=>{o.zx=Math.min(o.zx,o.total-o.kings-2);o.win=Math.min(o.win,o.total-o.kings-o.zx)},
   confMax:k=>k==='win'?CONF.total-CONF.kings-CONF.zx:0,
   minTotal:()=>PL.length,
-  recKeys:['total','kings'],rec:c=>({need:along(REC_T[c.kings],c.total,1),win:along(REC_T[c.kings],c.total,2),loot:along(REC_T[c.kings],c.total,3)}),
+  recKeys:['total','kings'],rec:c=>({need:Math.round(along(REC_T[c.kings],c.total,1)*(bigMap(c)?1.2:1)),norm:bigMap(c)?24:20,win:along(REC_T[c.kings],c.total,2),loot:along(REC_T[c.kings],c.total,3)+(bigMap(c)?8:0)}),
   drawPick:M=>drawPick(M),
   save:()=>({kg:KINGS}),load:q=>{KINGS=q.kg||[]},onLeft:id=>{KINGS=KINGS.filter(k=>k!==id)},
   seize:()=>({working:false,tgt:null,flee:false,lungeW:0}),release:u=>{u.tgt=null}

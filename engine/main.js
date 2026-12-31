@@ -1,7 +1,7 @@
 let STEP_DT=.02;
 function update(dt){readLocal();REC=!G.solo;let rem=dt;while(rem>1e-4&&G.running){const s=Math.min(.02,rem);step(s);rem-=s}REC=false}
 let last=0,lastSim=0;
-function runHost(dt){update(dt*(G.ff&&G.solo?3:1));if(G.solo){EV=[];return}G.snapT-=dt;if(G.snapT<=0||!G.running){G.snapT=.05;G.snapN=(G.snapN||0)+1;netAll(snapMsg(G.snapN%4===0||!G.running))}}
+function runHost(dt){update(dt*(G.ff&&G.solo?3:1));if(G.solo){EV=[];return}G.snapT-=dt;if(G.snapT<=0||!G.running){G.snapT=.05;G.snapN=(G.snapN||0)+1;netAll(pkSnap(snapMsg(G.snapN%4===0||!G.running)))}}
 /* 電腦跑不動時自動降低畫面解析度（1 → 0.8 → 0.65），操作和規則不受影響。降了沒有比較快就還原，之後不再試 */
 const QL=[1,.8,.65],qa={n:0,t:0,lv:0,was:0,off:false};
 function autoQuality(gap){if(qa.off||!G||!G.running||G.paused||document.hidden||gap>1000){qa.n=qa.t=0;return}

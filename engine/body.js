@@ -32,7 +32,7 @@ function stepAside(y,o){const bad=new Set([tileOf(o)]),sd=bfs(tileOf(y)),lane=(o
   let b=-1,bv=1e9;const cx=tile(y.x),cy=tile(y.y);for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++){const X=cx+i,Y=cy+j;if(X<1||Y<1||X>=W-1||Y>=H-1)continue;const c=Y*W+X,d=sd[c];if(d<1||d>8||bad.has(c))continue;const p=cellXY(c),near=Math.min(9,...[...bad].map(q=>{const r=cellXY(q);return Math.hypot(r.x-p.x,r.y-p.y)/T})),v=d+(near<1.3?3:0);if(v>=bv||collideW(p.x,p.y,11))continue;const P=buildPath(sd,c);if(P.includes(tileOf(o)))continue;bv=v;b=c}
   if(b<0)return false;y.gv={o,t:2.2,path:buildPath(sd,b)};y.jam=0;return true}
 /* 被傳送、救出來時剛好疊在別人身上：慢慢推開 */
-function unstack(dt){if(passMate())return;const S=GAME.solid||{},A=G.humans.filter(u=>S.who?S.who(u):u.state==='alive');for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(sideOf(a)!==sideOf(b)||S.skip&&S.skip(a,b)||squeezing(a,b))continue;const dx=a.x-b.x,dy=a.y-b.y;if(Math.hypot(dx,dy*MATE_Y)>a.r+b.r-2)continue;
+function unstack(dt){rideTrain(dt);if(passMate())return;const S=GAME.solid||{},A=G.humans.filter(u=>S.who?S.who(u):u.state==='alive');for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(sideOf(a)!==sideOf(b)||S.skip&&S.skip(a,b)||squeezing(a,b))continue;const dx=a.x-b.x,dy=a.y-b.y;if(Math.hypot(dx,dy*MATE_Y)>a.r+b.r-2)continue;
     const g=Math.hypot(dx,dy)>.5?Math.atan2(dy,dx):a.i*2.4;for(const[u,q]of[[a,g],[b,g+Math.PI]]){if(u.rem)continue;const X=u.x+Math.cos(q)*60*dt,Y=u.y+Math.sin(q)*60*dt;if(!collideW(X,u.y,u.r))u.x=X;if(!collideW(u.x,Y,u.r))u.y=Y}}}
 /* 被打退：沿著 a 方向推 d 像素，不會穿牆 */
 function shove(u,a,d){const f=u.face;moveEnt(u,Math.cos(a),Math.sin(a),d,1);u.face=f}

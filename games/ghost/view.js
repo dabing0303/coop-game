@@ -52,7 +52,7 @@ function specList(){const h=G.humans.filter(h=>h.state==='alive'||h.state==='dow
 /* 工程師的監看畫面：右邊一排小螢幕，照每台監視器實際拍得到的範圍畫 */
 function drawFeeds(v,time){const L=camsOf(v).sort((a,b)=>a.n-b.n);if(!L.length)return;const D=DPR,mob=document.body.classList.contains('mob'),w=(mob?118:204)*D,h=(mob?74:126)*D,z=w/(CAM.R*2.1*T),X=cv.width-w-12*D;
   L.forEach((c,i)=>{const Y=(mob?52:66)*D+i*(h+10*D),R=CAM.R*T,see=e=>dist(c,e)<R+e.r&&los(c.x,c.y,e.x,e.y);ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(X,Y,w,h);ctx.clip();ctx.fillStyle='#04060a';ctx.fillRect(X,Y,w,h);
-    ctx.setTransform(z,0,0,z,X+w/2-c.x*z,Y+h/2-c.y*z);const hw=w/z/2,hh=h/z/2,x0=clamp(c.x-hw,0,W*T),y0=clamp(c.y-hh,0,H*T),x1=clamp(c.x+hw,0,W*T),y1=clamp(c.y+hh,0,H*T);ctx.drawImage(mapCv,x0*MS,y0*MS,(x1-x0)*MS,(y1-y0)*MS,x0,y0,x1-x0,y1-y0);
+    ctx.setTransform(z,0,0,z,X+w/2-c.x*z,Y+h/2-c.y*z);const hw=w/z/2,hh=h/z/2,x0=clamp(c.x-hw,0,W*T),y0=clamp(c.y-hh,0,H*T),x1=clamp(c.x+hw,0,W*T),y1=clamp(c.y+hh,0,H*T);ctx.drawImage(mapCv,x0*MS,y0*MS,(x1-x0)*MS,(y1-y0)*MS,x0,y0,x1-x0,y1-y0);drawTrain(ctx);
     for(const t of G.tasks)if(Math.abs(t.x-c.x)<hw+40&&Math.abs(t.y-c.y)<hh+40)drawTask(t,time,false);for(const p of G.humans)if(p.state==='alive'&&!hidden(p)&&see(p))drawHuman(p,false,time,false);for(const g of G.ghosts)if(g.lurkT<=0&&see(g))drawGhost(g,time);
     ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle='rgba(40,120,110,.2)';ctx.fillRect(X,Y,w,h);ctx.fillStyle='rgba(0,0,0,.2)';for(let y=Y+(time*20*D)%(4*D);y<Y+h;y+=4*D)ctx.fillRect(X,y,w,1.4*D);
     ctx.fillStyle='rgba(4,6,10,.75)';ctx.fillRect(X,Y,w,17*D);ctx.font=`bold ${11*D}px "Noto Sans TC",sans-serif`;ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle=c.on?'#ff6a5a':'#bfeaf6';ctx.fillText(`${c.n} 號`+(c.on?'　發現鬼':''),X+7*D,Y+9*D);ctx.textAlign='right';if(time%1<.6){ctx.fillStyle='#ff4a3a';ctx.fillRect(X+w-13*D,Y+5.5*D,7*D,7*D)}ctx.restore();
@@ -67,7 +67,7 @@ function render(time){
   const ox=cv.width/2-cam.x*s+(Math.random()-.5)*shk,oy=cv.height/2-cam.y*s+(Math.random()-.5)*shk;G.cam={ox,oy,s};
   ctx.setTransform(s,0,0,s,ox,oy);
   {const vx0=Math.max(0,Math.floor(-ox/s)-2),vy0=Math.max(0,Math.floor(-oy/s)-2),vx1=Math.min(W*T,Math.ceil((cv.width-ox)/s)+2),vy1=Math.min(H*T,Math.ceil((cv.height-oy)/s)+2);
-   if(vx1>vx0&&vy1>vy0)ctx.drawImage(mapCv,vx0*MS,vy0*MS,(vx1-vx0)*MS,(vy1-vy0)*MS,vx0,vy0,vx1-vx0,vy1-vy0)}
+   if(vx1>vx0&&vy1>vy0)ctx.drawImage(mapCv,vx0*MS,vy0*MS,(vx1-vx0)*MS,(vy1-vy0)*MS,vx0,vy0,vx1-vx0,vy1-vy0);drawTrain(ctx)}
   const onScr=(x,y,m)=>{const X=ox+x*s,Y=oy+y*s,M=(m||40)*s;return X>-M&&Y>-M&&X<cv.width+M&&Y<cv.height+M};
   if(G.exitOpen)for(const ex of G.exits){if(!onScr(ex.x,ex.y,40))continue;ctx.save();ctx.shadowColor='#5dff9a';ctx.shadowBlur=20+Math.sin(time*5)*8;ctx.strokeStyle='#5dff9a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(ex.x,ex.y,14,0,7);ctx.stroke();ctx.restore()}
   for(const t of G.tasks)if(onScr(t.x,t.y,60))drawTask(t,time,false);
@@ -170,7 +170,7 @@ function drawMini(){
   // 附近模式：以自己為中心放大，靠近外牆時停在邊緣；圖示只放大一點，免得擠在一起
   const c0=camTarget(),z=NEARBY&&c0?2.6:1,vw=MW/z,vh=MH/z,vx=z>1?clamp(c0.x/T*sc-vw/2,0,MW-vw):0,vy=z>1?clamp(c0.y/T*sc-vh/2,0,MH-vh):0,f=z>1?1.5/z:1,edge=(x,y)=>[clamp(x,vx+13*f,vx+vw-13*f),clamp(y,vy+13*f,vy+vh-13*f)];
   mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);const v=eyes(),time=G.lastRT||0;
-  mx.imageSmoothingEnabled=false;mx.drawImage(miniBase,0,0,W*sc,H*sc);
+  mx.imageSmoothingEnabled=false;mx.drawImage(miniBase,0,0,W*sc,H*sc);miniTrain(mx,sc);
   const P=(x,y,p,c,o,w)=>poly(mx,p.map((q,i)=>q*f+(i%2?y:x)),c,o,w*f),OL='#0d0814',di=r=>[0,-r,r,0,0,r,-r,0],tri=r=>[0,-r,r,r*.8,-r,r*.8];
   for(const t of G.tasks){let x=t.x/T*sc,y=t.y/T*sc;if(t.done){if(!t.big)P(x,y,di(4),'#3f7a58');else P(x,y,[-8,0,-4,-7,4,-7,8,0,4,7,-4,7],'#3f7a58');continue}
     if(t===G.near&&!G.exitOpen&&(!v||v.kind==='h')){[x,y]=edge(x,y);const r=13+Math.sin(time*5)*2.500;P(x,y,di(r),null,'#fff',2.500)}

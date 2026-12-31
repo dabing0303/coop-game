@@ -5,6 +5,8 @@ OFF="""(async()=>{const ORG=ac,O2=SM,out=[];const run=async(f,s)=>{ac=new Offlin
 KIND}
 )()"""
 def ok(n,v,x=''):print('OK ' if v else 'ERR',n,x)
+import re
+LOUD=float(re.search(r'const LOUD=([\d.]+)',open('/home/claude/mini-games/engine/audio.js').read())[1])      # 整體音量，標準跟著換算
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--disable-features=WebRtcHideLocalIpsWithMdns','--autoplay-policy=no-user-gesture-required'])
@@ -12,7 +14,7 @@ async def main():
     r=await E(OFF.replace('KIND',"for(const n of[...Object.keys(SND),...Object.keys(FEET)])out.push([n,await run(()=>playSnd(n,HERE),3)]);for(const n of Object.keys(ODD))out.push(['*'+n,await run(()=>{SM.am.gain.value=1;SP={...ambAt(),g:GAIN['*'+n],lp:1700};ODD[n](placed());SP=HERE},5)]);ac=ORG;SM=O2;return out;"))
     r+=[['提示音',await E(OFF.replace('KIND',"const a=await run(()=>tone(660,990,.25,.07),1);ac=ORG;SM=O2;return a;"))],['心跳',await E(OFF.replace('KIND',"const a=await run(()=>thump(.25),1);ac=ORG;SM=O2;return a;"))]]
     for n,x in r:
-      if x['bad'] or x['p']<(.006 if n[0]=='*' else .05) or x['p']>.98:ok(n,False,x)
+      if x['bad'] or x['p']<(.006 if n[0]=='*' else .05)*LOUD or x['p']>.98:ok(n,False,x)
     print('  音量',' '.join(f"{n}:{x['p']}" for n,x in r))
     for m in (0,1):
       x=await E(OFF.replace('KIND',"CONF=okConf({...defConf(),map:%d});newGame('h');const q={};for(const[nm,near]of[['平常',0],['鬼靠近',1]]){const P=G.player;GAME.near=()=>near?[[{x:P.x+40,y:P.y},8*T]]:[];q[nm]=await run(()=>{SM.odd=99;for(let i=0;i<60;i++)soundTick(.21)},6)}G=null;$('menu').style.display='';ac=ORG;SM=O2;return q;"%m));a,c=x['平常'],x['鬼靠近'];ok(['洋館','神社'][m]+'環境音',-60<a['rms']<-30 and not a['bad'],a);ok('  鬼靠近變緊繃',c['rms']>a['rms']+1.5 and c['p']<.35 and c['rms']>a['rms']+1.5,c)

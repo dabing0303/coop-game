@@ -313,3 +313,9 @@ html[lang=en] #picks.g .pk2{font-size:calc(var(--fc,1)*14PX)!important}
 .drow2{grid-template-columns:calc(48px*var(--fs,1) + var(--lw)*2) minmax(0,1fr)}
 .vit{width:calc(236px*(.4 + .6*var(--fs,1)));height:auto;min-height:64px}.vit .nx,.vit .vs{flex-shrink:0}.vit .nx>:first-child{overflow:hidden;text-overflow:ellipsis}
 .krow button{min-width:calc(84px/var(--fs,1))}#setM .scard{width:min(480px,100%)}
+
+/* 設定：標題同寬，滑桿才會對齊；細項音量收在按鈕裡 */
+#setM .srow>span:first-child{min-width:6em}#setM .mixB{align-self:flex-start;background:none;border:0;padding:6px 0;color:var(--amber);font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:left}#setM .mixB:hover{text-decoration:underline}#mixRows:not([hidden]){display:grid;gap:4px;padding:8px 14px;background:#100d16;border-radius:8px}#mixRows .srow{font-weight:700;font-size:14px}#setM .scard{max-height:94vh;overflow:auto}
+#setM .sbtns{position:sticky;bottom:-24px;margin-bottom:-24px;padding:12px 0 24px;background:#17131f}
+.srow.off{opacity:.38}
+#setM .styN{margin:-6px 0 0;font-size:13px;color:var(--mu);text-align:left}#setM .styN[hidden]{display:none}

@@ -26,6 +26,16 @@ function inGame(){return G&&G.running&&$('menu').style.display==='none'}
 function openSet(){audio();syncVol();mouse.on=mouse.mv=false;const ig=inGame();$('homeBtn').style.display=ig&&HOST?'':'none';$('homeBtn').textContent='結束這場，回待機室';$('homeBtn').dataset.c='';$('quitBtn').style.display=ig?'':'none';$('setClose').textContent=ig?'繼續遊戲':'完成';$('setT').textContent=ig?(G.solo&&HOST?'設定・遊戲已暫停':'設定（連線中不會暫停）'):'設定';if(ig){G.paused=G.solo&&HOST;for(const k in keys)keys[k]=false;joy.on=false;joy.dx=joy.dy=0}$('setM').style.display='grid'}
 function closeSet(){$('setM').style.display='none';if(G)G.paused=false}
 UI18.rows($('uiRows'));
+/* 音效風格：簡潔沒有環境音，那條滑桿跟著停用 */
+function drawStyle(){const lite=STYLE==='lite';$('styN').textContent=lite?'只留重要的聲音：被攻擊、鬼的招式、敵人腳步和心跳':'';$('styN').hidden=!lite;for(const b of document.querySelectorAll('#styR button')){b.classList.toggle('on',b.dataset.s===STYLE);b.setAttribute('aria-pressed',b.dataset.s===STYLE)}$('ambR').disabled=lite;$('ambR').closest('.srow').classList.toggle('off',lite)}
+for(const b of document.querySelectorAll('#styR button'))b.addEventListener('click',()=>{audio();STYLE=b.dataset.s;try{localStorage.setItem('gh_snd',STYLE)}catch(e){}drawStyle();playSnd('growl',HERE)});
+/* 細項音量：平常收起來；有調低過的會寫在按鈕上，免得忘記為什麼沒聲音 */
+function drawMix(){const open=!$('mixRows').hidden,low=Object.keys(MIXS).filter(k=>MIX[k]<1).length;$('mixB').textContent=open?'收起細項音量':low?`細項音量（已調整 ${low} 項）`:'細項音量';$('mixB').setAttribute('aria-expanded',open);
+  for(const k in MIXS){const r=$('mix_'+k);r.value=Math.round(MIX[k]*100);r.nextElementSibling.textContent=r.value+'%'}$('mixR').style.display=low?'':'none'}
+for(const k in MIXS){const r=el('div','srow'),s=el('span','',MIXS[k][0]),i=el('input'),v=el('span','sv');Object.assign(i,{type:'range',id:'mix_'+k,min:0,max:100,step:5});i.setAttribute('aria-label',MIXS[k][0]);
+  i.addEventListener('input',()=>{MIX[k]=+i.value/100;try{localStorage.setItem('gh_mix_'+k,MIX[k])}catch(e){}drawMix()});i.addEventListener('change',()=>{audio();MIXS[k][1]()});r.append(s,i,v);$('mixRows').append(r)}
+{const b=el('button','mixB','全部恢復 100%');b.id='mixR';b.addEventListener('click',()=>{for(const k in MIX){MIX[k]=1;try{localStorage.removeItem('gh_mix_'+k)}catch(e){}}drawMix()});$('mixRows').append(b)}
+$('mixB').addEventListener('click',()=>{$('mixRows').hidden=!$('mixRows').hidden;drawMix()});drawMix();drawStyle();
 $('gearBtn').addEventListener('click',openSet);
 $('menuGear').addEventListener('click',openSet);
 $('setClose').addEventListener('click',closeSet);

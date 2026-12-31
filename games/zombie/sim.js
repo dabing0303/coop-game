@@ -35,7 +35,7 @@ function pickKings(E){const c=pool(),ai=()=>pick(E.filter(u=>u.ai&&!out.includes
   while(out.length<N_KING)out.push(c.includes('ai')?ai():pick(E.filter(u=>!out.includes(u))));return out}
 function startMatch(players){
   players=rollCls(players);
-  const conf=okConf(CONF);applyConf(conf);const {tasks,exitCands}=genMap();
+  const conf=matchConf();applyConf(conf);const {tasks,exitCands}=genMap(conf.map);
   conf.need=NEED=Math.min(NEED,tasks.reduce((a,t)=>a+(t.big?2:1),0));renderMap();
   players=players.slice(0,N_HUMAN);const aiN=['小明',...NAMES.slice(1)].filter(n=>!players.some(p=>p.name===n));
   /* 開場全部都是人類，隨機散在整張地圖，彼此盡量隔開 */
@@ -76,7 +76,7 @@ function fire(u,press){if(u.cdT>0||u.useT>0||u.swT>0)return;const s=held(u),W0=W
 function strike(u){const s=held(u),W0=WPN[s&&WPN[s.k].melee?s.k:'fist'],c=Math.cos(u.aim),n=Math.sin(u.aim);let b=null,bd=1e9;      // 正前方直刺
   for(const z of G.humans){if(z.kind!=='z'||z.state!=='alive')continue;for(const[x,y]of spots(u,z)){const al=(x-u.x)*c+(y-u.y)*n;if(al>-4&&al<u.r+W0.reach+z.r&&Math.abs((x-u.x)*n-(y-u.y)*c)<z.r+6&&al<bd&&los(u.x,u.y,z.x,z.y)){bd=al;b=z}}}
   if(b){hurtZ(b,W0.dmg,u.aim,W0.knock,W0.stun||0,u);snd('thud',u,6)}}
-function hurtH(h,z,d){if(h.inv>0||h.state!=='alive')return false;h.hp-=d;h.inv=.7;h.adr=.9;h.useT=0;z.bites++;z.rec=.5;z.hid=0;if(z.king)z.rvl=1.5;if(z.kt==='toxic'){h.pois=Math.max(h.pois,MUSH.bite);h.poisBy=z.i}hitFx(h,z);shakeFor(.6,h);fxP(h.x,h.y-4,{n:12,c:'#c8283c',sp:130,life:.5,sz:2.8,add:false,g:220});ft(h.x,h.y-28,'-'+d,'#ff5a70');snd('bite',h,12,1);
+function hurtH(h,z,d){if(h.inv>0||h.state!=='alive')return false;h.hp-=d;h.inv=.7;h.adr=.9;h.useT=0;z.bites++;z.rec=.5;z.hid=0;if(z.king)z.rvl=1.5;if(z.kt==='toxic'){envenom(h,MUSH.bite);h.poisBy=z.i}hitFx(h,z);shakeFor(.6,h);fxP(h.x,h.y-4,{n:12,c:'#c8283c',sp:130,life:.5,sz:2.8,add:false,g:220});ft(h.x,h.y-28,'-'+d,'#ff5a70');snd('bite',h,12,1);
   downH(h,z);return true}
 /* 血歸零：倒下，三秒後變成殭屍 */
 function downH(h,z){if(h.hp<=0&&h.state==='alive'){fell(h);h.pois=0;h.hp=0;h.state='turning';h.t=TURN_T;h.by=z.i;h.working=false;h.dir={x:0,y:0};(z.min?G.humans[z.by]:z).kills++;for(let i=0;i<4;i++)dropSlot(h,i,true);addLog(`${h.name} 被${z.king?kOf(z).name:z.min?z.name:' '+z.name+' '}咬死了…`,'#ff8ca0',1);snd('scream',h,14,1)}}

@@ -7,7 +7,7 @@ const store = (k, v) => { try { if (v === undefined) return localStorage.getItem
 const myName = () => { const n = $('name').value.trim() || '玩家' + (rnd(90) + 10); store('coop-name', n); return n; };
 const inPreview = window.self !== window.top;
 /* ───────── 遊戲清單：games/ 底下的每個資料夾，打包時自動填進來 ───────── */
-const GAMES = /*GAMES*/{};
+const GAMES = /*GAMES*/{}, MAPSHOTS = /*SHOTS*/[];
 let kind = GAMES[store('mini-game')] ? store('mini-game') : Object.keys(GAMES)[0];      // 上次玩的遊戲；要換在待機室換
 /* ───────── 更新公告：內容在 news.json。首頁和待機室的按鈕開的是同一個視窗；有沒看過的就亮紅點 ───────── */
 const VER = /*VER*/0;      // 打包時填入
@@ -53,6 +53,7 @@ $('setBtn').onclick = () => { $('set').hidden = false; $('setClose').focus(); };
 $('set').onclick = e => { if (e.target === $('set')) closeSet(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSet(); });
 /* 每款遊戲放在獨立框架裡跑。連線都由這裡代收代送，遊戲本身只管自己的規則 */
+let lastMap;      // 地圖是每款共用的：換遊戲時沿用目前選的那張
 let frameEl = null, frameKind = '', frameReady = false, frameQ = [], onFrame = () => {}, switchGame = () => {}, keeps = {};
 const closeFrames = but => { for (const f of document.querySelectorAll('.gameFrame')) if (f !== but) f.remove(); if (!but) { frameEl = null; frameReady = false; frameQ = []; } };
 const toFrame = m => { if (frameReady) frameEl.contentWindow.postMessage(m, '*'); else frameQ.push(m); };
@@ -62,7 +63,7 @@ function openFrame(k, init) {
   frameReady = false; frameQ = []; frameKind = k;
   frameEl = document.createElement('iframe'); frameEl.id = 'gameFrame'; frameEl.className = 'gameFrame'; frameEl.title = GAMES[k].name; frameEl.allow = 'fullscreen; autoplay';
   frameEl.srcdoc = $(GAMES[k].src).textContent.replaceAll('<\\/script', '</' + 'script'); document.body.append(frameEl);
-  toFrame({ t: 'init', k, news: newsNew(), games: Object.entries(GAMES).map(([k, g]) => ({ k, name: g.name, desc: g.desc, cover: g.cover })), keep: keeps[k], ...init }); frameEl.onload = () => frameEl.contentWindow.focus();
+  toFrame({ t: 'init', k, news: newsNew(), games: Object.entries(GAMES).map(([k, g]) => ({ k, name: g.name, desc: g.desc, cover: g.cover })), keep: keeps[k], map: lastMap, shots: MAPSHOTS, ...init }); frameEl.onload = () => frameEl.contentWindow.focus();
 }
 function showFrame(f) {
   if (f !== frameEl || f.classList.contains('show')) return;
@@ -73,7 +74,7 @@ addEventListener('message', e => {
   if (!frameEl || e.source !== frameEl.contentWindow || !e.data || !e.data.ghost) return;
   if (e.data.leave) return leaveRoom();
   if ('news' in e.data) return e.data.news ? openNews() : closeNews();
-  if (e.data.keep) { keeps[frameKind] = e.data.keep; return; }
+  if (e.data.keep) { keeps[frameKind] = e.data.keep; const c = e.data.keep.c; if (c && Number.isFinite(c.map)) lastMap = c.map; return; }
   if (e.data.shown) return showFrame(frameEl);
   if (e.data.copy) return copyText(e.data.copy === 'link' ? roomLink() : codeNow());
   if (e.data.ready) { frameReady = true; for (const m of frameQ) toFrame(m); frameQ = []; const f = frameEl; setTimeout(() => showFrame(f), 1500); } else onFrame(e.data);
@@ -92,7 +93,7 @@ let cleanup = [], farewell = () => {};
 function leaveRoom(msg = '') {
   sess++; recon(''); farewell(); farewell = () => {}; for (const f of cleanup) f(); cleanup = [];
   myId = null; isHost = false; game = null; roomCode = ''; send = () => {}; onFrame = () => {};
-  closeFrames(); switchGame = () => {}; keeps = {};
+  closeFrames(); switchGame = () => {}; keeps = {}; lastMap = undefined;
   $('result').hidden = true; $('menu').hidden = false; lockMenu(false); say(msg);
 }
 addEventListener('pagehide', () => farewell());

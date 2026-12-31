@@ -1,4 +1,7 @@
-const T=32,RW=9,RH=7,RX=6,RY=6,W=RX*(RW+1)+1,H=RY*(RH+1)+1;
+const T=32,RW=9,RH=7;
+/* 地圖大小：以 9×7 的區塊為單位，每張地圖可以不一樣（MAPS 的 size），產生地圖或收到地圖時設定 */
+let RX=6,RY=6,OF=0,W=61,H=49;      // OF：區塊外面再留幾格（遊樂園的環園軌道）
+function setSize(rx=6,ry=6,of=0){RX=rx;RY=ry;OF=of;W=RX*(RW+1)+1+OF*2;H=RY*(RH+1)+1+OF*2}
 const D4=[[1,0],[-1,0],[0,1],[0,-1]];
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const fog=document.createElement('canvas'),fx=fog.getContext('2d');

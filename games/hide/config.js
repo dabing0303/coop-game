@@ -24,7 +24,7 @@ const GAME={
   confCols:[['人數和任務',['total','foes','mis','lim','rest']],['地圖',['closet','items','resc']]],
   confSum:c=>`完成 ${c.mis} 個任務就贏；任務失敗會多 1 隻鬼，再換一個任務`,
   minTotal:()=>Math.max(4,PL.length),
-  recKeys:['total'],rec:c=>({foes:c.total<8?1:c.total<15?2:3}),
+  recKeys:['total'],rec:c=>({foes:c.total<8?1:c.total<15?2:3,lim:bigMap(c)?130:100}),
   drawPick:M=>drawPick(M),
   seize:()=>({working:false,flee:false,job:null}),release:u=>{u.job=null}
 };

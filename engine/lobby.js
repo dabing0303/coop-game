@@ -12,13 +12,19 @@ const defConf=()=>Object.fromEntries(Object.keys(CF).map(k=>[k,CF[k][5]]));
 /* 檢查並修正：每個房間最多放一個任務；開門需求不會超過做得到的數量，不會有開不了門的房間 */
 function okConf(c){const o={};for(const k in CF){const[,,lo,hi,st,df]=CF[k],v=c&&Number.isFinite(+c[k])?+c[k]:df;o[k]=clamp(Math.round(v/st)*st,lo,hi)}
   if('need'in CF){o.norm=Math.min(o.norm,ROOM_MAX-o.big);if(o.norm+o.big*2<1)o.norm=1;o.need=Math.min(o.need,o.norm+o.big*2);}if(GAME.fixConf)GAME.fixConf(o);return o}
-const confSame=(a,b,ok=()=>true)=>Object.keys(CF).every(k=>k==='map'||!ok(k)||a[k]===b[k]),ruleSame=c=>confSame(c,defConf(),k=>!isPw(k));
+const confSame=(a,b,ok=()=>true)=>Object.keys(CF).every(k=>k==='map'||!ok(k)||a[k]===b[k]),ruleSame=c=>confSame(c,baseConf(c.map),k=>!isPw(k));
+/* 每張地圖的預設：一般預設再套上遊戲對這張地圖的建議（隨機先用第一張的） */
+const baseConf=m=>{const d=okConf({...defConf(),map:m});return okConf({...d,...GAME.rec(d)})};
+/* 開場用的設定：選隨機時先抽好地圖，沒手動改過的項目換成那張的預設 */
+function matchConf(){if(CONF.map>=0)return okConf(CONF);const c={...CONF,map:rnd(0,MAPS.length-1)},q=presetConf(c,'map');return okConf(q?q.c:c)}
 /* ---------- 待機室：名單由房主保管，其他人送出自己的選擇 ---------- */
-let CONF=(()=>{try{return okConf(JSON.parse(localStorage.getItem(META.store+'_conf')||'null'))}catch(e){return defConf()}})(),SPEC='all',HOST=true,ME='host',PHASE='lobby',PL=[],CODE='',NETINFO='';
+let OLDMAP=null,CONF=(()=>{try{const q=JSON.parse(localStorage.getItem(META.store+'_conf')||'null'),c=okConf(q);if(q&&!q.mv&&c.map>0){OLDMAP=c.map;c.map=0}return c}catch(e){return defConf()}})(),SPEC='all',HOST=true,ME='host',PHASE='lobby',PL=[],CODE='',NETINFO='';
 const post=m=>parent.postMessage({ghost:1,...m},'*'),netAll=m=>{if(HOST)post({all:m})},netTo=(id,m)=>post({to:id,m}),toHost=m=>HOST?fromGuest(ME,JSON.parse(JSON.stringify(m))):post({send:m});
 const mePl=()=>PL.find(p=>p.id===ME);
 const lobbyMsg=()=>({t:'lb',ps:PL.map(p=>({id:p.id,name:p.name,side:p.side,cls:p.cls,want:!!p.want,ready:p.ready,ping:p.ping})),...(GAME.save?GAME.save():{}),c:CONF,sp:SPEC,ph:PHASE});
 let KEPT={};
+/* 選的地圖每款共用，換遊戲不會變；其他設定還是每款分開 */
+const useMap=v=>{if(v==null)try{v=localStorage.getItem('gh_place')}catch(e){}if(v==null)v=OLDMAP;if(v==null||v===''||!Number.isFinite(+v))return;const c=okConf({...CONF,map:+v}),q=presetConf(c,'map');CONF=q?okConf(q.c):c};
 const keepNow=()=>({...(GAME.save?GAME.save():{}),c:CONF,s:SPEC,pl:Object.fromEntries(PL.map(p=>[p.id,{side:p.side,cls:p.cls,want:p.want}]))});
 /* 選遊戲、選地圖共用的卡片：上面一塊圖，下面名稱和一句說明 */
 function pickCard(on,pic,name,desc,f){const b=el('button','mapc'+(on?' on':'')),t=el('span','mapi');t.append(pic);b.setAttribute('aria-pressed',on);b.disabled=!HOST&&!on;b.append(t,el('strong','',name),el('small','',desc));b.onclick=()=>{if(HOST)f()};return b}
@@ -49,16 +55,16 @@ $('toMenu').addEventListener('click',goHome);
 for(const[id,sure]of[['leaveBtn',()=>HOST&&PL.length>1],['quitBtn',()=>true],['endLeave',()=>false]]){const b=$(id),label=b.textContent;let at=0;b.addEventListener('click',()=>{if(sure()&&performance.now()-at>3000){at=performance.now();b.textContent=HOST&&PL.length>1?'確定？朋友會一起離開':'確定離開？';setTimeout(()=>{b.textContent=label},3000);return}b.textContent=label;at=0;post({leave:1})})}
 /* ---------- 待機室：任務設定視窗（朋友只能看） ---------- */
 /* 改總人數（或殭屍王數量）時，還是建議值的項目就跟著換成新的建議值；自己改過的不動 */
-function presetConf(c,k){if(!GAME.recKeys.includes(k))return null;const rec=o=>{o=okConf(o);const r=GAME.rec(o),f=okConf({...o,...r});for(const q in r)r[q]=f[q];return r},a=rec(CONF),b=rec(c),n={...c},t=[];for(const q in a)if(CONF[q]===a[q]&&b[q]!==a[q]){n[q]=b[q];t.push(`${CF[q][0]} ${b[q]} ${CF[q][1]}`)}return t.length?{c:n,note:'跟著調整：'+t.join('、')}:null}
-function setConf(c,k){const q=presetConf(c,k);let s='';if(q){c=q.c;s=q.note}const n=okConf(c);if(k&&k!=='need'&&n.need<c.need)s=`任務變少了，開門需求跟著降到 ${n.need} 個`;else if(k&&k!=='win'&&n.win<c.win)s=`人類變少了，獲勝人數降到 ${n.win} 人`;else if(k==='big'&&n.norm<c.norm)s=`地圖放不下，一般任務降到 ${n.norm} 個`;CONF=n;try{localStorage.setItem(META.store+'_conf',JSON.stringify(n))}catch(e){}CONFMSG=s;pushLobby()}
+function presetConf(c,k){if(k!=='map'&&!GAME.recKeys.includes(k))return null;const rec=o=>{o=okConf(o);const r=GAME.rec(o),f=okConf({...o,...r});for(const q in r)r[q]=f[q];return r},a=rec(CONF),b=rec(c),n={...c},t=[];for(const q in a)if(CONF[q]===a[q]&&b[q]!==a[q]){n[q]=b[q];t.push(`${CF[q][0]} ${b[q]} ${CF[q][1]}`)}return t.length?{c:n,note:'跟著調整：'+t.join('、')}:null}
+function setConf(c,k){const q=presetConf(c,k);let s='';if(q){c=q.c;s=q.note}const n=okConf(c);if(k&&k!=='need'&&n.need<c.need)s=`任務變少了，開門需求跟著降到 ${n.need} 個`;else if(k&&k!=='win'&&n.win<c.win)s=`人類變少了，獲勝人數降到 ${n.win} 人`;else if(k==='big'&&n.norm<c.norm)s=`地圖放不下，一般任務降到 ${n.norm} 個`;CONF=n;try{localStorage.setItem('gh_place',n.map);localStorage.setItem(META.store+'_conf',JSON.stringify({...n,mv:1}))}catch(e){}CONFMSG=s;pushLobby()}
 let CONFMSG='';
-function drawConf(){const d=defConf(),same=confSame(CONF,d),top='need'in CF?CONF.norm+CONF.big*2:0;
+function drawConf(){const d=baseConf(CONF.map),same=confSame(CONF,d),top='need'in CF?CONF.norm+CONF.big*2:0;
   $('confBtn').textContent=META.confTitle+(same?'':'（已改）');$('confBtn').classList.toggle('mod',!same);
   document.querySelectorAll('[data-c]').forEach(e=>{const k=e.dataset.c;e.textContent=k==='half'?Math.ceil(CONF.need/2):k==='lose'?CONF.total-N_GHOST+1-CONF.win:CONF[k]});
   if($('confM').style.display==='none')return;
   const maxOf=k=>k==='need'?top:k==='norm'?ROOM_MAX-(CONF.big||0):GAME.confMax&&GAME.confMax(k)||CF[k][3];
   const fmt=k=>{const i=GAME.power[k[0]].items.find(i=>k===k[0]+'_'+i[0]);return i[2](CONF[k])};
-  const row=k=>{const[t,u,lo,,st,df]=CF[k],v=CONF[k],r=el('div','crow'+(v!==df?' mod':'')),mk=(s,n,dis,l)=>{const b=el('button','',s);b.dataset.k=k;b.dataset.d=n;b.setAttribute('aria-label',t+l);b.disabled=!HOST||dis;b.onclick=()=>{setConf({...CONF,[k]:v+n},k);const q=document.querySelector(`#confRows button[data-k="${k}"][data-d="${n}"]`);if(q&&!q.disabled)q.focus()};return b},val=el('b','',isPw(k)?v?fmt(k):'標準':k==='col'?v?'開':'關':GAME.confFmt&&GAME.confFmt(k,v)||v);if(u)val.append(el('small','',' '+u));
+  const row=k=>{const[t,u,lo,,st]=CF[k],df=d[k],v=CONF[k],r=el('div','crow'+(v!==df?' mod':'')),mk=(s,n,dis,l)=>{const b=el('button','',s);b.dataset.k=k;b.dataset.d=n;b.setAttribute('aria-label',t+l);b.disabled=!HOST||dis;b.onclick=()=>{setConf({...CONF,[k]:v+n},k);const q=document.querySelector(`#confRows button[data-k="${k}"][data-d="${n}"]`);if(q&&!q.disabled)q.focus()};return b},val=el('b','',isPw(k)?v?fmt(k):'標準':k==='col'?v?'開':'關':GAME.confFmt&&GAME.confFmt(k,v)||v);if(u)val.append(el('small','',' '+u));
     r.append(el('span','',t),mk('−',-st,v<=(k==='total'?Math.max(lo,GAME.minTotal()):lo),'減少'),val,mk('+',st,v>=maxOf(k),'增加'));return r};
   const col=(t,ks)=>{const s=el('section','kcol');s.append(el('h3','',t),...ks.map(row));return s};
   /* 強度分頁：上面一排是預設等級，一次改整個陣營；下面可以一項一項調 */
@@ -66,14 +72,14 @@ function drawConf(){const d=defConf(),same=confSame(CONF,d),top='need'in CF?CONF
   const P=CONFTAB==='power';document.querySelectorAll('#confSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===CONFTAB));
   $('confRows').replaceChildren(...P?Object.keys(GAME.power).map(power):GAME.confCols.map(([t,ks])=>col(t,ks)));$('confRows').classList.toggle('pw',P);
   $('confSum').textContent=P?'預設一次改整排，也可以只調其中一項。0 是標準':CONFMSG||(GAME.confSum?GAME.confSum(CONF):`全部做完算 ${top} 個，完成 ${CONF.need} 個就開門`+(top===CONF.need?'（一個都不能少）':`，可以跳過 ${top-CONF.need} 個`));
-  $('confReset').style.display=HOST?'':'none';$('confReset').disabled=confSame(CONF,d,k=>isPw(k)===P);$('confNote').textContent=HOST?'有改過的項目會變成黃色，設定會記在這個瀏覽器裡':'只有房主可以修改'}
+  $('confReset').style.display=HOST?'':'none';$('confReset').disabled=confSame(CONF,d,k=>isPw(k)===P);$('confNote').textContent=HOST?'預設值會跟著地圖不同。有改過的項目會變成黃色，設定會記在這個瀏覽器裡':'只有房主可以修改'}
 let CONFTAB='rule';
 const openConf=t=>{CONFMSG='';CONFTAB=t;$('confM').style.display='grid';drawConf()};
 document.querySelectorAll('#confSeg button').forEach(b=>b.addEventListener('click',()=>openConf(b.dataset.t)));
 function closeConf(){$('confM').style.display='none'}
 $('confBtn').addEventListener('click',()=>openConf('rule'));$('pwBtn').addEventListener('click',()=>openConf('power'));
 $('confClose').addEventListener('click',closeConf);
-$('confReset').addEventListener('click',()=>{const d=defConf(),P=CONFTAB==='power';setConf(Object.fromEntries(Object.keys(CF).map(k=>[k,isPw(k)===P&&k!=='map'?d[k]:CONF[k]])))});
+$('confReset').addEventListener('click',()=>{const d=baseConf(CONF.map),P=CONFTAB==='power';setConf(Object.fromEntries(Object.keys(CF).map(k=>[k,isPw(k)===P&&k!=='map'?d[k]:CONF[k]])))});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&$('confM').style.display!=='none'){e.stopImmediatePropagation();closeConf()}},true);
 /* ---------- 待機室畫面：共用的部分在這裡，選角色那一塊交給 GAME.drawPick ---------- */
 function renderMenu(){
@@ -99,8 +105,10 @@ function renderMenu(){
 /* 待機室右邊，每款遊戲長得一樣：上面兩個陣營、中間選角色、下面說明。
    tabs [[代號,文字,不能按的原因]]、cards [[代號,名稱,圖片 html]]、rows [[左邊小字,標題或內容,內容]] */
 /* ---------- 選地圖的視窗：預覽圖是真的產生一張、拍下代表的地方，第一次打開時才做 ---------- */
-let MAPIMG=null;
-function mapShots(){const keep=CONF;MAPIMG=MAPS.map((q,i)=>{CONF={...keep,map:i};try{genMap();renderMap();const[x,y]=q.at(),w=17*T,h=9.5*T,c=document.createElement('canvas');c.width=w*.9;c.height=h*.9;const m=c.getContext('2d'),X=clamp((x+.5)*T-w/2,0,W*T-w),Y=clamp((y+.5)*T-h/2,0,H*T-h);m.drawImage(mapCv,X*MS,Y*MS,w*MS,h*MS,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}finally{CONF=keep}})}
+/* 選單的預覽圖：平常用打包好的（engine/maps/，由 test/mapshots.py 產生，外殼在 init 送進來）。
+   少了哪張（新地圖還沒拍、單獨開測試頁）才當場畫，會卡一下 */
+let MAPIMG=null;const setShots=L=>{if(L&&L.length===MAPS.length)MAPIMG=L};
+function mapShots(){const keep=CONF;MAPIMG=MAPS.map((q,i)=>{CONF={...keep,map:i};try{genMap();renderMap();const[x,y]=q.at(),w=17*T,h=9.5*T,c=document.createElement('canvas');c.width=w*.9;c.height=h*.9;const m=c.getContext('2d'),X=clamp((x+.5)*T-w/2,0,W*T-w),Y=clamp((y+.5)*T-h/2,0,H*T-h);m.drawImage(mapCv,X*MS,Y*MS,w*MS,h*MS,0,0,c.width,c.height);if(i===PARK&&SITE_CAR()){m.save();m.setTransform(c.width/w,0,0,c.height/h,-X*c.width/w,-Y*c.height/h);drawHorses(m,SITE_CAR(),0);m.restore()}if(topCv&&i)m.drawImage(topCv,X,Y,w,h,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}finally{CONF=keep}})}
 function drawMaps(){if($('mapM').style.display==='none')return;if(!MAPIMG)mapShots();
   $('mapList').replaceChildren(...[-1,...MAPS.keys()].map(i=>{const q=MAPS[i];let g=el('b','','?');if(q){g=el('img');g.src=MAPIMG[i];g.alt=''}const b=pickCard(CONF.map===i,g,q?q.name:'隨機',q?q.desc:META.id==='war'?'開場才抽，每回合重抽':'開場才抽',()=>{closeMaps();setConf({...CONF,map:i},'map')});b.dataset.v=i;return b}));
   $('mapNote').textContent=HOST?'每一場都會重新產生，格局不會一樣':'只有房主可以換地圖'}

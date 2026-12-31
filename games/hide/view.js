@@ -81,7 +81,7 @@ function render(time){
   if(!G.miniT||time-G.miniT>(NEARBY?.03:.066)||time<G.miniT){G.miniT=time;drawMini()}}
 function drawMini(){const sc=8,MW=W*sc,MH=H*sc;if(mini.width!==MW){mini.width=MW;mini.height=MH}
   const v=camTarget(),z=NEARBY?2.6:1,vw=MW/z,vh=MH/z,vx=z>1?clamp(v.x/T*sc-vw/2,0,MW-vw):0,vy=z>1?clamp(v.y/T*sc-vh/2,0,MH-vh):0,f=z>1?1.5/z:1,edge=(x,y)=>[clamp(x,vx+13*f,vx+vw-13*f),clamp(y,vy+13*f,vy+vh-13*f)],time=G.lastRT||0,m=G.mis;
-  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);mx.imageSmoothingEnabled=false;mx.drawImage(miniBase,0,0,MW,MH);
+  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);mx.imageSmoothingEnabled=false;mx.drawImage(miniBase,0,0,MW,MH);miniTrain(mx,sc);
   const Q=(x,y,p,c,o,w)=>poly(mx,p.map((q,i)=>q*f+(i%2?y:x)),c,o,w*f),OL='#0d0814',X=e=>e.x/T*sc,Y=e=>e.y/T*sc,dot=(e,c,r)=>Q(X(e),Y(e),[-r*.5,-r,r*.5,-r,r,-r*.5,r,r*.5,r*.5,r,-r*.5,r,-r,r*.5,-r,-r*.5],c,OL,2);
   if(m&&m.zone){mx.fillStyle=`rgba(255,40,70,${.35+Math.sin(time*5)*.12})`;mx.fillRect(m.zone.x0*sc,m.zone.y0*sc,(m.zone.x1-m.zone.x0+1)*sc,(m.zone.y1-m.zone.y0+1)*sc)}
   if(m&&m.goal){const[x,y]=edge(X(m.goal),Y(m.goal));Q(x,y,[-10,-10,10,-10,10,10,-10,10],'#5dff9a',OL,2)}

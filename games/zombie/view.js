@@ -115,7 +115,7 @@ function render(time){
 function drawMini(){
   const sc=8,MW=W*sc,MH=H*sc;if(mini.width!==MW){mini.width=MW;mini.height=MH}
   const c0=camTarget(),z=NEARBY&&c0?2.6:1,vw=MW/z,vh=MH/z,vx=z>1?clamp(c0.x/T*sc-vw/2,0,MW-vw):0,vy=z>1?clamp(c0.y/T*sc-vh/2,0,MH-vh):0,f=z>1?1.5/z:1,edge=(x,y)=>[clamp(x,vx+13*f,vx+vw-13*f),clamp(y,vy+13*f,vy+vh-13*f)];
-  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);const v=eyes(),time=G.lastRT||0,hv=!v||isH(v),zv=!v||!isH(v),kv=!v||v.king;mx.imageSmoothingEnabled=false;mx.drawImage(miniBase,0,0,W*sc,H*sc);
+  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);const v=eyes(),time=G.lastRT||0,hv=!v||isH(v),zv=!v||!isH(v),kv=!v||v.king;mx.imageSmoothingEnabled=false;mx.drawImage(miniBase,0,0,W*sc,H*sc);miniTrain(mx,sc);
   const P=(x,y,p,c,o,w)=>poly(mx,p.map((q,i)=>q*f+(i%2?y:x)),c,o,w*f),OL='#0d0814',di=r=>[0,-r,r,0,0,r,-r,0],tri=r=>[0,-r,r,r*.8,-r,r*.8],X=e=>e.x/T*sc,Y=e=>e.y/T*sc;
   for(const t of G.tasks){let x=X(t),y=Y(t);if(t.done){P(x,y,di(4),'#3f7a58');continue}if(t===G.near&&!G.exitOpen&&hv){[x,y]=edge(x,y);P(x,y,di(13+Math.sin(time*5)*2.5),null,'#fff',2.5)}if(t.big)P(x,y,[-11,0,-5.5,-10,5.5,-10,11,0,5.5,10,-5.5,10],'#ffb347',OL,2);else P(x,y,di(7.5),'#ffb347',OL,2)}
   if(G.exitOpen)for(const ex of G.exits){const[x,y]=edge(ex.tx*sc+4,ex.ty*sc+4),k=1+Math.sin(time*6)*.15;P(x,y,[-10*k,-10*k,10*k,-10*k,10*k,10*k,-10*k,10*k],'#5dff9a',OL,2)}

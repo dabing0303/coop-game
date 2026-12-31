@@ -23,7 +23,7 @@ const GAME={
   confFmt:(k,v)=>k==='mode'?MODES[v]:k==='fin'?v?'':'關':k==='vs'?v?`每 ${v} 秒`:'一直顯示':'',
   confSum:c=>c.mode?`守護：打倒對方的守護對象就贏，其他人死掉會復活${c.fin?`，${c.fin} 分鐘後就不再復活`:''}`:'殲滅：死掉就出局，打光對方就贏',
   minTotal:()=>Math.max(4,2*Math.max(...['h','g'].map(s=>PL.filter(p=>p.side===s).length))),
-  recKeys:['total','mode'],rec:c=>({rd:c.mode?1:2,loot:Math.round((c.total*1.5+6)/2)*2}),
+  recKeys:['total','mode'],rec:c=>({rd:c.mode?1:2,loot:Math.round((c.total*1.5+6)*(bigMap(c)?1.5:1)/2)*2,time:bigMap(c)?10:8}),
   drawPick:M=>drawPick(M),
   save:()=>({vg:VIPS}),load:q=>{VIPS=q.vg||[]},onLeft:id=>{VIPS=VIPS.filter(k=>k!==id)},
   seize:()=>({tgt:null,flee:false}),release:u=>{u.tgt=null;u.role=u.vip?'vip':'atk'}

@@ -5,12 +5,12 @@ const KT={
   hunter:{name:'獵王',reach:30,sp:140,bite:4,stag:18,knock:.35,slow:.55,lunge:6,rev:1,scale:1.35,skin:'#6f8f4a',eye:'#ff4632',glow:'150,220,70',cd:18,q:'感應人類',ic:'sense',trait:'各項平均，飛撲冷卻短',act:'4 秒內看到所有人類的位置',weak:'沒有特別突出的地方',warn:'躲起來也會被他感應到'},
   brute:{name:'巨屍王',reach:38,sp:123,bite:5,stag:25,knock:.08,slow:.85,lunge:0,rev:1,scale:1.7,skin:'#7f8a62',eye:'#ffb02e',glow:'220,150,60',cd:10,q:'震地',ic:'quake',trait:'咬人很痛，幾乎打不退，也很難打暈',act:'震倒身邊 3 格的人：半秒不能動，接著變慢 1.5 秒。出招時還能走',weak:'跑得比一般殭屍慢，不能飛撲',warn:'他跑得慢但咬人很痛，別靠近'},
   mother:{name:'屍母',reach:34,sp:141,bite:3,stag:18,knock:.35,slow:.52,lunge:5.5,rev:.5,scale:1.35,skin:'#aab79c',eye:'#ff5a8a',glow:'230,120,170',cd:20,q:'召喚',ic:'rise',trait:'復活手下只要一半時間，8 格內的手下跑得更快',act:'身邊爬出 2 隻殭屍，會自己找人。很脆弱，12 秒後消失，不能復活',weak:'咬人比較輕，召喚的殭屍也很好打',warn:'她會從地下叫出殭屍，冒土的地方別站'},
-  toxic:{name:'毒王',reach:28,sp:141,bite:3,stag:18,knock:.35,slow:.55,lunge:8,rev:1,scale:1.4,skin:'#8fbf3a',eye:'#f4ff5a',glow:'170,240,40',cd:12,q:'毒菇',ic:'mush',trait:'咬到會中毒 3 秒，每秒扣 1 滴血',act:'往游標的位置種 3 朵毒菇（最遠 4.5 格）。踩到會中毒 4 秒，每秒扣 1 滴血',weak:'飛撲冷卻最長，毒菇看得到，可以繞開',warn:'小心地上的毒菇，急救包可以解毒'},
+  toxic:{name:'毒王',reach:28,sp:141,bite:2,stag:18,knock:.35,slow:.55,lunge:8,rev:1,scale:1.4,skin:'#8fbf3a',eye:'#f4ff5a',glow:'170,240,40',cd:12,q:'毒菇',ic:'mush',trait:'咬到或撞到都會中毒 3 秒，每秒扣 1 滴血',act:'往游標的位置種 3 朵毒菇（最遠 4.5 格）。踩到會中毒 4 秒，每秒扣 1 滴血',weak:'飛撲冷卻最長，毒菇看得到，可以繞開',warn:'小心地上的毒菇，急救包可以解毒'},
   shade:{name:'影王',reach:28,sp:140,bite:4,stag:14,knock:.35,slow:.55,lunge:6.5,rev:1,scale:1.3,skin:'#3d3650',eye:'#c58bff',glow:'150,90,230',cd:11,q:'潛行',ic:'veil',trait:'離人 4 格以外很難看見',act:'隱身 3 秒並加速，咬人就現形',weak:'被打到會馬上現形，也比較容易被打暈',warn:'遠遠看不到他，聽到心跳聲就要小心'}};
 const zReach=z=>z.king?kOf(z).reach:BITE.reach;
 const KTS=Object.keys(KT),kOf=u=>KT[u.kt]||KT.hunter,QUAKE={r:3,wind:.45,walk:.6,stun:.5,slow:2},MUSH={far:4.5,n:3,max:9,grow:.7,life:45,r:15,pois:4,bite:3},VEIL={t:3,sp:1.35,far:4,near:1.6};
 /* 殭屍王越多，每一隻越弱：跑得沒那麼快、咬得輕一點、比較容易被打暈，復活手下也比較慢 */
-const kStag=u=>Math.round(kOf(u).stag*[1,.56,.4][N_KING-1]),kSp=u=>kOf(u).sp-[0,10,16][N_KING-1],kBite=u=>Math.max(2,kOf(u).bite-(N_KING>1?1:0)),kRev=u=>REVIVE_T*kOf(u).rev*[1,2,3][N_KING-1],kSlow=u=>kOf(u).slow*[1,.82,.73][N_KING-1];
+const kStag=u=>Math.round(kOf(u).stag*[1,.56,.4][N_KING-1]),kSp=u=>kOf(u).sp-[0,10,16][N_KING-1],kBite=u=>Math.max(Math.min(2,kOf(u).bite),kOf(u).bite-(N_KING>1?1:0)),kRev=u=>REVIVE_T*kOf(u).rev*[1,2,3][N_KING-1],kSlow=u=>kOf(u).slow*[1,.82,.73][N_KING-1];
 /* 開場決定每隻王的種類：玩家選好的照他的，其他的隨機，盡量不重複 */
 function giveKinds(K){const used=[];for(const u of K){const p=u.pid&&PL.find(p=>p.id===u.pid);if(p&&KT[p.kt]){u.kt=p.kt;used.push(p.kt)}else u.kt=''}
   for(const u of K)if(!u.kt){const left=KTS.filter(k=>!used.includes(k));u.kt=window.__kt||pick(left.length?left:KTS);used.push(u.kt)}}
@@ -41,9 +41,11 @@ function kingSkill(z){if(!z.king||z.senseCd>0||z.stun>0||z.qW>0||G.time<GRACE)re
 function quake(z){fxRing(z.x,z.y,QUAKE.r*T,'#ffd08a',.4,6);fxP(z.x,z.y+8,{n:26,c:'#8a7560',sh:'smoke',add:false,sp:230,life:.6,sz:4,grow:8});shakeFor(.8,...G.humans.filter(u=>dist(u,z)<6*T));sfx(null,0,90,35,.5,.12,'square');
   for(const h of G.humans)if(h.kind==='h'&&h.state==='alive'&&dist(h,z)<QUAKE.r*T&&los(z.x,z.y,h.x,h.y)){h.slowH=QUAKE.slow;h.useT=0;h.working=false;if(h.inv<=0)h.stun=Math.max(h.stun,QUAKE.stun);ft(h.x,h.y-30,'震倒！','#ffd08a')}}
 /* 毒：中毒的人每秒扣 1 滴，時間到或用急救包才停。踩到毒菇會用掉那一朵，再踩到會重新計時，不會疊加 */
+/* 重新中毒只延長時間，不打亂每秒扣血的節奏，不然連續咬會讓毒一直不發作 */
+const envenom=(h,t)=>{h.pois=Math.max(h.pois,h.pois>0?t-Math.ceil(h.pois)+h.pois:t)};
 function poison(dt){for(const m of G.mush)m.age+=dt;
   for(const h of G.humans){if(h.kind!=='h'||h.state!=='alive')continue;
-    for(const m of G.mush)if(m.age>MUSH.grow&&!m.gone&&Math.hypot(m.x-h.x,m.y-h.y)<MUSH.r){m.gone=true;const first=!(h.pois>0);h.pois=Math.max(h.pois,MUSH.pois);h.poisBy=m.by;fxP(m.x,m.y-4,{n:16,c:'#c58bff',sh:'smoke',add:false,sp:60,life:.9,sz:4,grow:9});ft(h.x,h.y-40,'中毒！','#b6ff3a');sfx(h,7,300,110,.25,.06,'triangle');if(first)addLog('你踩到毒菇：每秒扣 1 滴血，用急救包可以解毒','#b6ff3a',1,h)}
+    for(const m of G.mush)if(m.age>MUSH.grow&&!m.gone&&Math.hypot(m.x-h.x,m.y-h.y)<MUSH.r){m.gone=true;const first=!(h.pois>0);envenom(h,MUSH.pois);h.poisBy=m.by;fxP(m.x,m.y-4,{n:16,c:'#c58bff',sh:'smoke',add:false,sp:60,life:.9,sz:4,grow:9});ft(h.x,h.y-40,'中毒！','#b6ff3a');sfx(h,7,300,110,.25,.06,'triangle');if(first)addLog('你踩到毒菇：每秒扣 1 滴血，用急救包可以解毒','#b6ff3a',1,h)}
     if(h.pois>0){const a=Math.ceil(h.pois-1e-6);h.pois=Math.max(0,h.pois-dt);if(Math.ceil(h.pois-1e-6)<a)wound(h,1)}}
   G.mush=G.mush.filter(m=>!m.gone&&m.age<MUSH.life)}
 function wound(h,d){h.hp-=d;h.hurtFx=.15;ft(h.x,h.y-28,'-'+d,'#b6ff3a');fxP(h.x,h.y-6,{n:6,c:'#b6ff3a',sp:50,up:40,life:.6,sz:2.4});if(!h.ai)shakeFor(.2,h);downH(h,G.humans[h.poisBy]||G.humans.find(u=>u.king))}

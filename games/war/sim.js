@@ -29,7 +29,7 @@ function baseSpot(s){const b=G.base[s];let q=null;for(let n=0;n<40;n++){q=cellXY
 /* old：上一回合的 G。隊友、造型、擊倒數和比數會接續，地圖和武器重來；中途進來觀戰的人從這一回合開始上場 */
 function startMatch(players,old){
   players=rollCls(players,old&&old.humans);
-  const conf=okConf(CONF);applyConf(conf);genMap();renderMap();
+  const conf=matchConf();applyConf(conf);genMap(conf.map);renderMap();
   const half=N_HUMAN/2,cells=[],E=[],names=shuffle(['小明',...NAMES.slice(1)].filter(n=>!players.some(p=>p.name===n))),cl=shuffle(CLS_KEYS.concat(CLS_KEYS,CLS_KEYS)),sd=bfs(rooms[0].cy*W+rooms[0].cx);let ci=0;
   for(let i=0;i<W*H;i++)if(sd[i]>=0&&!collideW((i%W)*T+T/2,((i/W)|0)*T+T/2,11))cells.push(i);
   G={role:'h',humans:E,ghosts:[],tasks:[],cells,items:[],done:0,exitOpen:false,exits:null,time:0,parts:[],shake:0,pings:[],fts:[],tr:[],show:[],showT:MODE?VSHOW||1:12,win:'',rw:'',brk:0,rd:old?{...old.rd,n:old.rd.n+1}:{n:1,h:0,g:0,t:0},over:false,running:true,ff:false,spectate:false,pulse:0,hb:0,catchFx:0,lootT:10,base:{},diff:pwText(conf),players,solo:players.length===1,conf};

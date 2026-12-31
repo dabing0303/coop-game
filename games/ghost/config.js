@@ -40,7 +40,7 @@ const GAME={
   confCols:[['任務',['need','norm','big','nt','bt']],['人數和勝負',['total','win','time','exits','cargo']]],
   minTotal:()=>PL.filter(p=>p.side==='h').length+N_GHOST,
   fixConf:o=>{o.win=Math.min(o.win,o.total-N_GHOST)},confMax:k=>k==='win'?CONF.total-N_GHOST:0,
-  recKeys:['total'],rec:c=>({need:along(REC_T,c.total,1),win:along(REC_T,c.total,2)}),
+  recKeys:['total'],rec:c=>({need:Math.round(along(REC_T,c.total,1)*(bigMap(c)?1.3:1)),norm:bigMap(c)?24:20,win:along(REC_T,c.total,2)}),
   drawPick:M=>drawPick(M),
   seize:()=>({working:false,reviving:null,rescueTg:null,resting:false,flee:0,chase:null,wk:null,wind:0})      // 斷線的人回來接手時要清掉的 AI 狀態
 };

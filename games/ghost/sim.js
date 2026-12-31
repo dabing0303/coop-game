@@ -19,7 +19,7 @@ function placeCargo(tasks,spawnRooms){const start=rooms[0].cy*W+rooms[0].cx;
 const newGame=(role,cls)=>startMatch([{id:ME,name:'你',side:role,cls:cls||pick(role==='g'?GCLS_KEYS:CLS_KEYS)}]);
 function startMatch(players){
   players=rollCls(players);
-  const conf=okConf(CONF);applyConf(conf);const {tasks,exitCands,spawnRooms}=genMap(),cargos=placeCargo(tasks,spawnRooms);
+  const conf=matchConf();applyConf(conf);const {tasks,exitCands,spawnRooms}=genMap(conf.map),cargos=placeCargo(tasks,spawnRooms);
   conf.need=NEED=Math.min(NEED,tasks.reduce((a,t)=>a+(t.big?2:1),0));      // 萬一有任務放不下，也一定開得了門
   renderMap();
   const gs=rooms[rooms.length-1],ph=players.filter(p=>p.side==='h').slice(0,N_HUMAN),pg=players.filter(p=>p.side==='g').slice(0,N_GHOST);

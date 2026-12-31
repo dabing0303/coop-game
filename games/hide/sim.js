@@ -15,7 +15,7 @@ function mkUnit(i,o){return{kind:'h',i,cls:'archer',name:'路人',pid:null,rem:f
 function far(from,gap,list){let b=null,bd=-1;for(let n=0;n<60;n++){const c=pick(G.cells),p={x:(c%W)*T+T/2,y:((c/W)|0)*T+T/2},d=Math.min(gap*T,...from.map(o=>dist(o,p)))+Math.random()*T;if(list&&list(p))continue;if(d>bd){bd=d;b=p}}return b}
 function startMatch(players){
   players=rollCls(players);
-  const conf=okConf(CONF);applyConf(conf);genMap();addFixtures();renderMap();paintFixtures();players=players.slice(0,N_HUMAN);
+  const conf=matchConf();applyConf(conf);genMap(conf.map);addFixtures();renderMap();paintFixtures();players=players.slice(0,N_HUMAN);
   const aiN=['小明',...NAMES.slice(1)].filter(n=>!players.some(p=>p.name===n)),cells=[],E=[],cl=shuffle(CLS_KEYS.concat(CLS_KEYS,CLS_KEYS)),sd=bfs(rooms[0].cy*W+rooms[0].cx);let ci=0;
   for(let i=0;i<W*H;i++)if(sd[i]>=0&&!collideW((i%W)*T+T/2,((i/W)|0)*T+T/2,11))cells.push(i);
   G={role:'h',humans:E,ghosts:[],tasks:[],cells,items:[],smk:[],shots:[],mis:null,bag:shuffle(MK.slice()),restT:8,won:0,lost:0,jailP:0,exitOpen:false,exits:null,time:0,parts:[],shake:0,pings:[],fts:[],tr:[],win:false,over:false,running:true,ff:false,spectate:false,pulse:0,hb:0,catchFx:0,itemT:10,diff:pwText(conf),players,solo:players.length===1,conf};
@@ -31,7 +31,7 @@ function startMis(){if(!G.bag.length)G.bag=shuffle(MK.slice());const k=G.bag.pop
   if(k==='lever'||k==='coffin'||k==='crate'||k==='piece')put(M.n);
   if(k==='charm')put(4);
   if(k==='crate'||k==='piece')m.goal=far(m.obj,14,bad);
-  if(k==='evac'){const jl=JAIL.r.rx<RX/2,jt=JAIL.r.ry<RY/2,z=pick([[0,0],[1,0],[0,1],[1,1]].filter(([a,b])=>!(jl===!a&&jt===!b))),hw=(RX/2)*(RW+1),hh=(RY/2)*(RH+1);m.zone={x0:z[0]*hw,y0:z[1]*hh,x1:z[0]*hw+hw,y1:z[1]*hh+hh}}
+  if(k==='evac'){const jl=JAIL.r.rx<RX/2,jt=JAIL.r.ry<RY/2,z=pick([[0,0],[1,0],[0,1],[1,1]].filter(([a,b])=>!(jl===!a&&jt===!b))),hw=(W-1)/2,hh=(H-1)/2;m.zone={x0:z[0]*hw,y0:z[1]*hh,x1:z[0]*hw+hw,y1:z[1]*hh+hh}}
   G.mis=m;for(const u of G.humans){u.job=null;u.carry=0;u.pc=0}sfx(null,0,520,780,.35,.07);if(G.won===2||G.won===4&&MISN>4){addFoe();addLog('又多了一隻鬼','#ff8ca0',1)}}
 const inZone=(o,z)=>o.x>z.x0*T&&o.x<z.x1*T+T&&o.y>z.y0*T&&o.y<z.y1*T+T;
 const objLeft=m=>m.obj.filter(o=>o.st!==2).length;

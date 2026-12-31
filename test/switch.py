@@ -1,6 +1,11 @@
 import asyncio
 from playwright.async_api import async_playwright
 E1='c=>window.__E(c)'
+async def POST(H,k):
+  for _ in range(60):
+    try: return await H.frames[-1].evaluate(E1,f"post({{game:'{k}'}})")
+    except Exception: await H.wait_for_timeout(20)
+  raise SystemExit('ERR 畫面一直沒準備好')
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--disable-features=WebRtcHideLocalIpsWithMdns'])
@@ -18,7 +23,7 @@ async def main():
     await sw('ghost'); await F(G).click('#goBtn'); await w(400); await F(H).click('#goBtn'); await w(2500); print('ghost playing',await g('G.running+" "+G.player.kind+" "+G.ghosts.length'))
     await G.reload(); await w(1000); await G.fill('#code',code); await G.click('#btnJoin'); await G.wait_for_selector('#gameFrame',timeout=45000); await w(3000); print('rejoin',await g('G&&G.running+" "+G.player.kind'))
     await h("for(const u of G.humans)u.state='escaped';0"); await w(2500); await F(H).click('#toMenu'); await w(600)
-    for k in('zombie','ghost','zombie'): await F(H).evaluate(E1,f"post({{game:'{k}'}})"); await w(30) if k!='zombie' else None
+    for k in('zombie','ghost','zombie'): await POST(H,k); await w(30) if k!='zombie' else None
     await w(2000); await st('rapid'); await F(G).click('#leaveBtn'); await w(1500); print('guest left',await G.is_visible('#menu'),await h('PL.length')); await sw('ghost'); print('solo switch',await h('PL.length'))
     await b.close()
 asyncio.run(main())
