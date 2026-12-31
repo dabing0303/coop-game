@@ -45,7 +45,7 @@ function startMatch(players){
     E.push(mkUnit(i,{cls:p?p.cls:cl[i%cl.length],name:p?p.name:aiN[ci++%aiN.length],pid:p?p.id:null,ai:!p,rem:!!p&&p.id!==ME,x,y,lx:x,ly:y,hp:H_HP+conf.h_hp,maxHp:H_HP+conf.h_hp}))}
   const kingU=pickKings(E);giveKinds(kingU);
   const mine=E.find(e=>e.pid===ME)||E[0];
-  G={mush:[],role:mine.kind,cls:mine.cls,humans:E,ghosts:[],tasks,items:[],exitCands,done:0,exitOpen:false,exits:null,time:0,parts:[],shake:0,pings:[],fts:[],tr:[],senseT:0,escaped:0,over:false,running:true,ff:false,player:mine,spectate:false,pulse:0,hb:0,catchFx:0,lootT:12,cells,kingU,hide:pool().length>0,
+  G={mush:[],hooks:[],traps:[],role:mine.kind,cls:mine.cls,humans:E,ghosts:[],tasks,items:[],exitCands,done:0,exitOpen:false,exits:null,time:0,parts:[],shake:0,pings:[],fts:[],tr:[],senseT:0,escaped:0,over:false,running:true,ff:false,player:mine,spectate:false,pulse:0,hb:0,catchFx:0,lootT:12,cells,kingU,hide:pool().length>0,
     diff:pwText(conf),players,solo:players.length===1,conf};
   // 每種武器先保底放幾件，其餘照機率
   const first=['knife','knife','bat','pistol','pistol','shotgun','rifle','med','ammo','ammo'];for(let i=0;i<N_LOOT;i++)spawnLoot(i<first.length?first[i]:null);
@@ -69,9 +69,9 @@ function fire(u,press){if(u.cdT>0||u.useT>0||u.swT>0)return;const s=held(u),W0=W
   s.a--;u.cdT=W0.cd;u.sw=.12;const hits=new Map();
   for(let p=0;p<(W0.pel||1);p++){const a=u.aim+(Math.random()-.5)*2*W0.spread,c=Math.cos(a),n=Math.sin(a);let D=cast(u.x,u.y,a,W0.range*T,opaque,new Set()),b=null;
     for(const z of G.humans){if(z.kind!=='z'||z.state!=='alive')continue;for(const[x,y]of spots(u,z)){const al=(x-u.x)*c+(y-u.y)*n;if(al>0&&al<D&&Math.abs((x-u.x)*n-(y-u.y)*c)<z.r+4){D=al;b=z}}}
-    tracer(u.x+c*14,u.y+n*14-2,u.x+c*D,u.y+n*D-2,W0.c);if(b){const h=hits.get(b)||[0,a];h[0]+=W0.dmg;hits.set(b,h)}else fxP(u.x+c*D,u.y+n*D,{n:3,c:'#d8c8a8',sp:70,life:.25,sz:1.6})}
+    gunLine(u,s.k,u.aim,u.x+c*D,u.y+n*D,W0.c);if(b){const h=hits.get(b)||[0,a];h[0]+=W0.dmg;hits.set(b,h)}else fxP(u.x+c*D,u.y+n*D,{n:3,c:'#d8c8a8',sp:70,life:.25,sz:1.6})}
   for(const[z,[d,a]]of hits)hurtZ(z,d,a,W0.knock*Math.max(1,d/W0.dmg*.7),0,u);
-  fxP(u.x+Math.cos(u.aim)*16,u.y+Math.sin(u.aim)*16,{n:6,c:'#ffe6a0',a:u.aim,spread:.6,sp:200,life:.14,sz:2.6});shakeFor(s.k==='shotgun'?.45:.2,u);
+  fxP(...muzzle(u,s.k,u.aim),{n:6,c:'#ffe6a0',a:u.aim,spread:.6,sp:200,life:.14,sz:2.6});shakeFor(s.k==='shotgun'?.45:.2,u);
   snd('gun_'+s.k,u,W0.noise);noise(u.x,u.y,W0.noise)}
 function strike(u){const s=held(u),W0=WPN[s&&WPN[s.k].melee?s.k:'fist'],c=Math.cos(u.aim),n=Math.sin(u.aim);let b=null,bd=1e9;      // 正前方直刺
   for(const z of G.humans){if(z.kind!=='z'||z.state!=='alive')continue;for(const[x,y]of spots(u,z)){const al=(x-u.x)*c+(y-u.y)*n;if(al>-4&&al<u.r+W0.reach+z.r&&Math.abs((x-u.x)*n-(y-u.y)*c)<z.r+6&&al<bd&&los(u.x,u.y,z.x,z.y)){bd=al;b=z}}}
@@ -97,7 +97,7 @@ function openExit(){const c=shuffle(G.exitCands.slice()),out=[];while(out.length
   G.exitOpen=true;G.exits=out.map(c=>({tx:c.tx,ty:c.ty,dx:c.dx,dy:c.dy,x:c.tx*T+T/2,y:c.ty*T+T/2}));showExits();if(REC)EV.push(['x',G.exits]);sfx(null,0,440,880,.5,.08);for(const u of G.humans)u.think=0}
 function step(dt){STEP_DT=dt;G.time+=dt;if(G.kingU&&G.time>=GRACE)reveal();trailStep();unstack(dt);const E=G.humans;for(const u of E)if(u.rem){u.rx=u.x;u.ry=u.y}
   G.senseT=Math.max(0,G.senseT-dt);for(const p of G.pings)p.age+=dt;G.pings=G.pings.filter(p=>p.age<1.6);
-  for(const u of E){for(const k of['cdT','useT','inv','adr','stun','slowT','rec','lungeCd','senseCd','hurtFx','sw','slowH','hid','rvl','qW'])if(u[k]>0){const was=u[k];u[k]=Math.max(0,u[k]-dt);if(k==='qW'&&u.qW===0&&was>0&&u.state==='alive'&&u.stun<=0)quake(u);
+  for(const u of E){for(const k of['cdT','useT','inv','adr','stun','slowT','rec','lungeCd','senseCd','hurtFx','sw','slowH','hid','rvl','qW'])if(u[k]>0){const was=u[k];u[k]=Math.max(0,u[k]-dt);if(k==='qW'&&u.qW===0&&was>0&&u.state==='alive'&&u.stun<=0)windDone(u);
         if(k==='useT'&&u.useT===0&&was>0&&u.state==='alive'){const s=held(u);if(s&&s.k==='med'){const a=Math.min(WPN.med.heal,u.maxHp-u.hp);u.hp+=a;u.pois=0;u.sl[u.sel]=null;ft(u.x,u.y-30,'+'+a,'#5dff9a');fxP(u.x,u.y,{n:12,c:'#5dff9a',sh:'plus',sp:40,up:50,life:1,sz:3,jit:18,drag:1});sfx(u,5,520,780,.2,.06)}}}
     u.stag=Math.max(0,u.stag-dt*1.6);
     if(u.state==='turning'){u.t-=dt;if(u.t<=0)becomeZ(u);continue}
@@ -111,7 +111,7 @@ function step(dt){STEP_DT=dt;G.time+=dt;if(G.kingU&&G.time>=GRACE)reveal();trail
     if(u.swT>0){u.swT-=dt;if(u.swT<=0)strike(u)}
     if(!isH(u))clawStep(u,dt);
     if(u.lungeT>0){u.lungeT-=dt;if(!u.lungeHit&&lungeHit(u)){u.lungeHit=true;u.lungeT=0}if(u.lungeT<=0)u.rec=Math.max(u.rec,.4)}
-    if(u.ai&&isH(u)&&!u.working)dodge(u,G.mush,seesMush);
+    if(u.ai&&isH(u)&&!u.working)dodge(u,G.traps.length?[...G.mush,...G.traps]:G.mush,(h,m)=>m.owner?seesWeb(h,m):seesMush(h,m));
     if(u.ai&&!u.working&&u.lungeT<=0&&!giveWay(u,dt))apart(u,!isH(u)&&u.tgt?26:44);
     if(!u.rem){const sp=uSp(u),d=spdDir(u);if(sp>0&&!u.working){const f=u.face;moveEnt(u,d.x,d.y,sp,dt);if(!u.ai||u.aimOn)u.face=f}}
     if(isH(u)){for(const it of G.items)if(Math.hypot(it.x-u.x,it.y-u.y)<PICK_R&&!(it.by===u.i&&G.time<it.bt)&&takeItem(u,it))break;
@@ -120,6 +120,7 @@ function step(dt){STEP_DT=dt;G.time+=dt;if(G.kingU&&G.time>=GRACE)reveal();trail
         if(c.rv>=1){rise(c);if(!c.ai||!u.ai)addLog(`${kOf(u).name}復活了 ${c.name}`,'#b6f06a',1,'z')}}}}
   for(const c of E)if(c.state==='corpse'&&c.rv>0&&!(G.time-c.rvT<.2))c.rv=Math.max(0,c.rv-dt);
   if(G.mush.length||E.some(h=>h.pois>0))poison(dt);
+  movesStep(dt);
   // 任務
   for(const t of G.tasks){if(t.done)continue;const ws=E.filter(h=>h.working&&h.state==='alive'&&dist(h,t)<taskR(t));if(!ws.length)continue;
     t.prog+=dt/(t.big?BIG_TIME:TASK_TIME)*(1+.03*pw('h','task'))*Math.min(3.5,ws.length);if(Math.random()<dt*.8){noise(t.x,t.y,6);snd('tinker',ws[0],6)}

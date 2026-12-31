@@ -19,5 +19,5 @@ function drawPick(M){if(KTSENT!==MYKT){KTSENT=MYKT;toHost({t:'kt',k:MYKT})}
   if(!z)return drawPicker({tabs,tab:'h',onTab,cards:[RAND,...CLS_KEYS.map(q=>[q,CLS[q].name,`<img src="${unitPic(q,q===M.cls?'#4fc3f7':'#7d7690',false,false)}" alt="">`])],card:M.cls,onCard:q=>toHost({t:'pick',side:'h',cls:q}),
     name:clsName(M),sub:`血量 ${H_HP}　速度慢　視野 ${HV} 格`,rows:[['特性','沒有職業技能，外型只是造型，靠撿到的武器活下去'],['目標',`完成 ${CONF.need} 個任務開門，${CONF.win} 人逃出去就贏`],start,['被咬死',`3 秒後變成殭屍，換邊繼續玩。殭屍倒下 ${CONF.corpse} 秒後會自己爬起來`]]});
   drawPicker({tabs,tab:'g',onTab,cards:[RAND,...KTS.map(k=>[k,KT[k].name,`<img src="${unitPic('sword','#4a4458',true,true,k)}" alt="">`])],card:MYKT,onCard:k=>{MYKT=k;try{localStorage.setItem('zm_king',k)}catch(e){}renderMenu()},
-    name:c?c.name:'隨機',sub:c?`咬 ${c.bite} 滴血　速度${c.sp<130?'稍慢':c.sp>141?'很快':'快'}　打不死`:'打不死',
+    name:c?c.name:'隨機',sub:c?`咬 ${c.bite} 滴血　速度${c.sp<135?'稍慢':c.sp>141?'很快':'快'}　打不死`:'打不死',
     rows:c?[['特性',c.trait],['技能',c.q,c.act],['弱點',c.weak]]:[['特性','變身的時候才知道是哪一種，每一種都有自己的技能和弱點'],['共通','打不死，被打會變慢，被打太多下會暈。走到屍體旁邊能馬上復活手下'],start]})}

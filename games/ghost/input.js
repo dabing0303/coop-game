@@ -11,7 +11,7 @@ function buildTouch(){const el=$('touch');if(!isTouch){el.style.display='none';r
 const blankIn=()=>({d:{x:0,y:0},e:false,E:0,S:0,F:0,Q:0,R:0,A:0,a:null});
 function readLocal(){const P=G.player,I=P.in||(P.in=blankIn());I.d=inDir();const hu=P.kind==='h',hit=a=>pressed[BIND[a]];
   /* 鬼一直瞄準游標；人類放技能的那一下轉向游標 */
-  const v=isTouch?null:mouseVec();if(v&&v.d>4){const A=Math.atan2(v.y,v.x);if(!hu)P.aim=A;else if(pressed.atk||pressed.alt||P.skill==='double'&&hit('skill')){P.face=A;if(Math.hypot(I.d.x,I.d.y)<.1)P.dir=I.d={x:Math.cos(A)*.01,y:Math.sin(A)*.01}}}
+  const v=isTouch?null:mouseVec();if(v&&v.d>4){const A=Math.atan2(v.y,v.x);if(!hu){P.aim=A;P.aimD=v.d*DPR/G.cam.s}else if(pressed.atk||pressed.alt||P.skill==='double'&&hit('skill')){P.face=A;if(Math.hypot(I.d.x,I.d.y)<.1)P.dir=I.d={x:Math.cos(A)*.01,y:Math.sin(A)*.01}}}
   if(!hu&&pressed.atk)I.A=1;
   if(pressed.alt||hu&&pressed.atk||(hu?hit('skill')||pressed[alt('skill','ShiftLeft')]:hit('gskill')||pressed[alt('gskill','ShiftLeft')]))I.S=1;if(hu){I.e=!!keys[BIND.task];if(hit('task'))I.E=1;if(hit('item'))I.F=1;if(hit('auto'))toggleAuto()}else{I.e=false;if(hit('sense'))I.Q=1;if(hit('howl'))I.R=1}P.auto=AUTO.on;if(!hu)I.a=isTouch?P.face:P.aim;for(const k in pressed)pressed[k]=false;return I}
 const doneIn=I=>{I.E=I.S=I.F=I.Q=I.R=I.A=0;I.a=null};

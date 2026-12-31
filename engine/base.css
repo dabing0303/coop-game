@@ -319,3 +319,10 @@ html[lang=en] #picks.g .pk2{font-size:calc(var(--fc,1)*14PX)!important}
 #setM .sbtns{position:sticky;bottom:-24px;margin-bottom:-24px;padding:12px 0 24px;background:#17131f}
 .srow.off{opacity:.38}
 #setM .styN{margin:-6px 0 0;font-size:13px;color:var(--mu);text-align:left}#setM .styN[hidden]{display:none}
+
+/* 大地圖：小地圖面板加寬 */
+body:not(.mob) #hudR{width:min(calc(clamp(200px,21vw,268px)*var(--mm,1)),max(200px,calc(50vw - 200px)))}body.bigmap:not(.mob) #hudR{width:min(calc(clamp(220px,26vw,340px)*var(--mm,1)),max(200px,calc(50vw - 200px)))}
+#mmRows:not([hidden]){display:grid;gap:8px;padding:12px 14px;background:#100d16;border-radius:8px}#mmRows .urow{font-weight:700;font-size:14px}#mmRows .useg{background:#1b1625}#mmRows .styN{margin:0}#mmP{display:block;height:auto;max-width:100%;border:1px solid #2b2536;border-radius:3px;justify-self:center}
+.tipbox{position:fixed;z-index:5;max-width:min(300px,80vw);padding:10px 14px;background:rgba(16,13,22,.96);border:1px solid #453b56;border-radius:7px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s;display:grid;gap:4px;text-align:left}.tipbox.on{opacity:1;visibility:visible}
+.tipbox b{font-size:14px;color:var(--amber);font-weight:900}.tipbox span{font-size:13px;line-height:1.55;color:#e6dff0}body.fin .tipbox{opacity:0}
+.tipbox span+span{color:#a99fba;font-size:12px}

@@ -1,7 +1,7 @@
 function humanThink(h){
   const g=nearestGhost(h),d=dist(h,g);
   const ghostActive=true,hand=handOf(h),eye=o=>dist(h,o)<hVis(h)*T&&los(h.x,h.y,o.x,o.y);watchMates(h,G.humans,o=>(o.state==='alive'||o.state==='downed')&&eye(o));
-  if(h.item){const it=h.item;if((it==='heal'&&h.hp<=h.maxHp*.5)||(it==='speed'&&d<4*T&&(h.flee>0||h.slow>0))||(it==='smoke'&&d<2.2*T&&g.blindT<=0&&g.stun<=0&&h.inv<=0))useItem(h)}
+  if(h.item){const it=h.item;if((it==='heal'&&(h.hp<=h.maxHp*.5||h.pois>2&&h.hp<=h.maxHp*.7))||(it==='speed'&&d<4*T&&(h.flee>0||h.slow>0))||(it==='smoke'&&d<2.2*T&&g.blindT<=0&&g.stun<=0&&h.inv<=0))useItem(h)}
   {const w=G.wisps.find(w=>w.tg===h&&Math.hypot(w.x-h.x,w.y-h.y)<2.2*T);if(w&&h.skillCd<=0&&['charge','blink','stealth'].includes(h.skill))useSkill(h)}
   /* 看得到的範圍不超過玩家的視野；膽小的早點警覺，大膽的靠近了才理會。
      跟玩家一樣，鬼靠近時聽得到心跳、看得到紅色箭頭，所以先有警覺；等真的看見鬼，只要再慢一小拍就會跑 */
@@ -9,6 +9,9 @@ function humanThink(h){
   for(const q of noticed(h,G.ghosts.filter(q=>inEye(q)||dist(h,q)<gSenseR(q)*T),h.working,true)){const dq=dist(h,q),e=h.eyeT||(h.eyeT={});if(!inEye(q)){delete e[q.gi];continue}e[q.gi]??=G.time+hand.react*(.35+Math.random()*.35);if(G.time<e[q.gi])continue;h.sawT=G.time;
     if(h.stealthT>0&&dq>1.6*T){/* 隱身中：照常行動 */}
     else if(h.flee<=0||!h.mem||dq<Math.hypot(h.x-h.mem.x,h.y-h.mem.y)){h.flee=(2+Math.random()*1.2)*h.pers.flee;h.mem={x:q.x,y:q.y,t:G.time}}}
+  /* 看到小鬼靠近：慢一拍才反應，先跑開；有箭、閃光、噴霧的會打散牠 */
+  if(G.imps.length&&!(h.stealthT>0)){const m=G.imps.filter(i=>!i.gone&&dist(i,h)<4*T&&eye(i)).sort((a,b)=>dist(a,h)-dist(b,h))[0];if(m){const K=h.impS||(h.impS=new Map());if(!K.has(m))K.set(m,G.time+hand.react*(.6+Math.random()*.5));
+    if(G.time>=K.get(m)){if(h.skillCd<=0&&m.t<=0&&!(h.silenceT>0)&&(h.skill==='snare'||h.skill==='repel')&&dist(m,h)<2.6*T&&d>6*T&&clickNow(h)&&useSkill(h))return;if(!(h.flee>.3)&&!(d<5*T)){h.flee=1+Math.random()*.5;h.mem={x:m.x,y:m.y,t:G.time}}}}}
   if(!ghostActive)h.flee=0;
   h.working=false;
   const sd=bfs(tIdx(h.x,h.y));
@@ -61,7 +64,7 @@ function humanThink(h){
 function aiHuman(h,dt){h.think-=dt;if(h.think<=0){h.think=.18+Math.random()*.08;humanThink(h)}h.dir=h.working||h.reviving?{x:0,y:0}:followPath(h);
   if(!h.working&&!h.reviving&&AIF.sep){let sx=0,sy=0;for(const o of G.humans){if(o===h||o.state!=='alive')continue;const dx=h.x-o.x,dy=h.y-o.y,d2=dx*dx+dy*dy;if(d2<1600&&d2>.01){const d=Math.sqrt(d2),w=(40-d)/40;sx+=dx/d*w;sy+=dy/d*w}}
     if(sx||sy){const l=Math.hypot(h.dir.x,h.dir.y);h.dir=l>.01?{x:h.dir.x/l+sx*.7,y:h.dir.y/l+sy*.7}:{x:sx*.5,y:sy*.5}}}
-  if(!h.working)dodge(h,G.traps,seesWeb);
+  if(!h.working&&(G.traps.length||G.mush.length))dodge(h,G.mush.length?[...G.mush,...G.traps]:G.traps,(h,m)=>m.owner?seesWeb(h,m):dist(h,m)<hVis(h)*T&&los(h.x,h.y,m.x,m.y));
   stuckCheck(h,dt)}
 /* 倒地還能爬的人：AI 爬向最近看過的隊友 */
 function crawl(h,dt){if(h.ai){h.crT=(h.crT||0)-dt;if(h.crT<=0){h.crT=1.2;const m=G.humans.filter(o=>o!==h&&o.state==='alive'&&dist(o,h)<9*T).sort((a,b)=>dist(a,h)-dist(b,h))[0];h.path=m?buildPath(bfs(tIdx(h.x,h.y)),tIdx(m.x,m.y)):[]}h.dir=followPath(h)}else h.dir=h.in?h.in.d:{x:0,y:0};
@@ -80,11 +83,13 @@ function ghostSkill(g,s){
   if(s==='dash'&&g.dashCd<=0&&g.stun<=0){const k=gC(g).skill;
     if(k==='dash'){g.dashT=.35;fxRing(g.x,g.y,30,'#ff5577',.35,3);snd('whoosh',g,8)}
     else if(k==='lurk'){g.lurkT=lurkDur(g)*(evo(g)?1.5:1);sfx(g,0,300,120,.4,.06,'triangle')}
-    else if(k==='hook'){const a=g.aim!=null?g.aim:g.face;{const sp=evo(g)?760:580;G.hooks.push({x:g.x,y:g.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,sp,R:hookR(g),evo:evo(g),d:0,owner:g})}g.aim=null;snd('chain',g,10,1)}
+    else if(k==='hook'){throwHook(g,g.aim!=null?g.aim:g.face,hookR(g),evo(g)?760:HOOK.sp,{evo:evo(g)});g.aim=null}
     else if(k==='wisp'){const tgs=G.humans.filter(h=>h.state==='alive'&&!hidden(h)&&!still(h)&&dist(h,g)<WISP_R*T).sort((a,b)=>dist(a,g)-dist(b,g)).slice(0,evo(g)?2:1);
       if(!tgs.length){if(!g.ai)ft(g.x,g.y-30,'附近沒有目標','#aaa');return false}
       for(const tg of tgs)G.wisps.push({x:g.x,y:g.y-6,tg,life:WISP_LIFE,owner:g,trail:[],sp:evo(g)?215:WISP_SPD});snd('wisp',g,12,1)}
-    else if(k==='web'){if(!layWeb(g))return false}
+    else if(k==='web'){if(!layWeb(g,webMax(g)))return false}
+    else if(k==='mush'){plantMush(g,g.gi,evo(g)?5:MUSH.n,evo(g)?15:MUSH.max);if(g.ai)g.aim=g.aimD=null}
+    else if(k==='call')callImps(g)
     g.dashCd=dashCd(g)*(k==='dash'&&evo(g)?.5:1);return true}
   if(s==='sense'&&g.senseCd<=0){g.senseT=senseDur(g);g.senseCd=senseCd(g);for(const h of bodies())if(h.state==='alive'&&!hidden(h)&&!still(h))G.pings.push({x:h.x,y:h.y,age:0,big:1});if(G.role==='h')addLog('鬼發動了「感知」——位置被看穿了！','#ff3b55');return true}
   if(s==='howl'&&g.howlCd<=0){g.howlCd=howlCd(g);g.howlFx=1;let n=0;for(const h of G.humans)if(h.state==='alive'&&dist(h,g)<5*T){h.slow=2.5;n++;if(h.ai){h.flee=2.5;h.mem={x:g.x,y:g.y}}}
@@ -93,9 +98,8 @@ function ghostSkill(g,s){
 function playerGhost(g){const I=g.in||(g.in=blankIn());if(G.time<GRACE){g.dir={x:0,y:0};doneIn(I);return}g.dir=g.down>0?{x:0,y:0}:I.d;
 if(I.a!=null)g.aim=I.a;if(I.A)clawStart(g);if(I.S){ghostSkill(g,'dash')}if(I.Q)ghostSkill(g,'sense');if(I.R)ghostSkill(g,'howl');doneIn(I)}
 /* 各技能出手前的前搖（秒），讓對手看得到、躲得掉；發現人的反應時間在 engine/human.js */
-const REACT={dash:.4,lurk:.2,hook:.5,wisp:.5,howl:.5,web:.35};
+const REACT={dash:.4,lurk:.2,hook:.5,wisp:.5,howl:.5,web:.35,mush:.4,call:.6};
 /* 結網的好地方：窄門口，或還沒做完的任務旁邊 */
-const webSpot=g=>{const x=tile(g.x),y=tile(g.y),door=opaque(x-1,y)&&opaque(x+1,y)||opaque(x,y-1)&&opaque(x,y+1);return(door||G.tasks.some(t=>!t.done&&dist(t,g)<3*T))&&!G.traps.some(w=>dist(w,g)<3*T)&&(G.traps.filter(w=>w.owner===g).length<webMax(g)||Math.random()<.2)};
 /* 想出招時先進前搖，時間到、條件還成立才真的放出去 */
 function windup(g,want,fire){if(!want||g.stun>0||g.down>0){g.wk=null;g.wind=0;return}if(g.wk!==want){g.wk=want;g.wind=REACT[want]||.4;return}if(g.wind<=0){g.wk=null;fire()}}
 function ghostThink(g){
@@ -105,7 +109,9 @@ function ghostThink(g){
   const wisp=gC(g).skill==='wisp'&&has(g,'dash')&&g.dashCd<=0&&G.humans.some(h=>h.state==='alive'&&!hidden(h)&&!still(h)&&dist(h,g)<WISP_R*T*.8);
   const sd=bfs(tIdx(g.x,g.y));g.chase=null;
   if(!best&&vis.length&&g.path&&g.path.length){g.wk=null;g.wind=0;return}      // 看到了但還沒反應過來，照原本的路走
-  {const web=!best&&gC(g).skill==='web'&&g.dashCd<=0&&(g.wk==='web'||webSpot(g));if(!best)windup(g,wisp?'wisp':web?'web':null,()=>ghostSkill(g,'dash'))}
+  {const web=!best&&gC(g).skill==='web'&&g.dashCd<=0&&(g.wk==='web'||webSpot(g)&&(G.traps.filter(w=>w.owner===g).length<webMax(g)||Math.random()<.2));
+   const free=!best&&has(g,'dash')&&g.dashCd<=0,sk=gC(g).skill,mu=free&&sk==='mush'&&(g.wk==='mush'||G.mush.length<MUSH.max-2&&mushSpot(g)),ca=free&&sk==='call'&&(g.wk==='call'||g.heard&&G.time-g.heard.t<4&&dist(g,g.heard)<12*T||Math.random()<.02);
+   if(!best)windup(g,wisp?'wisp':web?'web':mu?'mush':ca?'call':null,()=>{if(mu){g.aim=g.face;g.aimD=10}ghostSkill(g,'dash')})}
   if(best){g.lastSeen={x:best.x,y:best.y,t:G.time};g.chase=best;g.path=buildPath(sd,tIdx(best.x,best.y));
     const d=dist(g,best);
     const gk=gC(g).skill,ok=best.inv<=0&&!phase(best)&&!inWard(best);
@@ -113,9 +119,11 @@ function ghostThink(g){
     if(gk==='dash'&&rdy&&d<3.2*T&&(d>.8*T||g.wk==='dash')&&ok&&los(g.x,g.y,best.x,best.y))want='dash';
     else if(gk==='lurk'&&rdy&&d>2.5*T&&d<7*T&&g.lurkT<=0)want='lurk';
     else if(gk==='hook'&&rdy&&d<hookR(g)*T*.9&&(d>1.5*T||g.wk==='hook')&&ok&&clearLine(g.x,g.y,best.x,best.y,4))want='hook';
+    else if(gk==='mush'&&rdy&&d>1.4*T&&d<(MUSH.far+1)*T&&los(g.x,g.y,best.x,best.y))want='mush';
+    else if(gk==='call'&&rdy&&d>2*T)want='call';
     else if(!want&&has(g,'howl')&&g.howlCd<=0&&d<3.5*T&&best.inv<=0)want='howl';
     // 鉤子瞄準的是前一刻的位置，前搖時換方向就躲得掉
-    windup(g,want,()=>{if(want==='hook')g.aim=aimAtMan(g,best);ghostSkill(g,want==='howl'?'howl':'dash')});
+    windup(g,want,()=>{if(want==='hook')g.aim=aimAtMan(g,best);if(want==='mush')mushAhead(g,best);ghostSkill(g,want==='howl'?'howl':'dash')});
     return}
   if(hasRadar(g)){const r=radarList(g).sort((a,b)=>dist(a,g)-dist(b,g))[0];if(r){g.heard={x:r.x,y:r.y,t:G.time}}}
   if(has(g,'sense')&&g.senseCd<=0&&Math.random()<.3){ghostSkill(g,'sense');return}

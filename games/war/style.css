@@ -16,3 +16,5 @@ body.aim canvas#c{cursor:none}.hud.box,#hudR{pointer-events:none}#hudR button,.h
 .lpicks.g{grid-template-columns:repeat(4,minmax(0,1fr))}
 #hudC .rs{display:flex;gap:9px;margin-top:3px}#hudC .rs span{display:flex;gap:3px}#hudC .rs .h{flex-direction:row-reverse}#hudC .rs i{width:9px;height:9px;background:#3a3344}#hudC .rs .h i.on{background:#3f86e0}#hudC .rs .g i.on{background:#d8443e}
 .vit .arm{font-style:normal;color:#9fd0ff;font-size:15px;margin-left:6px}
+.lrds{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px}.lrds span{color:#ffd98a;font-weight:700;margin-right:auto}.lrds b{min-width:92px;text-align:center;font-weight:700}
+.lrds button{width:26px;height:24px;padding:0;background:#2c2539;color:var(--ink);font-size:16px;font-weight:700;line-height:1;border:0;border-radius:5px;cursor:pointer}.lrds button:hover:not(:disabled){background:#3b324c}.lrds button:disabled{opacity:.35;cursor:default}

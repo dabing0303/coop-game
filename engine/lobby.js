@@ -86,11 +86,11 @@ function renderMenu(){
   const M=mePl();if(!M)return;const ok=!NETINFO.startsWith('⚠');
   $('lobCode').textContent=CODE;$('lobNet').textContent=ok?'':NETINFO;$('lobNet').hidden=ok;$('lobWait').textContent=HOST&&NETINFO.startsWith('配對')?'連線中…':'';
   /* 左：玩家名單 */
-  $('lobList').replaceChildren(...GAME.groups().map(({side,title,note,ps,empty,extra=[],tag,btn,foot})=>{const g=el('section','lgrp '+side),h=el('h3','',title);h.append(typeof note==='string'?el('small','',note):note);g.append(h);
+  $('lobList').replaceChildren(...GAME.groups().map(({side,title,note,ps,empty,extra=[],tag,btn,foot,more})=>{const g=el('section','lgrp '+side),h=el('h3','',title);h.append(typeof note==='string'?el('small','',note):note);g.append(h);
     if(!ps.length&&!extra.length)g.append(el('p','lnone',empty));
     const row=(p,ai)=>{const r=el('div','lrow'+(p.id===ME?' me':'')),n=el('span','ln',p.name),st=ai?'':p.id==='host'?'房主':p.ready?'準備好':'選擇中',tg=tag&&tag(p),b=btn?btn(p):null;if(tg)n.append(el('small','',tg));
       r.append(n,b||el('span'),el('span','lping',p.id===ME?'你':p.ping>=0?p.ping+' ms':''),el('span','lst'+(p.id==='host'||p.ready?' ok':''),st));return r};
-    g.append(...extra.map(p=>row(p,true)),...ps.map(p=>row(p)));if(foot&&(ps.length||extra.length))g.append(el('p','lnone',foot));return g}));
+    g.append(...extra.map(p=>row(p,true)),...ps.map(p=>row(p)));if(foot&&(ps.length||extra.length))g.append(el('p','lnone',foot));if(more)g.append(more);return g}));
   /* 左下：強度（細項在遊戲設定裡）、觀戰模式。房主設定，所有人看得到 */
   {const t=pwText(CONF);$('pwBtn').textContent=t||'標準';$('pwBtn').classList.toggle('mod',!!t)}
   drawConf();

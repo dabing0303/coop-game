@@ -1,4 +1,7 @@
-Object.assign(IC,{cam:'M3 6h11v3l6-3v9l-6-3v2H3zM8 14h2l4 8h-2.5L9 17.5 6.5 22H4zM5 8v2h2V8z',double:'M4 3h6v6H4zM3 10h8v6H9v6H5v-6H3zM15 3h5v2h-3v2h-2zM18 7h2v2h-2zM14 10h3v2h-1v3h-2zM19 11h2v5h-2zM14 17h2v5h-2zM18 18h2v4h-2z',web:'M11 1h2v22h-2zM1 11h22v2H1zM4.200 2.800l17 17-1.400 1.400-17-17zM19.800 2.800l1.400 1.400-17 17-1.400-1.400zM12 6l6 6-6 6-6-6zM12 8.500L8.500 12l3.500 3.500 3.500-3.500z',crawl:'M17 7h5v5h-5zM9 11h7v4h-4l-3 5H2v-3h5z'});
+Object.assign(IC,{call:IC.rise,cam:'M3 6h11v3l6-3v9l-6-3v2H3zM8 14h2l4 8h-2.5L9 17.5 6.5 22H4zM5 8v2h2V8z',double:'M4 3h6v6H4zM3 10h8v6H9v6H5v-6H3zM15 3h5v2h-3v2h-2zM18 7h2v2h-2zM14 10h3v2h-1v3h-2zM19 11h2v5h-2zM14 17h2v5h-2zM18 18h2v4h-2z',crawl:'M17 7h5v5h-5zM9 11h7v4h-4l-3 5H2v-3h5z'});
+/* 格子的說明：[特性, 技能]，跟待機室用同一份文字 */
+const hTip=P=>CLS[P.cls].desc.split('。'+SKN[P.skill]+'：');
+const gTip=(g,id)=>id==='dash'?SKG_DESC[gC(g).skill]:id==='sense'?'看穿所有人的位置，隱身和站著不動的人除外。':'嚇到身邊 5 格內的人，變慢 2.5 秒。';
 function specBar(){const on=G.spectate&&G.running;$('spec').style.display=on?'flex':'none';$('hudL').style.display=on?'none':'flex';if(!on)return;
   const e=camTarget(),l=specList(),hu=e.kind==='h',st=hu?(e.state==='downed'?`<em class="bad">倒地 ${Math.ceil(e.downT)} 秒</em>`:`<em>${e.hp} / ${e.maxHp} 血</em>`):`<em class="bad">已吸 ${e.drain} 血</em>`;
   setHTML($('specWho'),`<span class="sp">${hu?manImg(e.cls,e.color):ghoImg(e.cls)}</span><span class="st"><b${e.ai?'':' class="p"'}>${esc(e.name&&hu||!e.ai?e.name:'鬼')}</b>${hu?CLS[e.cls].name:gC(e).name}${st}</span><small>${G.specI+1} / ${l.length}</small>`)}
@@ -11,21 +14,21 @@ const manImg=(cls,color)=>`<img src="${clsPic(cls,color)}" alt="">`;
 function hud(){
   const P=G.player,g=G.role==='g'?G.player:G.ghosts[0];let L='';
   if(G.role==='h'){CUR=P;
-    const r=P.hp/P.maxHp,lv=lvOf(P),st=P.state!=='alive'?[P.state==='dead'?'已出局':P.state==='downed'?'倒地中':'已逃脫','#ff8ca0']:G.time<WAKE?['昏迷中','#ffb3c0']:P.silenceT>0?[`技能被封 ${P.silenceT.toFixed(1)}`,'#c9a0ff']:P.rootT>0?[`被定身 ${P.rootT.toFixed(1)}`,'#c9a0ff']:P.slow>0?['緩速中','#c9a0ff']:P.adrT>0?[`加速 ${P.adrT.toFixed(1)}`,'#7fe0ff']:still(P)?['靜止中','#9dffb0']:null;
-    L=`<div class="who">${manImg(P.cls,P.color)}<b>${lv}</b></div><div class="vit"><div class="nm">${CLS[P.cls].name}${st?`<span style="color:${st[1]}">${st[0]}</span>`:''}<strong>${Math.max(0,P.hp)}<small> / ${P.maxHp}</small></strong></div><div class="hpb${r<=.3?' low':''}" style="--n:${P.maxHp}"><i style="width:${r*100}%"></i></div><div class="xpb"><i style="width:${lv<LV_MAX?xpPct(P):100}%"></i></div></div><div class="slots">`+
-      slot({key:kn('skill'),ic:P.skill,name:SKN[P.skill],cd:P.skillCd,max:skillCdMax(P)})+
-      (P.item?slot({key:kn('item'),ic:P.item,name:ITEMS[P.item].name,col:ITEMS[P.item].c}):slot({key:kn('item'),empty:1,ic:'bag',name:'沒有道具'}))+
-      (P.cls==='stunt'?slot({sm:1,ic:'crawl',name:'耐摔',cls:'pas',tag:'被動'}):'')+
-      (P.cls==='monitor'?slot({sm:1,ic:'cam',name:'監看中',cls:'pas',tag:camsOf(P).length+' / '+CAM.max}):'')+
-      (P.cls==='archer'?slot({sm:1,ic:'bolt',name:'閃光燈',cd:P.arrowCd,max:ARROW_CD,tag:'被動'}):'')+
-      `<div class="auto${AUTO.on?' on':''}" data-act="auto"><b>${esc(kn('auto'))}</b>自動${AUTO.on?'開':'關'}</div></div>`;
+    const r=P.hp/P.maxHp,lv=lvOf(P),st=P.state!=='alive'?[P.state==='dead'?'已出局':P.state==='downed'?'倒地中':'已逃脫','#ff8ca0']:G.time<WAKE?['昏迷中','#ffb3c0']:P.silenceT>0?[`技能被封 ${P.silenceT.toFixed(1)}`,'#c9a0ff']:P.rootT>0?[`被定身 ${P.rootT.toFixed(1)}`,'#c9a0ff']:P.pois>0?[`中毒 ${Math.ceil(P.pois)} 秒`,'#b6ff3a']:P.slow>0?['緩速中','#c9a0ff']:P.adrT>0?[`加速 ${P.adrT.toFixed(1)}`,'#7fe0ff']:still(P)?['靜止中','#9dffb0']:null;
+    L=`<div class="who" data-tn="${CLS[P.cls].name}" data-tip="${esc(hTip(P)[0])}">${manImg(P.cls,P.color)}<b>${lv}</b></div><div class="vit"><div class="nm">${CLS[P.cls].name}${st?`<span style="color:${st[1]}">${st[0]}</span>`:''}<strong>${Math.max(0,P.hp)}<small> / ${P.maxHp}</small></strong></div><div class="hpb${r<=.3?' low':''}" style="--n:${P.maxHp}"><i style="width:${r*100}%"></i></div><div class="xpb"><i style="width:${lv<LV_MAX?xpPct(P):100}%"></i></div></div><div class="slots">`+
+      slot({key:kn('skill'),ic:P.skill,name:SKN[P.skill],tip:hTip(P)[1],cd:P.skillCd,max:skillCdMax(P)})+
+      (P.item?slot({key:kn('item'),ic:P.item,name:ITEMS[P.item].name,tip:ITEMS[P.item].desc,col:ITEMS[P.item].c}):slot({key:kn('item'),empty:1,ic:'bag',name:'沒有道具',tip:'走過去就會撿起地上的道具，一次帶一個。'}))+
+      (P.cls==='stunt'?slot({sm:1,ic:'crawl',name:'耐摔',tip:hTip(P)[0].replace(/^耐摔，/,''),cls:'pas',tag:'被動'}):'')+
+      (P.cls==='monitor'?slot({sm:1,ic:'cam',name:'監看中',tip:hTip(P)[0],cls:'pas',tag:camsOf(P).length+' / '+CAM.max}):'')+
+      (P.cls==='archer'?slot({sm:1,ic:'cam',name:'底片顯影',tip:hTip(P)[0].replace(/^底片顯影，/,''),cls:'pas',tag:'被動'}):'')+
+      `<div class="auto${AUTO.on?' on':''}" data-act="auto" data-tn="技能自動施放" data-tip="打開後，鬼靠近時會自動幫你用職業技能。"><b>${esc(kn('auto'))}</b>自動${AUTO.on?'開':'關'}</div></div>`;
   }else{const mul=gC(g).drainMul||1,need=v=>Math.ceil(v/mul),sk=gC(g).skill;
     const all=[[UNLOCK.dash,SKG[sk],has(g,'dash')],[UNLOCK.sense,'感知',has(g,'sense')],[UNLOCK.howl,'鬼嚎',has(g,'howl')],[T_RADAR,'狩獵本能',hasRadar(g)],[T_EVO,'進化',evo(g)]].map(([v,n,ok])=>({v:need(v),n,ok}));
     const i=all.findIndex(a=>!a.ok),nx=all[i],from=i>0?all[i-1].v:0,k=nx?clamp((g.drain-from)/(nx.v-from),0,1):1;
     const st=g.stun>0?`暈眩 ${g.stun.toFixed(1)}`:g.blindT>0?`致盲 ${g.blindT.toFixed(1)}`:g.hitT>0?`遲緩 ${g.hitT.toFixed(1)}`:g.slowT>0?`緩速 ${g.slowT.toFixed(1)}`:'',sab=Math.max(0,(sabTarget(g)||{}).sabCd||0);
-    L=`<div class="who gh">${ghoImg(g.cls)}</div><div class="vit"><div class="nm">${gC(g).name}${st?`<span style="color:#ffd28a">${st}</span>`:''}<strong>${g.drain}<small> 血</small></strong></div><div class="hpb gr"><i style="width:${k*100}%"></i></div><div class="nx">${nx?`再吸 ${Math.max(1,nx.v-g.drain)} 血：${nx.n}`:'能力全部覺醒'}<span>攻擊 ${gDmg(g)}　抗性 ${Math.round(gRes(g)*100)}%</span></div></div><div class="slots">`+
-      slot({key:atkKey(),ic:'claw',name:'揮爪',cd:g.cdT,max:CLAW.cd,col:'#ff8ca0'})+[[kn('gskill'),sk,SKG[sk],'dash',g.dashCd,dashCd(g)],[kn('sense'),'sense','感知','sense',g.senseCd,senseCd(g)],[kn('howl'),'howl','鬼嚎','howl',g.howlCd,howlCd(g)]].map(([key,ic,name,id,cd,max])=>has(g,id)?slot({key,ic,name,cd,max}):slot({sm:1,on:false,ic:'lock',name})).join('')+
-      slot({sm:1,ic:'sab',name:'破壞任務',cd:sab,max:SAB_CD,tag:'自動'})+(hasRadar(g)?slot({sm:1,ic:'radar',name:'狩獵本能',cls:'pas'}):'')+(evo(g)?slot({sm:1,ic:'evo',name:'已進化',cls:'pas'}):'')+'</div>';
+    L=`<div class="who gh" data-tn="${gC(g).name}" data-tip="${esc(gC(g).desc)}">${ghoImg(g.cls)}</div><div class="vit"><div class="nm">${gC(g).name}${st?`<span style="color:#ffd28a">${st}</span>`:''}<strong>${g.drain}<small> 血</small></strong></div><div class="hpb gr"><i style="width:${k*100}%"></i></div><div class="nx">${nx?`再吸 ${Math.max(1,nx.v-g.drain)} 血：${nx.n}`:'能力全部覺醒'}<span>攻擊 ${gDmg(g)}　抗性 ${Math.round(gRes(g)*100)}%</span></div></div><div class="slots">`+
+      slot({key:atkKey(),ic:'claw',name:'揮爪',tip:`抓中扣 ${gDmg(g)} 滴血，並吸血成長。直接撞到人也算攻擊。`,cd:g.cdT,max:CLAW.cd,col:'#ff8ca0'})+[[kn('gskill'),sk,SKG[sk],'dash',g.dashCd,dashCd(g)],[kn('sense'),'sense','感知','sense',g.senseCd,senseCd(g)],[kn('howl'),'howl','鬼嚎','howl',g.howlCd,howlCd(g)]].map(([key,ic,name,id,cd,max])=>has(g,id)?slot({key,ic,name,cd,max,tip:gTip(g,id)}):slot({sm:1,on:false,ic:'lock',name,tip:`吸血 ${need(UNLOCK[id])} 才會解鎖\n`+gTip(g,id)})).join('')+
+      slot({sm:1,ic:'sab',name:'破壞任務',tip:'經過做到一半的任務會自動破壞，扣掉 10% 進度。',cd:sab,max:SAB_CD,tag:'自動'})+(hasRadar(g)?slot({sm:1,ic:'radar',name:'狩獵本能',tip:`小地圖會顯示 ${RADAR_R} 格內的人。`,cls:'pas'}):'')+(evo(g)?slot({sm:1,ic:'evo',name:'已進化',tip:GEVO[g.cls],cls:'pas'}):'')+'</div>';
   }
   specBar();if(setHTML($('hudL'),L)||G.spectate!==G.spW){G.spW=G.spectate;const hb=($('hudL').offsetHeight||64)+(G.spectate?26:46);$('hint').style.bottom=hb+'px';$('ff').style.bottom=hb+'px'}
   const rem=Math.max(0,TIME_LIMIT-G.time),mm=Math.floor(rem/60),ss=String(Math.floor(rem%60)).padStart(2,'0'),dn=Math.min(G.done,NEED),hu=G.role==='h';

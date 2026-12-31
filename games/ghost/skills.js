@@ -39,7 +39,7 @@ function placeCam(h){if(G.cams.some(c=>dist(c,h)<CAM.gap*T)){if(!h.ai)ft(h.x,h.y
   G.cams.push({x:h.x,y:h.y+4,n,owner:h,age:0,on:false,quiet:0});G.camN=(G.camN||0)+1;snd('reload',h,4);sfx(h,4,900,1300,.12,.04);if(!h.ai)addLog(`${n} 號監視器裝好了，畫面在右邊`,'#7fe0ff',1,h);return true}
 const camSpots=(c,g)=>g.lurkT<=0&&g.down<=0&&dist(c,g)<CAM.R*T&&los(c.x,c.y,g.x,g.y);
 function camStep(dt){for(const g of G.ghosts)g.camT=Math.max(0,(g.camT||0)-dt);
-  for(const c of G.cams){c.age+=dt;c.quiet=Math.max(0,c.quiet-dt);if(c.age<.5||G.time<GRACE)continue;const L=G.ghosts.filter(g=>camSpots(c,g)),was=c.on;c.on=L.length>0;for(const g of L)g.camT=CAM.linger;
+  for(const c of G.cams){c.age+=dt;c.quiet=Math.max(0,c.quiet-dt);if(c.age<.5||G.time<GRACE)continue;const L=G.ghosts.filter(g=>camSpots(c,g)),was=c.on;c.on=L.length>0;for(const g of L)g.camT=Math.max(g.camT,CAM.linger);
     if(c.on&&!was&&c.quiet<=0){c.quiet=6;G.camHit=(G.camHit||0)+1;if(!c.owner.ai){addLog(`${c.n} 號監視器拍到「${gC(L[0]).name}」`,'#ffb347',1,c.owner);sfx(c.owner,0,1200,1200,.09,.06,'square')}}}}
 /* 鬼揮爪沒打到人，但前面有監視器：打壞它 */
 const camNear=(g,r)=>G.cams.filter(c=>dist(c,g)<r&&gSeesP(g,c)).sort((a,b)=>dist(a,g)-dist(b,g))[0];
@@ -57,7 +57,7 @@ const gH=g=>Math.min(gD(g),40);
 const gVis=g=>(GVIS+gC(g).vis+0.07*gH(g)+.2*pw('g','vis'))*(g.blindT>0?g.blindMul:1)*hitVis(g);
 const gSpd=g=>GSPD*gC(g).spd*(1+0.008*gH(g))*(1+.015*pw('g','sp'));
 const gDmg=g=>Math.min(9+gC(g).dmg,6+gC(g).dmg+Math.floor(gD(g)/12));
-const dashCd=g=>{const d=gD(g);return({dash:Math.max(3,7-0.1*d),lurk:Math.max(11,19-0.15*d),hook:Math.max(7,13-0.12*d),web:Math.max(4,7-0.08*d),wisp:Math.max(4.5,7.5-0.08*d)})[gC(g).skill]};
+const dashCd=g=>{const d=gD(g);return({dash:Math.max(3,7-0.1*d),lurk:Math.max(11,19-0.15*d),hook:Math.max(7,13-0.12*d),web:Math.max(4,7-0.08*d),mush:Math.max(5,8-0.07*d),call:Math.max(12,17-0.12*d),wisp:Math.max(4.5,7.5-0.08*d)})[gC(g).skill]};
 const lurkDur=g=>3+0.04*gD(g);
 const senseCd=g=>Math.max(10,20-0.3*(gD(g)-15));
 const senseDur=g=>3+0.08*(gD(g)-15);
@@ -65,14 +65,14 @@ const howlCd=g=>Math.max(10,18-0.3*(gD(g)-25));
 const UNLOCK={dash:5,sense:15,howl:25};
 const T_RADAR=30,T_EVO=45,RADAR_R=10;
 const hasRadar=g=>gD(g)>=T_RADAR,evo=g=>gD(g)>=T_EVO;
-const GEVO={wraith:'衝刺冷卻減半，可連續突進',shade:'潛伏延長 50%，潛伏中的攻擊 +3 傷害',butcher:'鉤子射程 9 格、更快，被鉤到的人定身 0.8 秒',hexer:'追魂靈更快，一次放出兩隻',spider:'蛛網最多 5 張，踩到的人先被定住 1 秒'};
+const GEVO={wraith:'衝刺冷卻減半，可連續突進',shade:'潛伏延長 50%，潛伏中的攻擊 +3 傷害',butcher:'鉤子射程 9 格、更快，被鉤到的人定身 0.8 秒',hexer:'追魂靈更快，一次放出兩隻',spider:'蛛網最多 5 張，踩到的人先被定住 1 秒',shroom:'一次種 5 朵，中毒延長到 6 秒',mother:'一次叫出 3 隻小鬼，跑得更快'};
 const hookR=g=>evo(g)&&g.cls==='butcher'?9:HOOK_R;
 const radarList=g=>bodies().filter(h=>h.state==='alive'&&!hidden(h)&&!still(h)&&dist(h,g)<RADAR_R*T);
 const ITEMS={heal:{name:'急救包',ic:'✚',c:'#5dff9a',desc:'立即回復 4 血'},speed:{name:'腎上腺素',ic:'»',c:'#7fe0ff',desc:'4 秒內速度 +40%'},smoke:{name:'煙霧彈',ic:'◎',c:'#d6c8ff',desc:'2.5 格內的鬼致盲 3 秒'}},ITEM_KEYS=Object.keys(ITEMS),ITEM_MAX=6;
 const gSeesP=(g,p)=>gSees(g,{x:p.x,y:p.y,r:6});
 const gRes=g=>Math.min(.5+.02*pw('g','res'),gD(g)*.012+.02*pw('g','res'));
 const ccM=g=>1-gRes(g);
-const has=(g,s)=>(s==='dash'&&(g.cls==='hexer'||g.cls==='spider'))||gD(g)>=UNLOCK[s];
+const has=(g,s)=>(s==='dash'&&['hexer','spider','shroom'].includes(g.cls))||gD(g)>=UNLOCK[s];
 const gSenseR=g=>g.lurkT>0?1.2:g.cls==='shade'?4:SENSE_R;
 const gEyeR=g=>g.lurkT>0?0:g.cls==='shade'?3:EYE_R;
 const gDetect=g=>g.lurkT>0?1.1:g.cls==='shade'?3.2:HVIS;
@@ -109,24 +109,39 @@ function popDouble(g,D){if(D.state!=='alive')return;D.state='gone';fxP(D.x,D.y,{
 /* 替身自己跑：只會直走，撞牆就貼著牆 */
 function doubleStep(dt){if(!G.doubles.length)return;for(const D of G.doubles){D.life-=dt;if(D.life<=0){popDouble(null,D);continue}moveEnt(D,D.dir.x,D.dir.y,HSPD*D.spd,dt);D.face=Math.atan2(D.dir.y,D.dir.x)}G.doubles=G.doubles.filter(d=>d.state==='alive')}
 /* 蛛網：踩到就變慢並曝光，網子用掉 */
-const inWeb=(w,h)=>Math.hypot(h.x-w.x,h.y-w.y)<15;
 const webMax=g=>evo(g)?WEB.evo:WEB.max;
-function layWeb(g){if(G.traps.some(w=>Math.hypot(w.x-g.x,w.y-g.y)<WEB.gap*T)){if(!g.ai)ft(g.x,g.y-34,'離另一張網太近','#aaa');return false}
-  const mine=G.traps.filter(w=>w.owner===g);if(mine.length>=webMax(g))G.traps.splice(G.traps.indexOf(mine[0]),1);G.traps.push({x:g.x,y:g.y,age:0,owner:g});G.trapN=(G.trapN||0)+1;sfx(g,3,260,140,.2,.05,'triangle');return true}
-function webStep(dt){for(const w of G.traps){w.age+=dt;if(w.age<.6)continue;for(const h of bodies()){if(h.state!=='alive'||phase(h)||h.inv>0||!inWeb(w,h))continue;w.hit=true;G.trapHit=(G.trapHit||0)+1;
-      h.slow=Math.max(h.slow,WEB.slow);if(evo(w.owner))h.rootT=Math.max(h.rootT,WEB.root);h.stealthT=0;h.webT=WEB.slow;h.webP=0;h.working=false;ft(h.x,h.y-30,'踩到蛛網！','#ff9ab0');fxP(h.x,h.y,{n:14,c:'#f0ebfa',sh:'line',sp:120,life:.5,sz:1.6});sfx(h,6,420,160,.2,.06,'square');
-      addLog(`${h.name} 踩到蛛網，位置曝光`,'#ff9ab0',1,'g');if(!h.ai&&!h.fake)addLog('你踩到蛛網：變慢，而且鬼知道你在哪裡','#ff9ab0',1,h);for(const g of G.ghosts)if(g.ai&&dist(g,h)<(g===w.owner?30:14)*T)g.heard={x:h.x,y:h.y,t:G.time};break}}
-  G.traps=G.traps.filter(w=>!w.hit);
+function webStep(dt){webTouch(dt,bodies,h=>h.state==='alive'&&!phase(h)&&!(h.inv>0),(w,h)=>{h.slow=Math.max(h.slow,WEB.slow);if(evo(w.owner))h.rootT=Math.max(h.rootT,WEB.root);h.stealthT=0;h.webT=WEB.slow;h.webP=0;h.working=false;
+    addLog(`${h.name} 踩到蛛網，位置曝光`,'#ff9ab0',1,'g');if(!h.ai&&!h.fake)addLog('你踩到蛛網：變慢，而且鬼知道你在哪裡','#ff9ab0',1,h);for(const g of G.ghosts)if(g.ai&&dist(g,h)<(g===w.owner?30:14)*T)g.heard={x:h.x,y:h.y,t:G.time}});
   for(const h of bodies())if(h.webT>0){h.webT-=dt;h.webP-=dt;if(h.webP<=0&&h.state==='alive'){h.webP=.5;G.pings.push({x:h.x,y:h.y,age:0,big:1})}}}
-const seesWeb=(h,w)=>dist(h,w)<WEB.see*T&&los(h.x,h.y,w.x,w.y);
+/* 毒菇和小鬼都不會讓人倒地，最少留 1 滴血 */
+const sting=(h,d)=>{h.hp=Math.max(1,h.hp-d)};
+const mushPrey=()=>G.humans;
+function poisonStep(dt){if(G.mush.length||G.humans.some(h=>h.pois>0))mushStep(dt,mushPrey,h=>!phase(h)&&!(h.inv>0),(m,h)=>{envenom(h,evo(G.ghosts[m.by])?6:MUSH.pois);h.stealthT=0},h=>sting(h,1))}
+/* ---------- 鬼母的小鬼：自己找最近的人，抓到就消失。人類跑得比牠快，箭、閃光、噴霧、衝撞也能打散 ---------- */
+const IMP={n:2,rise:1,life:12,sp:106,spE:116,r:8,dmg:2,slow:2.5,smell:14};
+const impsOf=g=>G.imps.filter(i=>i.owner===g);
+function callImps(g){const n=IMP.n+(evo(g)?1:0);for(let i=0;i<n;i++){const[x,y]=digSpot(g,impsOf(g));G.imps.push({kind:'imp',side:'g',owner:g,x,y,lx:x,ly:y,r:IMP.r,t:IMP.rise,life:IMP.life,state:'alive',path:[],dir:{x:0,y:0},face:0,think:0,stuckT:0,nudgeT:0});fxRing(x,y,26,'#7fd8e0',IMP.rise,3)}G.impN=(G.impN||0)+n;sfx(g,14,200,520,.7,.08,'triangle')}
+function impGone(i,hit){if(i.gone)return;i.gone=true;dirtPuff(i);fxP(i.x,i.y-6,{n:12,c:'#9fe8ee',sp:90,up:30,life:.7,sz:2.4});if(hit)ft(i.x,i.y-24,'打散！','#7fe0ff')}
+/* 扇形招式（閃光、噴霧）打到的小鬼 */
+const impCone=(h,R,a,half)=>{let n=0;for(const i of G.imps)if(!i.gone&&i.t<=0&&inCone(h,i,R,a,half)){impGone(i,true);n++}return n};
+const impPrey=h=>h.state==='alive'&&!hidden(h)&&!still(h)&&!(h.inv>0);
+function impStep(dt){if(!G.imps.length)return;for(const i of G.imps){if(i.gone)continue;if(i.t>0){i.t-=dt;continue}if((i.life-=dt)<=0){impGone(i);continue}
+    i.think-=dt;if(i.think<=0){i.think=.3+Math.random()*.1;let b=null,bd=IMP.smell*T;for(const h of G.humans)if(impPrey(h)){const d=dist(h,i)*(h===i.tg?.7:1);if(d<bd){bd=d;b=h}}i.tg=b;i.path=b&&!clearLine(i.x,i.y,b.x,b.y,i.r)?buildPath(bfs(tIdx(i.x,i.y)),tIdx(b.x,b.y)):[]}
+    const h=i.tg;if(h&&impPrey(h)){i.dir=i.path.length?followPath(i):{x:h.x-i.x,y:h.y-i.y};if(i.nudgeT>0){i.nudgeT-=dt;i.dir=i.nudgeDir}moveEnt(i,i.dir.x,i.dir.y,evo(i.owner)?IMP.spE:IMP.sp,dt);stuckCheck(i,dt)}else i.dir={x:0,y:0};
+    for(const q of G.humans)if(q.state==='alive'&&dist(q,i)<q.r+i.r+4){if(q.chargeT>0){impGone(i,true);break}if(phase(q)||q.inv>0||inWard(q))continue;
+      impGone(i);G.impHit=(G.impHit||0)+1;sting(q,IMP.dmg);q.slow=Math.max(q.slow,IMP.slow);q.stealthT=0;q.webT=IMP.slow;q.webP=0;ft(q.x,q.y-28,'-'+IMP.dmg,'#9fe8ee');shakeFor(.4,q);snd('bite',q,10,1);
+      addLog(`小鬼抓到 ${q.name}，位置曝光`,'#9fe8ee',1,'g');if(!q.ai)addLog('你被小鬼抓到：變慢，而且鬼知道你在哪裡','#9fe8ee',1,q);for(const g of G.ghosts)if(g.ai&&dist(g,q)<(g===i.owner?30:14)*T)g.heard={x:q.x,y:q.y,t:G.time};break}}
+  G.imps=G.imps.filter(i=>!i.gone)}
 const lit=g=>G.flareT>0&&G.flareP&&Math.hypot(g.x-G.flareP.x,g.y-G.flareP.y)<FLARE_R*T;
 const inCone=(h,g,R,a,half)=>dist(h,g)<R+g.r&&angDiff(Math.atan2(g.y-h.y,g.x-h.x),a)<=half&&los(h.x,h.y,g.x,g.y);
-function aimAt(h,R){const t=G.ghosts.filter(g=>dist(h,g)<R+g.r&&los(h.x,h.y,g.x,g.y)).sort((a,b)=>dist(a,h)-dist(b,h))[0];return t?Math.atan2(t.y-h.y,t.x-h.x):h.face}
-function flashBurst(h,strong){const R=FLASH_R*T,a=aimAt(h,R);h.face=a;let n=0;
-  for(const g of G.ghosts){if(inCone(h,g,R,a,FLASH_HALF)){n++;g.hurtFx=1;
-    if(strong){CUR=h;g.stun=Math.max(g.stun,snareDur()*ccM(g));g.dashT=0;ft(g.x,g.y-40,'定身！','#ffd28a')}else{g.slowT=Math.max(g.slowT,2.2*ccM(g));ft(g.x,g.y-40,'緩速','#7fe0ff')}}}
-  G.flashes.push({x:h.x,y:h.y,age:0,strong,R,a,half:FLASH_HALF});fxP(h.x,h.y,{n:strong?26:14,c:strong?'#fff3c0':'#ffffff',sh:'line',a,spread:FLASH_HALF*2,sp:R*2.4,life:.35,sz:1.8,drag:3});snd('shutter',h,strong?8:5);return n}
-const ghostInFlash=h=>G.ghosts.some(g=>dist(h,g)<FLASH_R*T+g.r&&los(h.x,h.y,g.x,g.y));
+function aimAt(h,R){const t=[...G.ghosts,...G.imps.filter(i=>i.t<=0)].filter(g=>dist(h,g)<R+g.r&&los(h.x,h.y,g.x,g.y)).sort((a,b)=>dist(a,h)-dist(b,h))[0];return t?Math.atan2(t.y-h.y,t.x-h.x):h.face}
+/* 攝影師：定格閃光把扇形裡的鬼定住。被動「底片顯影」：拍到的鬼接下來 FILM_T 秒出現在全隊的小地圖上（跟監視器共用 camT） */
+function flashBurst(h){const R=FLASH_R*T,a=aimAt(h,R),L=[],fresh=[];h.face=a;
+  for(const g of G.ghosts){if(!inCone(h,g,R,a,FLASH_HALF))continue;L.push(g);if(!(g.camT>0))fresh.push(g);g.hurtFx=1;CUR=h;g.stun=Math.max(g.stun,snareDur()*ccM(g));g.dashT=0;g.camT=Math.max(g.camT||0,FILM_T);ft(g.x,g.y-40,'定身！','#ffd28a')}
+  impCone(h,R,a,FLASH_HALF);
+  if(fresh.length)addLog(`${h.name}拍到了「${fresh.map(g=>gC(g).name).join('、')}」，位置顯示在小地圖上`,'#ffb347',1,'h');
+  G.flashes.push({x:h.x,y:h.y,age:0,strong:true,R,a,half:FLASH_HALF});fxP(h.x,h.y,{n:26,c:'#fff3c0',sh:'line',a,spread:FLASH_HALF*2,sp:R*2.4,life:.35,sz:1.8,drag:3});snd('shutter',h,8);return L.length}
+const ghostInFlash=h=>[...G.ghosts,...G.imps.filter(i=>i.t<=0)].some(g=>dist(h,g)<FLASH_R*T+g.r&&los(h.x,h.y,g.x,g.y));
 function useSkill(h){
   if(h.skillCd>0||h.state!=='alive')return false;
   if(h.silenceT>0){if(!h.ai)ft(h.x,h.y-30,'被封印了！','#c9a0ff');return false}
@@ -142,9 +157,9 @@ function useSkill(h){
     sfx(h,0,400,800,.15,.07,'triangle')}
   else if(h.skill==='snare'){
     if(!ghostInFlash(h)){if(!h.ai)ft(h.x,h.y-30,'範圍內沒有鬼','#aaa');return false}
-    flashBurst(h,true);h.skillCd=snareCd()}
+    flashBurst(h);h.skillCd=snareCd()}
   else if(h.skill==='repel'){const R=REPEL_R*T,an=aimAt(h,R);const hit=G.ghosts.filter(g=>inCone(h,g,R,an,SPRAY_HALF));
-    if(!hit.length){if(!h.ai)ft(h.x,h.y-30,'鬼不在噴霧範圍','#aaa');return false}
+    if(!impCone(h,R,an,SPRAY_HALF)&&!hit.length){if(!h.ai)ft(h.x,h.y-30,'鬼不在噴霧範圍','#aaa');return false}
     h.face=an;for(const g of hit){pushGhost(h,repelDist()*T,.8,g);ft(g.x,g.y-40,'麻醉！','#ffe08c')}h.skillCd=repelCd();G.flashes.push({x:h.x,y:h.y,age:0,spray:true,R,a:an,half:SPRAY_HALF});fxP(h.x,h.y,{n:22,c:'#c8ffd8',sh:'smoke',add:false,a:an,spread:SPRAY_HALF*2,sp:R*2.2,life:.7,sz:4,grow:12});snd('spray',h,8)}
   else if(h.skill==='barrier'){const g=nearestGhost(h,7*T);let an=g?Math.atan2(g.y-h.y,g.x-h.x):h.face+Math.PI;let bx=h.x,by=h.y;
     for(let k=0;k<8;k++){const nx=bx+Math.cos(an)*4,ny=by+Math.sin(an)*4;if(collideW(nx,ny,6))break;bx=nx;by=ny}

@@ -52,8 +52,9 @@ function spawnLoot(k,L,ok){k=k||rollLoot();for(let n=0;n<60;n++){const c=pick(L&
 function noise(u,R){for(const o of G.humans)if(o.ai&&alive(o)&&foe(o,u)&&dist(o,u)<R*T)o.heard={x:u.x+(Math.random()-.5)*80,y:u.y+(Math.random()-.5)*80,t:G.time}}
 function hurt(o,d,a,kn,stun,by,k){if(!alive(o)||o.inv>0)return;if(o.arm>0){const k=Math.min(o.arm,d);o.arm-=k;d-=k;ft(o.x+14,o.y-34,'-'+k,'#7fb8ff');if(!o.arm)ft(o.x,o.y-46,'防彈衣破了','#7fb8ff')}o.hp-=d;o.hurtFx=.18;o.hitT=G.time;o.hitA=a+Math.PI;fxP(o.x,o.y-4,{n:7,c:'#c8283c',sp:130,a,spread:1.2,life:.4,sz:2.5,add:false,g:220});if(d)ft(o.x+(Math.random()-.5)*14,o.y-26,'-'+d,'#ff8a80');hitFx(o,by);shakeFor(.25,o);
   if(kn)shove(o,a,kn);if(stun)o.stun=Math.max(o.stun,stun);if(o.hp<=0)die(o,by,k)}
-/* 決戰時刻：到了設定的時間就不再復活，死掉就出局；已經在等復活的人還會再出來一次 */
-const finalOn=()=>!!(MODE&&FINAL&&G.time>=FINAL);
+/* 決戰時刻（兩種玩法都有）：守護是不再復活，已經在等復活的人還會再出來一次；殲滅是雙方所有人的位置每 FIN_SHOW 秒曝光一次 */
+const FIN_SHOW=3;
+const finalOn=()=>!!(FINAL&&G.time>=FINAL);
 function die(o,by,k){fell(o);o.hp=0;o.deaths++;by.kills++;o.useT=0;o.dir={x:0,y:0};o.path=[];o.tgt=null;o.sl[0]=null;o.rlT=o.arm=0;for(let i=1;i<4;i++)if(o.sl[i]&&isGun(o.sl[i].k)&&o.sl[i].a<=0)o.sl[i]=null;else dropSlot(o,i,true);o.state=MODE&&!o.vip&&!finalOn()?'dead':'gone';o.t=RESP;
   addLog(`${by.name} 用${WPN[k].name}打倒了 ${o.vip?'守護對象 ':''}${o.name}`,TEAM[by.side].l,1);fxP(o.x,o.y,{n:18,c:'#8a1c2c',sp:140,life:.7,sz:3,add:false,g:200});snd('scream',o,12)}
 /* 手槍子彈無限，但一匣 12 發，打完會自動換彈；換彈時切到別的武器就中斷 */
@@ -65,17 +66,17 @@ function fire(u,press){if(u.cdT>0||u.useT>0||u.stun>0)return;const s=held(u);if(
   s.a--;u.cdT=W0.cd;u.sw=.12;const hits=new Map();
   for(let p=0;p<(W0.pel||1);p++){const a=u.aim+(Math.random()-.5)*2*W0.spread,c=Math.cos(a),n=Math.sin(a);let D=cast(u.x,u.y,a,W0.range*T,opaque,new Set()),b=null;
     for(const o of G.humans){if(!foe(o,u)||!alive(o))continue;for(const[x,y]of spots(u,o)){const al=(x-u.x)*c+(y-u.y)*n;if(al>0&&al<D&&Math.abs((x-u.x)*n-(y-u.y)*c)<o.r+3){D=al;b=o}}}
-    tracer(u.x+c*14,u.y+n*14-2,u.x+c*D,u.y+n*D-2,W0.c);if(b){const h=hits.get(b)||[0,a];h[0]+=W0.dmg;hits.set(b,h)}else fxP(u.x+c*D,u.y+n*D,{n:3,c:'#d8c8a8',sp:70,life:.25,sz:1.6})}
+    gunLine(u,s.k,u.aim,u.x+c*D,u.y+n*D,W0.c);if(b){const h=hits.get(b)||[0,a];h[0]+=W0.dmg;hits.set(b,h)}else fxP(u.x+c*D,u.y+n*D,{n:3,c:'#d8c8a8',sp:70,life:.25,sz:1.6})}
   for(const[o,[d,a]]of hits)hurt(o,d,a,W0.knock,0,u,s.k);
-  fxP(u.x+Math.cos(u.aim)*16,u.y+Math.sin(u.aim)*16,{n:6,c:'#ffe6a0',a:u.aim,spread:.6,sp:200,life:.14,sz:2.6});shakeFor(s.k==='shotgun'||s.k==='sniper'?.4:.15,u);
+  fxP(...muzzle(u,s.k,u.aim),{n:6,c:'#ffe6a0',a:u.aim,spread:.6,sp:200,life:.14,sz:2.6});shakeFor(s.k==='shotgun'||s.k==='sniper'?.4:.15,u);
   snd('gun_'+s.k,u,W0.noise);noise(u,W0.noise);if(s.a<=0&&s.k==='pistol')reload(u)}
 /* 防彈衣走過去就穿上，不佔格子；還有護甲時，掉了 2 滴以上才會換新的 */
 function wear(u,it){if(u.arm>WPN.armor.arm-2)return false;u.arm=WPN.armor.arm;ft(u.x,u.y-30,'防彈衣 +'+u.arm,WPN.armor.c);fxRing(u.x,u.y,26,WPN.armor.c,.4,3);G.items=G.items.filter(x=>x!==it);sfx(u,0,420,700,.12,.05);return true}
 /* 守護玩法：在自己基地復活，手上有一把手槍，剛出來 2.5 秒不會受傷（開火就取消） */
 function respawn(u){const q=baseSpot(u.side);Object.assign(u,{state:'alive',hp:u.maxHp,x:q.x,y:q.y,lx:q.x,ly:q.y,t:0,inv:SAFE_T,stun:0,cdT:.3,path:[],tgt:null,last:null,heard:null,fleeT:0,think:0,sel:0,rlT:0,arm:0,sl:[pistolNew(),null,null,null]});u.tp++;fxRing(u.x,u.y,44,TEAM[u.side].c,.7)}
-/* 位置曝光：守護玩法照設定一直顯示（VSHOW 0）或每隔幾秒顯示一次雙方的守護對象；殲滅玩法只剩 2 人的隊伍每 10 秒曝光一次，才不會一直找不到人 */
-function expose(dt){for(const p of G.show)p.t-=dt;G.show=G.show.filter(p=>p.t>0);G.showT-=dt;if(G.showT>0)return;G.showT=MODE?VSHOW||1:10;
-  for(const s of['h','g']){const L=living(s),X=MODE?L.filter(u=>u.vip):L.length<=2&&L.length*2<=N_HUMAN/2+1?L:[];if(!MODE||VSHOW)for(const u of X)G.show.push({side:s,x:u.x,y:u.y,t:SHOW_T,v:u.vip?1:0});
+/* 位置曝光：守護玩法照設定一直顯示（VSHOW 0）或每隔幾秒顯示一次雙方的守護對象；殲滅玩法只剩 2 人的隊伍每 10 秒曝光一次，決戰時刻全部人都曝光，才不會一直找不到人 */
+function expose(dt){for(const p of G.show)p.t-=dt;G.show=G.show.filter(p=>p.t>0);G.showT-=dt;const all=!MODE&&finalOn();if(all&&!G.allOn){G.allOn=true;G.showT=0}if(G.showT>0)return;G.showT=MODE?VSHOW||1:all?FIN_SHOW:10;
+  for(const s of['h','g']){const L=living(s),X=MODE?L.filter(u=>u.vip):all||L.length<=2&&L.length*2<=N_HUMAN/2+1?L:[];if(!MODE||VSHOW)for(const u of X)G.show.push({side:s,x:u.x,y:u.y,t:SHOW_T,v:u.vip?1:0});
     if(X.length)G.known={...G.known,[s]:X.map(u=>({x:u.x,y:u.y,t:G.time}))}}}
 
 /* ---------- 主更新 ---------- */

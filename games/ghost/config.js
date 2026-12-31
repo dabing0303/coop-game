@@ -23,7 +23,7 @@ const GAME={
   /* 比賽結束的終結鏡頭：大字、小字、顏色、是不是好結局 */
   finale:()=>{const T0=G.time>=TIME_LIMIT,n=G.escaped;return n>=WIN_ESC?{win:1,title:'逃脫成功',sub:`${n} 人活著逃出去了`,c:'#5dff9a'}:n?{mid:1,title:'人數不足',sub:`${T0?'時間到，':''}逃出 ${n} 人，還差 ${WIN_ESC-n} 人`,c:'#ffb347'}:{title:T0?'時間到':'無人生還',sub:T0?'黑暗吞噬了剩下的人':G.fall?`最後倒下的是 ${G.fall.n}`:'',c:'#ff3b55'}},
   /* 聲音：near 是隔牆也聽得到腳步的對手和距離（跟心跳聲同一個範圍），walk 是走路的聲音種類，hush 走路沒聲音 */
-  near:P=>P.kind==='h'&&P.state==='alive'?G.ghosts.map(g=>[g,gSenseR(g)*T]):[],walk:u=>u.kind==='g'?u.cls:0,hush:u=>u.stealthT>0||u.fake,
+  near:P=>P.kind==='h'&&P.state==='alive'?G.ghosts.map(g=>[g,gSenseR(g)*T]):[],walk:u=>u.kind==='g'?{shroom:'hexer',mother:'wraith'}[u.cls]||u.cls:0,hush:u=>u.stealthT>0||u.fake,
   finMe:()=>escMe(WIN_ESC),
   alt:'放技能',
   get foeCls(){return GCLS},      // 選角色時，另一邊用的角色表

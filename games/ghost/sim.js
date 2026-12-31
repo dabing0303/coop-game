@@ -1,6 +1,6 @@
 function spawnItem(){const used=new Set(G.items.map(i=>i.ty*W+i.tx));const c=G.itemCands.filter(i=>!used.has(i)&&!G.humans.some(h=>h.state==='alive'&&Math.hypot(h.x-((i%W)*T+T/2),h.y-(((i/W)|0)*T+T/2))<3*T));if(!c.length)return;const i=pick(c),tx=i%W,ty=(i/W)|0;G.items.push({tx,ty,x:tx*T+T/2,y:ty*T+T/2,type:pick(ITEM_KEYS),age:0})}
 function useItem(h){const sfx0=(...a)=>sfx(h,6,...a);const k=h.item;if(!k||h.state!=='alive')return false;
-  if(k==='heal'){if(h.hp>=h.maxHp){if(!h.ai)ft(h.x,h.y-30,'血量已滿','#aaa');return false}const a=Math.min(4,h.maxHp-h.hp);h.hp+=a;fxP(h.x,h.y,{n:14,c:'#5dff9a',sh:'plus',sp:40,up:50,life:1,sz:3,jit:18,drag:1});fxRing(h.x,h.y,30,'#5dff9a',.6);ft(h.x,h.y-30,'+'+a,'#5dff9a');sfx0(520,780,.2,.06)}
+  if(k==='heal'){if(h.hp>=h.maxHp&&!(h.pois>0)){if(!h.ai)ft(h.x,h.y-30,'血量已滿','#aaa');return false}const a=Math.min(4,h.maxHp-h.hp);h.hp+=a;h.pois=0;fxP(h.x,h.y,{n:14,c:'#5dff9a',sh:'plus',sp:40,up:50,life:1,sz:3,jit:18,drag:1});fxRing(h.x,h.y,30,'#5dff9a',.6);ft(h.x,h.y-30,'+'+a,'#5dff9a');sfx0(520,780,.2,.06)}
   else if(k==='speed'){h.adrT=4;fxRing(h.x,h.y,36,'#7fe0ff',.5);fxP(h.x,h.y,{n:16,c:'#7fe0ff',sh:'line',sp:260,life:.4,sz:2});ft(h.x,h.y-30,'腎上腺素！','#7fe0ff');sfx0(600,1200,.18,.06)}
   else{G.smokes.push({x:h.x,y:h.y,age:0});fxP(h.x,h.y,{n:26,c:'#9a90b0',sh:'smoke',add:false,sp:110,life:2.2,sz:9,grow:14,drag:2.2});let n=0;for(const g of G.ghosts)if(dist(g,h)<2.5*T){blindGhost(g,3,.45,'煙霧！',h);n++}ft(h.x,h.y-30,'煙霧彈！','#d6c8ff');sfx0(200,90,.3,.06,'triangle')}
   h.item=null;addLog(`使用了「${ITEMS[k].name}」`,ITEMS[k].c,1,h);return true}
@@ -29,14 +29,14 @@ function startMatch(players){
   const classes=[...ph.map(p=>p.cls),...shuffle(f)],aiNames=['小明',...NAMES.slice(1)].filter(n=>!ph.some(p=>p.name===n));
   const spawnR=[rooms[0],rooms[1],rooms[RX],rooms[RX+1]],slots=[[-2,-1],[2,-1],[-2,1],[2,1]];
   const humans=Array.from({length:N_HUMAN},(_,i)=>{const pl=ph[i],n=pl?pl.name:aiNames[i-ph.length]||'路人',r=spawnR[i%4],sp=r.spawns[Math.floor(i/4)%6],x=sp.x,y=sp.y,c=classes[i],C=CLS[c];
-    return{kind:'h',i,cls:c,skill:C.skill,name:n,pid:pl?pl.id:null,rem:!!pl&&pl.id!==ME,tp:0,color:COLORS[i],x,y,r:10,hp:C.hp,maxHp:C.hp,spd:C.spd||1,state:'alive',inv:0,boostT:0,stealthT:0,skillCd:2,arrowCd:0,healT:0,slow:0,ai:!pl,think:Math.random()*.2,path:[],taskIdx:-1,flee:0,mem:null,working:false,resting:false,dir:{x:0,y:0},face:Math.PI/2,lx:x,ly:y,stuckT:0,nudgeT:0,pingT:0,blinkFx:null,leapT:0,leapDir:null,chargeT:0,chargeHit:false,rootT:0}});
+    return{kind:'h',i,cls:c,skill:C.skill,name:n,pid:pl?pl.id:null,rem:!!pl&&pl.id!==ME,tp:0,color:COLORS[i],x,y,r:10,hp:C.hp,maxHp:C.hp,spd:C.spd||1,state:'alive',inv:0,boostT:0,stealthT:0,skillCd:2,healT:0,slow:0,pois:0,ai:!pl,think:Math.random()*.2,path:[],taskIdx:-1,flee:0,mem:null,working:false,resting:false,dir:{x:0,y:0},face:Math.PI/2,lx:x,ly:y,stuckT:0,nudgeT:0,pingT:0,blinkFx:null,leapT:0,leapDir:null,chargeT:0,chargeHit:false,rootT:0}});
   const mkGhost=(gc,room,pl,ox)=>({kind:'g',gi:ox<0?0:1,name:pl?pl.name:'',pid:pl?pl.id:null,rem:!!pl&&pl.id!==ME,tp:0,cls:gc,lurkT:0,aim:null,x:room.spawns[ox<0?0:1].x,y:room.spawns[ox<0?0:1].y,r:gc==='butcher'?14:12,hp:G_HP,maxHp:G_HP,down:0,slowT:0,hits:0,drain:0,kills:0,stun:0,blindT:0,blindMul:1,dashCd:0,dashT:0,senseCd:0,senseT:0,howlCd:0,howlFx:0,ai:!pl,think:Math.random()*.2,path:[],lastSeen:null,heard:null,patrol:-1,chase:null,dir:{x:0,y:0},face:0,lx:0,ly:0,stuckT:0,nudgeT:0,hurtFx:0,cdT:0,biW:0,sw:0,rec:0,hitT:0});
   const ghosts=[mkGhost(g1,gs,pg[0],-2),mkGhost(g2,gs,pg[1],2)],mine=[...humans,...ghosts].find(e=>e.pid===ME)||humans[0],role=mine.kind,cls=mine.cls;
   {const pk=Object.keys(HPERS),zones=shuffle(rooms.slice(1));let k=0;const order=shuffle(pk.slice());
     humans.forEach((h,i)=>{h.pers=AIF.pers?HPERS[order[i%order.length]]:{name:'',det:1,flee:1,crowd:7,zone:0,avoid:0,rest:.5};const z=zones[i%zones.length];h.zone={x:z.cx*T+T/2,y:z.cy*T+T/2};h.exitPref=rnd(0,2);h.taskT=0;h.hitsTaken=0});
     const gp=shuffle(Object.keys(GPERS));ghosts.forEach((g,i)=>{g.persKey=gp[i];g.pers=GPERS[gp[i]];g.zone=i===0?1:0;g.visited={};g.waitT=0;g.waited=false})}
   const itemCands=[];{const sd0=bfs(tIdx(humans[0].x,humans[0].y)),noR=[rooms[0],rooms[1],rooms[RX],rooms[RX+1],gs];for(let i=0;i<W*H;i++){if(sd0[i]<0)continue;const tx=i%W,ty=(i/W)|0;if(noR.some(r=>Math.abs(tx-r.cx)<=RW/2&&Math.abs(ty-r.cy)<=RH/2))continue;if(collideW(tx*T+T/2,ty*T+T/2,11)||tasks.some(t=>Math.abs(t.tx-tx)+Math.abs(t.ty-ty)<2))continue;itemCands.push(i)}}
-  G={role,cls,humans,ghosts,tasks,items:[],itemCands,itemT:15,cargos,courierT:0,parts:[],shake:0,exit:null,exitCands,done:0,exitOpen:false,exitD:null,time:0,pings:[],graves:[],arrows:[],fts:[],wards:[],smokes:[],hooks:[],traps:[],doubles:[],wisps:[],flashes:[],barriers:[],cams:[],flareT:0,flareFx:0,escaped:0,dead:0,ghostDowns:0,over:false,running:true,ff:false,player:mine,spectate:false,pulse:0,hb:0,warned:false,catchFx:0};
+  G={role,cls,humans,ghosts,tasks,items:[],itemCands,itemT:15,cargos,courierT:0,parts:[],shake:0,exit:null,exitCands,done:0,exitOpen:false,exitD:null,time:0,pings:[],graves:[],arrows:[],fts:[],wards:[],smokes:[],hooks:[],traps:[],mush:[],imps:[],doubles:[],wisps:[],flashes:[],barriers:[],cams:[],flareT:0,flareFx:0,escaped:0,dead:0,ghostDowns:0,over:false,running:true,ff:false,player:mine,spectate:false,pulse:0,hb:0,warned:false,catchFx:0};
   G.diff=pwText(conf);
   G.players=players;G.solo=players.length===1;G.conf=conf;
   for(const h of humans){h.maxHp+=pw('h','hp');h.hp=h.maxHp}for(const g of ghosts)g.drain=pw('g','blood');
@@ -65,13 +65,13 @@ function gHit(g,h){if(h.fake)return popDouble(g,h);const P=G.player;
     const dmgUp=gDmg(g)>dmgBefore;
     if(beforeD<T_RADAR&&gD(g)>=T_RADAR){addLog(`你覺醒「狩獵本能」：小地圖顯示 ${RADAR_R} 格內的人！`,'#ff3b55',!g.ai,g);addLog(`「${gC(g).name}」覺醒「狩獵本能」：小地圖顯示 ${RADAR_R} 格內的人！`,'#ff3b55',1,'h')}
     if(beforeD<T_EVO&&gD(g)>=T_EVO){fxRing(g.x,g.y,90,'#ff3b55',1.1,5);fxP(g.x,g.y,{n:40,c:'#ff3b55',sp:260,life:1,sz:3})}if(beforeD<T_EVO&&gD(g)>=T_EVO){addLog(`你的「${SKG[gC(g).skill]}」進化了：${GEVO[g.cls]}`,'#ff3b55',!g.ai,g);addLog(`「${gC(g).name}」的「${SKG[gC(g).skill]}」進化了：${GEVO[g.cls]}`,'#ff3b55',1,'h')}
-    if(h.hp<=0){fxP(h.x,h.y,{n:10,c:'#5a0a18',sh:'smoke',add:false,sp:30,life:2.5,sz:6,grow:6,drag:4});fxRing(h.x,h.y,40,'#ff3b55',.7,4);h.state='downed';snd('scream',h,14,1);h.downT=downMax(h);h.revP=0;h.working=false;h.reviving=null;h.stealthT=0;g.kills++;addLog(`${h.name}（${CLS[h.cls].name}）倒地了！${downMax(h)} 秒內救起他`,'#ff3b55');addLog('你倒地了…等隊友來救你','#ff8c5a',!h.ai,h)}
+    if(h.hp<=0){fxP(h.x,h.y,{n:10,c:'#5a0a18',sh:'smoke',add:false,sp:30,life:2.5,sz:6,grow:6,drag:4});fxRing(h.x,h.y,40,'#ff3b55',.7,4);h.state='downed';h.pois=0;snd('scream',h,14,1);h.downT=downMax(h);h.revP=0;h.working=false;h.reviving=null;h.stealthT=0;g.kills++;addLog(`${h.name}（${CLS[h.cls].name}）倒地了！${downMax(h)} 秒內救起他`,'#ff3b55');addLog('你倒地了…等隊友來救你','#ff8c5a',!h.ai,h)}
     else{h.inv=4;h.flee=3;h.mem={x:g.x,y:g.y};h.skillCd=0;if(h===P||g===P||G.role==='h')addLog(`${h.name} 被抓傷 -${dmg}，剩 ${h.hp} 血`,'#ff8c5a')}
     if(h.cls==='thief'&&h.state==='alive'){blindGhost(g,3,.45,'煙霧！',h);G.smokes.push({x:h.x,y:h.y,age:0})}
     if(unlock)addLog(`你解鎖技能「${unlock}」！`,'#c9a0ff',!g.ai,g);}
 function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem);for(const e of rem){e.rx=e.x;e.ry=e.y}
   const P=G.player,GH=G.ghosts;G.time+=dt;
-  for(const h of G.humans){h.inv=Math.max(0,h.inv-dt);h.boostT=Math.max(0,h.boostT-dt);h.stealthT=Math.max(0,h.stealthT-dt);h.leapT=Math.max(0,h.leapT-dt);h.silenceT=Math.max(0,(h.silenceT||0)-dt);h.sprintT=Math.max(0,(h.sprintT||0)-dt);h.adrT=Math.max(0,(h.adrT||0)-dt);h.rootT=Math.max(0,h.rootT-dt);h.chargeT=Math.max(0,h.chargeT-dt);h.skillCd=Math.max(0,h.skillCd-dt*(1+.04*pw('h','cd')));h.arrowCd=Math.max(0,h.arrowCd-dt);h.flee=Math.max(0,h.flee-dt);h.slow=Math.max(0,h.slow-dt);if(h.blinkFx){h.blinkFx.age+=dt;if(h.blinkFx.age>.6)h.blinkFx=null}if(h.holyFx)h.holyFx=Math.max(0,h.holyFx-dt*1.5)}
+  for(const h of G.humans){h.inv=Math.max(0,h.inv-dt);h.boostT=Math.max(0,h.boostT-dt);h.stealthT=Math.max(0,h.stealthT-dt);h.leapT=Math.max(0,h.leapT-dt);h.silenceT=Math.max(0,(h.silenceT||0)-dt);h.sprintT=Math.max(0,(h.sprintT||0)-dt);h.adrT=Math.max(0,(h.adrT||0)-dt);h.rootT=Math.max(0,h.rootT-dt);h.chargeT=Math.max(0,h.chargeT-dt);h.skillCd=Math.max(0,h.skillCd-dt*(1+.04*pw('h','cd')));h.flee=Math.max(0,h.flee-dt);h.slow=Math.max(0,h.slow-dt);if(h.blinkFx){h.blinkFx.age+=dt;if(h.blinkFx.age>.6)h.blinkFx=null}if(h.holyFx)h.holyFx=Math.max(0,h.holyFx-dt*1.5)}
   for(const g of GH){for(const k of['stun','dashCd','dashT','senseCd','senseT','howlCd','slowT','blindT','lurkT'])g[k]=Math.max(0,g[k]-dt*(k.endsWith('Cd')?1+.04*pw('g','cd'):1));g.howlFx=Math.max(0,g.howlFx-dt*1.5);if(g.repelFx){g.repelFx.age+=dt;if(g.repelFx.age>.5)g.repelFx=null}g.hurtFx=Math.max(0,g.hurtFx-dt*3)}
   for(const h of G.humans)if(G.time<WAKE){h.dir={x:0,y:0};h.working=false;if(h.in)doneIn(h.in)}else if(h.state==='alive')h.ai?aiHuman(h,dt):playerHuman(h);else{if(h.state==='downed'&&h.cls==='stunt')crawl(h,dt);if(h.in)doneIn(h.in)}
   for(const t of G.tasks)if(t.sabCd>0)t.sabCd-=dt;
@@ -90,12 +90,8 @@ function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem
   G.items=G.items.filter(i=>!i.gone);
   G.flareT=Math.max(0,G.flareT-dt);G.flareFx=Math.max(0,G.flareFx-dt*1.2);
   // 屠夫鉤子
-  for(const k of G.hooks){const g=k.owner,n=Math.max(1,Math.ceil(k.sp*dt/6));for(let i=0;i<n&&!k.done;i++){k.x+=k.vx*dt/n;k.y+=k.vy*dt/n;k.d+=k.sp*dt/n;
-      if(k.d>k.R*T||opaque(tile(k.x),tile(k.y))){k.done=true;break}
-      for(const h of bodies()){if(h.state!=='alive'||h.inv>0||phase(h)||inWard(h))continue;if(touches(g,k.x,k.y,h,h.r+7)){k.done=true;if(h.fake){popDouble(g,h);break}
-        const a=Math.atan2(g.y-h.y,g.x-h.x);for(let j=0;j<90;j++){if(dist(h,g)<h.r+g.r+3)break;const nx=h.x+Math.cos(a)*4,ny=h.y+Math.sin(a)*4;if(collideW(nx,ny,h.r))break;h.x=nx;h.y=ny}
-        h.slow=Math.max(h.slow,1.2);if(k.evo)h.rootT=Math.max(h.rootT,.8);h.stealthT=0;h.path=[];h.think=0;ft(h.x,h.y-30,'被鉤住！','#ff8c5a');fxP(h.x,h.y,{n:16,c:'#ff8c5a',sh:'line',sp:240,life:.4,sz:2});shakeFor(.6,h);snd('chain',h,12,1);if(!h.ai||!g.ai)addLog(`${h.name} 被鎖鏈鉤拉了過去！`,'#ff8c5a');break}}}}
-  G.hooks=G.hooks.filter(k=>!k.done);
+  hookStep(dt,bodies,(k,h)=>h.state==='alive'&&!(h.inv>0)&&!phase(h)&&!inWard(h)&&touches(k.owner,k.x,k.y,h,h.r+HOOK.r),(k,h)=>{const g=k.owner;if(h.fake)return popDouble(g,h);
+    reel(h,g);h.slow=Math.max(h.slow,1.2);if(k.evo)h.rootT=Math.max(h.rootT,.8);h.stealthT=0;if(!h.ai||!g.ai)addLog(`${h.name} 被鎖鏈鉤拉了過去！`,'#ff8c5a')});
   // 咒術師追魂靈
   for(const w of G.wisps){w.life-=dt;const h=w.tg;if(!h||h.state!=='alive'||hidden(h)||still(h)){w.life=Math.min(w.life,.3);continue}
     const dx=h.x-w.x,dy=h.y-w.y,d=Math.hypot(dx,dy);w.trail.push([w.x,w.y]);if(w.trail.length>10)w.trail.shift();
@@ -104,17 +100,16 @@ function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem
     const sp=(w.sp||WISP_SPD)*dt;w.x+=dx/d*sp;w.y+=dy/d*sp}
   G.wisps=G.wisps.filter(w=>w.life>0);
   // 咒術師陷阱
-  webStep(dt);camStep(dt);
+  webStep(dt);poisonStep(dt);impStep(dt);camStep(dt);
   // 保全衝撞撞暈
   for(const g of GH)for(const h of G.humans)if(h.state==='alive'&&h.chargeT>0&&!h.chargeHit&&dist(h,g)<h.r+g.r+6){h.chargeHit=true;g.stun=Math.max(g.stun,1.3*ccM(g));g.dashT=0;
     const a=Math.atan2(g.y-h.y,g.x-h.x);for(let k=0;k<Math.round(10*ccM(g));k++){const nx=g.x+Math.cos(a)*3,ny=g.y+Math.sin(a)*3;if(collideW(nx,ny,g.r))break;g.x=nx;g.y=ny}
     ft(g.x,g.y-30,'撞暈！','#ffd28a');fxP(g.x,g.y,{n:18,c:'#ffd28a',sh:'line',sp:280,life:.4,sz:2.5});fxRing(g.x,g.y,40,'#ffd28a',.5);shakeFor(.5,h,g);snd('thud',g,12,1);if(!h.ai||!g.ai)addLog(`${h.name} 衝撞撞暈了鬼！`,'#ffd28a')}
-  // 攝影師自動閃光燈
-  for(const h of G.humans){if(h.state!=='alive'||h.cls!=='archer'||h.arrowCd>0)continue;
-    if(ghostInFlash(h)){flashBurst(h,false);h.arrowCd=ARROW_CD}}
   for(const f of G.flashes)f.age+=dt;G.flashes=G.flashes.filter(f=>f.age<.45);
   for(const a of G.arrows){const n=Math.ceil(Math.hypot(a.vx,a.vy)*dt/6);for(let i=0;i<n&&a.life>0;i++){a.x+=a.vx*dt/n;a.y+=a.vy*dt/n;
       if(opaque(tile(a.x),tile(a.y))){a.life=0;break}
+      for(const i of G.imps)if(i.t<=0&&!i.gone&&Math.hypot(a.x-i.x,a.y-i.y)<i.r+6){a.life=0;impGone(i,true);break}
+      if(a.life<=0)break;
       for(const g of GH)if(Math.hypot(a.x-g.x,a.y-g.y)<g.r+5){a.life=0;
         g.hurtFx=1;if(a.snare){CUR=a.owner;g.stun=Math.max(g.stun,snareDur()*ccM(g));g.dashT=0;ft(g.x,g.y-40,'定身！','#ffd28a')}else{g.slowT=2.2;ft(g.x,g.y-40,'緩速','#7fe0ff')}break}}
     a.life-=dt}

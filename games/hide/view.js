@@ -80,15 +80,15 @@ function render(time){
   if(!isTouch&&G.running&&!G.watch)crosshair(P.item?ITM[P.item].c:'#fff',5,6)
   if(!G.miniT||time-G.miniT>(NEARBY?.03:.066)||time<G.miniT){G.miniT=time;drawMini()}}
 function drawMini(){const sc=8,MW=W*sc,MH=H*sc;if(mini.width!==MW){mini.width=MW;mini.height=MH}
-  const v=camTarget(),z=NEARBY?2.6:1,vw=MW/z,vh=MH/z,vx=z>1?clamp(v.x/T*sc-vw/2,0,MW-vw):0,vy=z>1?clamp(v.y/T*sc-vh/2,0,MH-vh):0,f=z>1?1.5/z:1,edge=(x,y)=>[clamp(x,vx+13*f,vx+vw-13*f),clamp(y,vy+13*f,vy+vh-13*f)],time=G.lastRT||0,m=G.mis;
-  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);mx.imageSmoothingEnabled=false;mx.drawImage(miniBase,0,0,MW,MH);miniTrain(mx,sc);
+  const v=camTarget(),z=NEARBY?2.6*miniK():1,vw=MW/z,vh=MH/z,vx=z>1?clamp(v.x/T*sc-vw/2,0,MW-vw):0,vy=z>1?clamp(v.y/T*sc-vh/2,0,MH-vh):0,f=(z>1?1.5/z:1)*miniF(),edge=(x,y)=>[clamp(x,vx+13*f,vx+vw-13*f),clamp(y,vy+13*f,vy+vh-13*f)],time=G.lastRT||0,m=G.mis;
+  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);miniBack(mx,sc);
   const Q=(x,y,p,c,o,w)=>poly(mx,p.map((q,i)=>q*f+(i%2?y:x)),c,o,w*f),OL='#0d0814',X=e=>e.x/T*sc,Y=e=>e.y/T*sc,dot=(e,c,r)=>Q(X(e),Y(e),[-r*.5,-r,r*.5,-r,r,-r*.5,r,r*.5,r*.5,r,-r*.5,r,-r,r*.5,-r,-r*.5],c,OL,2);
   if(m&&m.zone){mx.fillStyle=`rgba(255,40,70,${.35+Math.sin(time*5)*.12})`;mx.fillRect(m.zone.x0*sc,m.zone.y0*sc,(m.zone.x1-m.zone.x0+1)*sc,(m.zone.y1-m.zone.y0+1)*sc)}
   if(m&&m.goal){const[x,y]=edge(X(m.goal),Y(m.goal));Q(x,y,[-10,-10,10,-10,10,10,-10,10],'#5dff9a',OL,2)}
   for(const g of goals()){if(g[3]==='goal')continue;const[x,y]=edge(g[0]/T*sc,g[1]/T*sc),r=g[3]==='jail'?9+Math.sin(time*6)*2:10;Q(x,y,[0,-r,r,0,0,r,-r,0],g[2],OL,2)}
   for(const p of G.pings)if(dist(p,v)<12*T){const r=6+p.age*10;Q(X(p),Y(p),[0,-r,r,0,0,r,-r,0],null,`rgba(255,170,110,${1-p.age/1.6})`,2.5)}
   for(const u of G.humans){if(u===v)continue;if(isH(u))dot(u,u.state==='alive'?u.color:'#77707f',u.ai?6:8);else if(dist(v,u)<uVis(v)*T&&los(v.x,v.y,u.x,u.y)&&!smoky(v.x,v.y,u.x,u.y))Q(X(u),Y(u),[0,-10,10,8,-10,8],'#ff3b55',OL,2)}
-  const a=v.face||0,c=Math.cos(a),s=Math.sin(a),q=(u,w)=>[u*c-w*s,u*s+w*c];Q(X(v),Y(v),[...q(13,0),...q(-8,-9),...q(-4,0),...q(-8,9)],'#fff',OL,2.5)}
+  miniMe(mx,v,sc,f,time)}
 function beginView(){G.snapT=0;viewStart();
   if(G.time>WAKE+1){addLog(G.watch?'中途進來，先觀戰':'重新連上了，繼續','#5dff9a',1);return}
   if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);addLog(`按 ${kn('act')} 可以躲進櫃子`,'#ffb347',1);addLog(`一起完成 ${MISN} 個任務就贏`,'#5dff9a',1)}

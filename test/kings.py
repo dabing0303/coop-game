@@ -1,4 +1,4 @@
-"""五種殭屍王：待機室選種類、技能效果、兩邊畫面一致，並輸出截圖到 out/"""
+"""每種殭屍王：待機室選種類、技能效果、兩邊畫面一致，並輸出截圖到 out/"""
 import asyncio
 from playwright.async_api import async_playwright
 E1='c=>window.__E(c)'
@@ -10,7 +10,7 @@ async def main():
     H=await mk('大冰'); G=await mk('朋友'); await H.click('#btnHost'); await H.wait_for_timeout(1500); await H.frames[-1].dispatch_event('#gameTabs button[data-k=zombie]','click'); await H.wait_for_timeout(1200); hf=H.frames[-1]; code=await hf.inner_text('#lobCode')
     await G.fill('#code',code); await G.click('#btnJoin'); await G.wait_for_selector('#gameFrame',timeout=45000); await G.wait_for_timeout(2000); gf=G.frames[-1]
     h=lambda c:hf.evaluate(E1,c); g=lambda c:gf.evaluate(E1,c); w=G.wait_for_timeout; F="G.humans.find(u=>u.pid&&u.pid!=='host')"
-    for k in ('brute','mother','toxic','shade','hunter'):
+    for k in ('brute','mother','toxic','shade','hunter','hook','web'):
       if k=='brute': await gf.click('#sideSeg button[data-side=g]')
       await gf.click(f'#picks button[data-k={k}]'); await w(300)
       if k=='toxic': await G.screenshot(path='out/k_lobby.png')

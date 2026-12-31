@@ -15,7 +15,7 @@ const REC_T={1:[[6,5,2,14],[10,9,4,18],[14,14,5,22],[19,22,10,26],[24,27,13,28]]
 const GAME={
   /* 比賽結束的終結鏡頭：大字、小字、顏色、是不是好結局 */
   finale:()=>{const T0=G.time>=TIME_LIMIT,n=G.escaped;return n>=WIN_ESC?{win:1,title:'逃脫成功',sub:`${n} 人活著逃出去了`,c:'#5dff9a'}:n?{mid:1,title:'人數不足',sub:`${T0?'時間到，':''}逃出 ${n} 人，還差 ${WIN_ESC-n} 人`,c:'#ffb347'}:{title:T0?'時間到':'全員淪陷',sub:T0?'沒逃出去的人都出局了':G.fall?`最後倒下的是 ${G.fall.n}`:'',c:'#a4d65e'}},
-  near:P=>P.kind==='h'&&P.state==='alive'?G.humans.filter(z=>z.kind==='z'&&z.state==='alive').map(z=>[z,7*T]):[],walk:u=>u.kind==='z'?u.king&&u.kt==='brute'?'giant':'zombie':0,hush:u=>u.stealthT>0,
+  near:P=>P.kind==='h'&&P.state==='alive'?G.humans.filter(z=>z.kind==='z'&&z.state==='alive').map(z=>[z,7*T]):[],walk:u=>u.kind==='z'?u.king&&{brute:'giant',hook:'butcher',web:'spider'}[u.kt]||'zombie':0,hush:u=>u.stealthT>0,
   finMe:()=>escMe(WIN_ESC),
   alt:'飛撲（當殭屍時）',
   claw:{prey:()=>G.humans,can:(z,h)=>h.kind==='h'&&h.state==='alive'&&h.inv<=0,reach:z=>zReach(z),hit:(z,h,bump)=>hurtH(h,z,bump?Math.max(1,zDmg(z)-1):zDmg(z)),no:z=>z.qW>0||z.lungeT>0},

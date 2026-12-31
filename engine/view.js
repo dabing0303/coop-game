@@ -1,7 +1,7 @@
 /* ========== 每款共用的畫面流程 ========== */
 /* 開場：關掉待機室，打開遊戲介面 */
 function viewStart(){resize();for(const id of['menu','end','menuGear','setM','ff','spec','touch'])$(id).style.display='none';
-  document.querySelectorAll('.hud').forEach(e=>e.style.display='block');$('hudR').style.display='flex';$('hudL').style.display='flex';closeKeys();closeConf();setNearby(NEARBY);for(const k in pressed)pressed[k]=0;$('ban').classList.remove('on');finOff();$('log').innerHTML='';if(!isTouch)document.body.classList.add('aim')}
+  document.querySelectorAll('.hud').forEach(e=>e.style.display='block');$('hudR').style.display='flex';document.body.classList.toggle('bigmap',miniK()>1.05);$('hudL').style.display='flex';closeKeys();closeConf();setNearby(NEARBY);for(const k in pressed)pressed[k]=0;$('ban').classList.remove('on');finOff();$('log').innerHTML='';if(!isTouch)document.body.classList.add('aim')}
 /* ---------- 終結鏡頭：比賽結束先拉近最後倒下（或逃出去）的人，約 2 秒後才進結算 ----------
    房主呼叫 finale(GAME.finale())，內容跟著 end 傳給朋友。f：title 大字、sub 小字、c 顏色、win 好結局（光芒）、mid 差一點（大門關上）、都沒有就是擊敗（斬擊）、x,y 鏡頭位置。
    G.fall 是最後一個倒下或逃出去的人，各遊戲在事情發生的當下用 fell(人) 記住 */
@@ -57,3 +57,14 @@ function crosshair(c,gap,len){const X=mouse.x*DPR,Y=mouse.y*DPR,k=DPR;ctx.stroke
 function drawClaw(u,me,al,c,w){const a=u.ai||!me?u.face:u.aim??u.face,R=u.r+GAME.claw.reach(u);
   if(me&&!u.ai&&!(u.sw>0)){ctx.save();ctx.globalAlpha=.3;ctx.strokeStyle=c;ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(0,0,R+6,a-.8,a+.8);ctx.stroke();ctx.restore()}
   if(u.sw>0){const k=1-u.sw/.2;ctx.save();ctx.globalAlpha=al*(1-k)*.9;ctx.lineCap='round';ctx.strokeStyle=c;for(const q of[.62,.8,.98]){ctx.lineWidth=w;ctx.beginPath();ctx.arc(0,-2,(R+8)*q,a-.95+k*.5,a-.95+Math.min(1.9,k*2.6+.5));ctx.stroke()}ctx.restore()}}
+/* ---------- 小地圖（每款共用） ----------
+   地圖比 6×6 間大多少倍。面板寬度固定，所以圖示要乘上這個倍數，大地圖上看起來才會一樣大 */
+const miniK=()=>Math.max(1,W/(6*(RW+1)+1));
+const miniF=()=>miniK()*MMI[MM.icon],MDIM='rgba(10,7,14,.42)';
+/* 底圖：大地圖顏色多，壓暗一點讓標記跳出來 */
+function miniBack(m,sc){m.imageSmoothingEnabled=false;m.drawImage(miniBase,0,0,W*sc,H*sc);if(MM.back==='dim'||MM.back==='auto'&&miniK()>1.05){m.fillStyle=MDIM;m.fillRect(0,0,W*sc,H*sc)}miniTrain(m,sc)}
+/* 自己：大箭頭，外面加光圈或十字線（看設定），一眼就找得到。f 是圖示倍數 */
+function miniMe(m,e,sc,f,t,w=W*sc,h=H*sc){const x=e.x/T*sc,y=e.y/T*sc,a=e.face||0,c=Math.cos(a),s=Math.sin(a),k=f*1.3,q=t%1.4/1.4;
+  if(MM.me==='cross')for(const[c2,lw]of[['rgba(10,6,14,.7)',4.4],['rgba(127,236,255,.85)',2]]){m.beginPath();for(const[a,b,p,r]of[[0,y,x-17*f,y],[x+17*f,y,w,y],[x,0,x,y-17*f],[x,y+17*f,x,h]]){m.moveTo(a,b);m.lineTo(p,r)}m.strokeStyle=c2;m.lineWidth=lw*f;m.stroke()}
+  if(MM.me==='ring')for(const[r,al,w]of[[15,.95,2.6],[15+q*17,.8*(1-q),2.6]]){m.beginPath();m.arc(x,y,r*f,0,7);m.strokeStyle=`rgba(10,6,14,${al*.8})`;m.lineWidth=(w+2.4)*f;m.stroke();m.strokeStyle=`rgba(127,236,255,${al})`;m.lineWidth=w*f;m.stroke()}
+  poly(m,[[13,0],[-8,-9],[-4,0],[-8,9]].flatMap(([u,w])=>[x+(u*c-w*s)*k,y+(u*s+w*c)*k]),'#fff','#0d0814',2.8*f)}

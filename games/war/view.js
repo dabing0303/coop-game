@@ -43,7 +43,7 @@ function render(time){
   for(const p of G.show)if((!viewer||p.side!==viewer.side)&&onScr(p.x,p.y,60)){const r=16+Math.sin(time*8)*3;ctx.globalAlpha=Math.min(1,p.t);poly(ctx,[p.x,p.y-r,p.x+r,p.y,p.x,p.y+r,p.x-r,p.y],null,TEAM[p.side].l,3);if(p.v)crown(ctx,p.x,p.y,1);ctx.globalAlpha=1}
   drawFts(inView);ctx.globalAlpha=1;
   /* 箭頭：曝光的敵人、自己的守護對象 */
-  if(viewer){const V=MODE&&G.humans.find(u=>u.vip&&u.side===viewer.side),E=MODE&&!VSHOW&&G.humans.find(u=>u.vip&&foe(u,viewer)),L=G.show.filter(p=>p.side!==viewer.side).map(p=>[p,TEAM[p.side].l,p.v?'打倒 ':'敵人 ']);if(E&&alive(E))L.push([E,TEAM[E.side].l,'打倒 ']);if(V&&V!==viewer&&alive(V))L.push([V,'#ffd24a','保護 ']);
+  if(viewer){const V=MODE&&G.humans.find(u=>u.vip&&u.side===viewer.side),E=MODE&&!VSHOW&&G.humans.find(u=>u.vip&&foe(u,viewer)),L=G.show.filter(p=>p.side!==viewer.side).sort((a,b)=>dist(a,viewer)-dist(b,viewer)).slice(0,!MODE&&finalOn()?1:2).map(p=>[p,TEAM[p.side].l,p.v?'打倒 ':'敵人 ']);if(E&&alive(E))L.push([E,TEAM[E.side].l,'打倒 ']);if(V&&V!==viewer&&alive(V))L.push([V,'#ffd24a','保護 ']);
     for(const[p,c,tx]of L){const X=ox+p.x*s,Y=oy+p.y*s,q=60*DPR;if(X>q&&Y>q&&X<cv.width-q&&Y<cv.height-q*1.8)continue;const a=Math.atan2(p.y-viewer.y,p.x-viewer.x),R=Math.min(cv.width,cv.height)*.3,k=DPR;ctx.save();ctx.setTransform(1,0,0,1,cv.width/2+Math.cos(a)*R,cv.height/2+Math.sin(a)*R);ctx.globalAlpha=.9;ctx.font=`bold ${12*DPR}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=c;ctx.fillText(tx+Math.round(dist(p,viewer)/T)+' 格',-Math.cos(a)*42*DPR,-Math.sin(a)*24*DPR);ctx.rotate(a);poly(ctx,[13*k,0,-6*k,-9*k,-2*k,0,-6*k,9*k],c,'rgba(10,6,12,.8)',1.5*DPR);ctx.restore()}}
   ctx.setTransform(1,0,0,1,0,0);const P=G.player,cw=cv.width,ch=cv.height;
   if(viewer&&G.time<WAKE){ctx.fillStyle=`rgba(4,2,8,${(.85*(1-G.time/WAKE)).toFixed(3)})`;ctx.fillRect(0,0,cw,ch)}
@@ -51,14 +51,14 @@ function render(time){
   if(!isTouch&&G.running&&!G.spectate&&alive(P)){const w=held(P);crosshair('#fff',w&&isGun(w.k)?6+WPN[w.k].spread*70+(P.cdT>0?4:0):6,7)}
   if(!G.miniT||time-G.miniT>(NEARBY?.03:.066)||time<G.miniT){G.miniT=time;drawMini()}}
 function drawMini(){const sc=8,MW=W*sc,MH=H*sc;if(mini.width!==MW){mini.width=MW;mini.height=MH}
-  const c0=camTarget(),z=NEARBY&&c0?2.6:1,vw=MW/z,vh=MH/z,vx=z>1?clamp(c0.x/T*sc-vw/2,0,MW-vw):0,vy=z>1?clamp(c0.y/T*sc-vh/2,0,MH-vh):0,f=z>1?1.5/z:1,edge=(x,y)=>[clamp(x,vx+13*f,vx+vw-13*f),clamp(y,vy+13*f,vy+vh-13*f)],v=eyes(),time=G.lastRT||0;
-  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);mx.imageSmoothingEnabled=false;mx.drawImage(miniBase,0,0,MW,MH);miniTrain(mx,sc);
+  const c0=camTarget(),z=NEARBY&&c0?2.6*miniK():1,vw=MW/z,vh=MH/z,vx=z>1?clamp(c0.x/T*sc-vw/2,0,MW-vw):0,vy=z>1?clamp(c0.y/T*sc-vh/2,0,MH-vh):0,f=(z>1?1.5/z:1)*miniF(),edge=(x,y)=>[clamp(x,vx+13*f,vx+vw-13*f),clamp(y,vy+13*f,vy+vh-13*f)],v=eyes(),time=G.lastRT||0;
+  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);miniBack(mx,sc);
   const Q=(x,y,p,c,o,w)=>poly(mx,p.map((q,i)=>q*f+(i%2?y:x)),c,o,w*f),OL='#0d0814',X=e=>e.x/T*sc,Y=e=>e.y/T*sc,oct=r=>[-r*.5,-r,r*.5,-r,r,-r*.5,r,r*.5,r*.5,r,-r*.5,r,-r,r*.5,-r,-r*.5],cr=[-11,-7,-5,-1,0,-10,5,-1,11,-7,8,7,-8,7];
   for(const k of['h','g'])Q(X(G.base[k]),Y(G.base[k]),[-16,-16,16,-16,16,16,-16,16],null,TEAM[k].c,4);
   for(const it of G.items)if(!v||dist(v,it)<uVis(v)*T&&los(v.x,v.y,it.x,it.y))Q(X(it),Y(it),[-5,-5,5,-5,5,5,-5,5],OL,WPN[it.k].c,3);
   for(const u of G.humans){if(u===v||!alive(u))continue;if(v&&foe(u,v)&&!(u.vip&&!VSHOW)&&!(dist(v,u)<uVis(v)*T&&los(v.x,v.y,u.x,u.y)))continue;if(u.vip){const[x,y]=edge(X(u),Y(u)),k=1.35+Math.sin(time*4)*.12;Q(x,y,cr.map(q=>q*k),TEAM[u.side].l,OL,2);continue}else Q(X(u),Y(u),oct(u.ai?6.5:8.5),u.ai?TEAM[u.side].c:TEAM[u.side].l,OL,2)}
   for(const p of G.show)if(!v||p.side!==v.side){const[x,y]=edge(X(p),Y(p)),r=13+Math.sin(time*8)*3;Q(x,y,[0,-r,r,0,0,r,-r,0],null,TEAM[p.side].l,3);if(p.v)Q(x,y,cr,TEAM[p.side].l,OL,2)}
-  if(v){const a=v.face||0,c=Math.cos(a),s=Math.sin(a),q=(u,w)=>[u*c-w*s,u*s+w*c];Q(X(v),Y(v),[...q(13,0),...q(-8,-9),...q(-4,0),...q(-8,9)],'#fff',OL,2.5)}}
+  if(v)miniMe(mx,v,sc,f,time)}
 function beginView(){G.snapT=0;SEL=0;viewStart();
   if(G.time>WAKE+1){addLog(G.watch?'中途進來，先觀戰':'重新連上了，繼續','#5dff9a',1);return}
   if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);addLog(`手槍子彈無限，走過去撿更好的槍。${atkKey()}攻擊，滾輪或數字鍵換格子`,'#ffb347',1)}
