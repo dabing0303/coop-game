@@ -1,15 +1,8 @@
 /* ========== 紅藍對戰：規則 ==========
    所有角色都放在 G.humans，kind 一律 'h'（共用程式都把他們當人畫），隊伍看 side：'h' 藍、'g' 紅。
    state：alive 活著、dead 等復活（守護玩法）、gone 出局（殲滅玩法）。vip 是守護對象，不會復活 */
-const DEF_K=.28,HV=7,H_SP=118,SAFE_T=2.5,SHOW_T=3,BREAK_T=5;
-const WPN={
-  pistol:{name:'手槍',dmg:2,cd:.36,range:9,ammo:12,max:12,inf:1,rl:1.5,knock:4,noise:12,spread:.035,c:'#9fc4e8'},
-  shotgun:{name:'霰彈槍',dmg:1,pel:6,cd:1,range:5.5,ammo:5,max:20,knock:8,noise:15,spread:.2,box:5,w:2.2,c:'#ffb36b'},
-  rifle:{name:'步槍',dmg:1,cd:.14,range:11,ammo:24,max:96,knock:2,noise:14,spread:.06,auto:1,box:24,w:1.8,c:'#b6e08a'},
-  sniper:{name:'狙擊槍',dmg:6,cd:1.6,range:14,ammo:5,max:15,knock:14,noise:18,spread:.006,box:5,w:1.3,scope:3,slow:.85,c:'#c9a0ff'},
-  armor:{name:'防彈衣',arm:5,w:2.6,c:'#7fb8ff'},
-  med:{name:'急救包',heal:5,use:1.2,w:3.2,c:'#5dff9a'},
-  ammo:{name:'彈藥盒',w:3.4,c:'#ffe08c'}};
+const DEF_K=.28,HV=HUM.war,H_SP=HUM.sp,SAFE_T=2.5,SHOW_T=3,BREAK_T=5;
+const WPN=gunSet({pistol:{inf:1},shotgun:{w:2.2},rifle:{w:1.8},sniper:{w:1.3},armor:{w:2.6},med:{w:3.2},ammo:{w:3.4}});
 const alive=u=>u.state==='alive',team=s=>G.humans.filter(u=>u.side===s),living=s=>G.humans.filter(u=>u.side===s&&u.state==='alive'),foe=(a,b)=>a.side!==b.side;
 const wpnOf=u=>WPN[(held(u)||{}).k]||{},pistolNew=()=>({k:'pistol',a:WPN.pistol.ammo});
 const uVis=u=>HV+(wpnOf(u).scope||0)+.2*pw(u.side,'vis');
@@ -85,7 +78,8 @@ function step(dt){STEP_DT=dt;if(G.brk>0){G.brk=Math.max(.01,G.brk-dt);if(G.brk<=
   /* 決戰時刻：AI 護衛全部改成進攻；只剩守護對象一個人時，他也會出門打 */
   if(finalOn())for(const u of E)if(u.role==='def'||u.role==='vip'&&u.ai&&alive(u)&&living(u.side).length===1){u.role='atk';u.path=[];u.think=0}
   /* 兩隊輪流先動，同時開槍時才公平 */
-  G.odd=!G.odd;for(const u of G.odd?E:E.slice().reverse()){for(const k of['cdT','useT','rlT','inv','stun','hurtFx','sw'])if(u[k]>0){const was=u[k];u[k]=Math.max(0,u[k]-dt);
+  G.odd=!G.odd;for(const u of G.odd?E:E.slice().reverse()){if(u.useT>0&&(held(u)||{}).k!=='med')u.useT=0;      // 換了武器就不包了，馬上可以開槍
+    for(const k of['cdT','useT','rlT','inv','stun','hurtFx','sw'])if(u[k]>0){const was=u[k];u[k]=Math.max(0,u[k]-dt);
         if(k==='useT'&&u.useT===0&&was>0&&alive(u)){const s=held(u);if(s&&s.k==='med'){const a=Math.min(WPN.med.heal,u.maxHp-u.hp);u.hp+=a;u.sl[u.sel]=null;ft(u.x,u.y-30,'+'+a,'#5dff9a');fxP(u.x,u.y,{n:12,c:'#5dff9a',sh:'plus',sp:40,up:50,life:1,sz:3,jit:18,drag:1});sfx(u,5,520,780,.2,.06)}}}
     if(u.rlT>0&&u.sel!==0)u.rlT=0;else if(u.rlT===0&&u.rl0&&u.sl[0]){u.sl[0].a=WPN.pistol.ammo;snd('click',u,3)}u.rl0=u.rlT>0;
     if(u.state==='dead'){u.t-=dt;if(u.t<=0)respawn(u);continue}

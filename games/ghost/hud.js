@@ -39,17 +39,14 @@ function hud(){
   moments(P);
   let ht='';if(G.role==='h'&&G.time<WAKE)ht=`你昏倒了，${Math.ceil(WAKE-G.time)} 秒後爬起來`;else
   if(G.role==='h'&&P.state==='downed')ht=P.revP>0?`隊友正在救你… ${Math.floor(P.revP*100)}%`:`你倒地了，${Math.ceil(P.downT)} 秒內需要隊友救援${P.cls==='stunt'?'，你可以慢慢爬過去':''}`;
-  else if(G.role==='h'&&P.state==='alive'&&nearDowned(P)){const d=nearDowned(P);ht=P.reviving?`救援 ${d.name}… ${Math.floor(d.revP*100)}%`:`${isTouch?'按住「任務」':'按住 '+kh('task')} 救起 ${d.name}`}
-  else if(G.role==='h'&&P.state==='alive'&&P.carry){const c=P.carry,dd=Math.round(Math.hypot(c.bx-P.x,c.by-P.y)/T);ht=`搬運「${c.name}」→ ${CARGO_FX[c.fx].name}（還有約 ${dd} 格）・${isTouch?'按「任務」':'按 '+kh('task')} 放下`}
-  else if(G.role==='h'&&P.state==='alive'&&nearCargo(P)&&!nearTask(P)){const c=nearCargo(P);ht=`${isTouch?'按「任務」':'按 '+kh('task')} 搬起「${c.name}」・送達觸發「${CARGO_FX[c.fx].name}」：${CARGO_FX[c.fx].desc}`}
-  else if(G.role==='h'&&P.state==='alive'){const t=nearTask(P);if(t)ht=P.working?`${t.name}${t.big?'（大型）':''}… ${Math.floor(t.prog*100)}%`:`${isTouch?'按住「任務」':'按住 '+kh('task')} ${t.name}${t.big?'（大型任務：60 秒，完成算 2 個）':''}`;else if(P.healT>0)ht=`回血中… ${Math.ceil(HEAL_TIME-P.healT)}`}
+  else if(G.role==='h'&&P.state==='alive'&&nearDowned(P)){const d=nearDowned(P);ht=P.reviving?`救援 ${d.name}… ${Math.floor(d.revP*100)}%`:`${'按住 '+kh('task')} 救起 ${d.name}`}
+  else if(G.role==='h'&&P.state==='alive'&&P.carry){const c=P.carry,dd=Math.round(Math.hypot(c.bx-P.x,c.by-P.y)/T);ht=`搬運「${c.name}」→ ${CARGO_FX[c.fx].name}（還有約 ${dd} 格）・${'按 '+kh('task')} 放下`}
+  else if(G.role==='h'&&P.state==='alive'&&nearCargo(P)&&!nearTask(P)){const c=nearCargo(P);ht=`${'按 '+kh('task')} 搬起「${c.name}」・送達觸發「${CARGO_FX[c.fx].name}」：${CARGO_FX[c.fx].desc}`}
+  else if(G.role==='h'&&P.state==='alive'){const t=nearTask(P);if(t)ht=P.working?`${t.name}${t.big?'（大型）':''}… ${Math.floor(t.prog*100)}%`:`${'按住 '+kh('task')} ${t.name}${t.big?'（大型任務：60 秒，完成算 2 個）':''}`;else if(P.healT>0)ht=`回血中… ${Math.ceil(HEAL_TIME-P.healT)}`}
   if(G.role==='g'&&!G.spectate){const t=sabTarget(P);if(t)ht=t.sabCd>0?`「${t.name}」剛被破壞過，${t.sabCd.toFixed(1)} 秒後才能再破壞（還能扣 ${Math.round((SAB_MAX-(t.lost||0))*100)}%）`:`靠近任務自動破壞「${t.name}」`}
   if(G.role==='g'&&!G.spectate&&!ht&&camNear(P,2.5*T))ht=`有監視器，${atkKey()}揮爪可以打壞`;
   if(G.spectate)ht=specHint((G.player.state==='escaped'?'你已逃脫':'你已出局')+'，觀戰中');
   setHint(ht);
-  if(isTouch){document.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.k;let cd=0,max=1,on=true;
-    if(G.role==='h'){if(k==='ShiftLeft'){cd=P.skillCd;max=skillCdMax(P)}if(k==='KeyF'){on=!!P.item;const nm=P.item?ITEMS[P.item].ic+'<br>'+ITEMS[P.item].name:'道具';if(b.dataset.nm!==nm){b.dataset.nm=nm;b.innerHTML=nm+'<i></i>'}}}else if(k!=='atk'){const s=k==='Space'?'dash':k==='KeyQ'?'sense':'howl';on=has(g,s);cd=g[s+'Cd'];max=s==='dash'?dashCd(g):s==='sense'?senseCd(g):howlCd(g)}
-    b.classList.toggle('off',!on);b.querySelector('i').style.height=(on&&cd>0?cd/max*100:0)+'%'})}
 }
 function showEnd(){const hw=G.escaped>=WIN_ESC,me=G.role==='h'?hw:!hw;
   $('endT').textContent=(hw?'人類勝利':'鬼獲勝');$('endT').style.color=hw?'#5dff9a':'#ff3b55';

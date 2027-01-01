@@ -73,9 +73,9 @@ const gSeesP=(g,p)=>gSees(g,{x:p.x,y:p.y,r:6});
 const gRes=g=>Math.min(.5+.02*pw('g','res'),gD(g)*.012+.02*pw('g','res'));
 const ccM=g=>1-gRes(g);
 const has=(g,s)=>(s==='dash'&&['hexer','spider','shroom'].includes(g.cls))||gD(g)>=UNLOCK[s];
-const gSenseR=g=>g.lurkT>0?1.2:g.cls==='shade'?4:SENSE_R;
-const gEyeR=g=>g.lurkT>0?0:g.cls==='shade'?3:EYE_R;
-const gDetect=g=>g.lurkT>0?1.1:g.cls==='shade'?3.2:HVIS;
+const gSenseR=g=>g.lurkT>0?1.2:g.cls==='shade'?4.6:SENSE_R;
+const gEyeR=g=>g.lurkT>0?0:g.cls==='shade'?3.5:EYE_R;
+const gDetect=g=>g.lurkT>0?1.1:g.cls==='shade'?HVIS*.67:HVIS;
 const nearCargo=h=>G.cargos.find(c=>c.state==='idle'&&Math.hypot(c.x-h.x,c.y-h.y)<24);
 function pickCargo(h,c){c.state='carried';c.carrier=h;c.courier=h;h.carry=c;h.working=false;ft(h.x,h.y-30,'搬起'+c.name,c.col);if(!h.ai){addLog(`搬起「${c.name}」，送到小地圖上的 ◇（送達觸發「${CARGO_FX[c.fx].name}」：${CARGO_FX[c.fx].desc}；按 {task} 放下）`,c.col,1,h);sfx(null,0,500,700,.12,.05)}}
 function applyCargoFx(c){const k=c.fx;
@@ -178,7 +178,7 @@ function autoSab(g){if(g.stun>0||G.time<GRACE)return;const t=G.tasks.find(t=>!t.
   if(!g.ai){addLog(`你破壞了「${t.name}」${pct}% 進度（這個任務 ${SAB_CD} 秒後才能再破壞）`,'#c9a0ff',1,g);sfx(g,0,240,110,.18,.06,'square')}}
 const nearDowned=h=>G.humans.find(o=>o!==h&&o.state==='downed'&&dist(o,h)<30);
 const AUTO={on:(()=>{try{return localStorage.getItem('gh_auto')==='1'}catch(e){return false}})()};
-function toggleAuto(){AUTO.on=!AUTO.on;try{localStorage.setItem('gh_auto',AUTO.on?'1':'0')}catch(e){}addLog(`技能自動施放：${AUTO.on?'開啟':'關閉'}`,'#7fe0ff');const b=document.querySelector('.tb.autob');if(b)b.classList.toggle('on',AUTO.on)}
+function toggleAuto(){AUTO.on=!AUTO.on;try{localStorage.setItem('gh_auto',AUTO.on?'1':'0')}catch(e){}addLog(`技能自動施放：${AUTO.on?'開啟':'關閉'}`,'#7fe0ff');}
 function canCast(h,g,d){
   switch(h.skill){
     case 'snare':return ghostInFlash(h);

@@ -10,8 +10,8 @@ const mouse={on:false,mv:false,x:0,y:0};      // on 按著攻擊鍵、mv 按著�
 /* 移動方式：每個人自己選，所有遊戲共用。攻擊固定是「另一顆」滑鼠鍵；鍵盤移動時左鍵攻擊、右鍵放技能 */
 const MOVES=[['鍵盤移動','左鍵'],['滑鼠左鍵移動','右鍵'],['滑鼠右鍵移動','左鍵']];
 let MOVE=0,MOVE1=1;try{MOVE=+localStorage.getItem('gh_move')||0;MOVE1=+localStorage.getItem('gh_move1')||1;if(!MOVES[MOVE])MOVE=0;if(!MOVES[MOVE1])MOVE1=1}catch(e){}
-const atkKey=()=>MOVES[MOVE][1];
-const moveText=()=>{const A=GAME.atk||'攻擊';return MOVE?`按住${MOVE===1?'左':'右'}鍵往游標走，${atkKey()}${A}${GAME.alt?'，技能用鍵盤放':''}`:`${kn('up')}${kn('left')}${kn('down')}${kn('right')} 走路，左鍵${A}${GAME.alt?'，右鍵'+GAME.alt:''}`};
+const atkKey=()=>isTouch?'攻擊鈕':MOVES[MOVE][1];
+const moveText=()=>{if(isTouch)return'左半邊螢幕拖曳走路，右下角是按鈕';const A=GAME.atk||'攻擊';return MOVE?`按住${MOVE===1?'左':'右'}鍵往游標走，${atkKey()}${A}${GAME.alt?'，技能用鍵盤放':''}`:`${kn('up')}${kn('left')}${kn('down')}${kn('right')} 走路，左鍵${A}${GAME.alt?'，右鍵'+GAME.alt:''}`};
 function setMove(v){MOVE=v;if(v)MOVE1=v;mouse.on=mouse.mv=false;try{localStorage.setItem('gh_move',v);localStorage.setItem('gh_move1',MOVE1)}catch(e){}syncKeys()}
 const btnOf=e=>e.button===1||e.button>2?'':MOVE===0?e.button?'alt':'atk':(e.button===0)===(MOVE===1)?'mv':'atk';
 /* 滑鼠按下：pressed.atk 攻擊、pressed.alt 技能，各遊戲在 readLocal 裡讀 */
@@ -38,7 +38,10 @@ try{let mv=0;const s=localStorage.getItem('gh_keys'),b={...defKeys(),...JSON.par
 /* 沒改過鍵的時候，舊的習慣鍵也能用；那個鍵有別的用途就不算 */
 const alt=(a,c)=>BIND[a]===KEYS[ACT[a][2]][1]&&!ACTS.some(o=>BIND[o]===c)?c:'';
 const KNAME={Space:'空白',ShiftLeft:'Shift',Enter:'Enter',Backspace:'←刪除',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Backslash:'\\',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/'};
-const codeName=c=>KNAME[c]||(c.startsWith('Numpad')?'數字盤 '+({Add:'+',Subtract:'-',Multiply:'*',Divide:'/',Decimal:'.'}[c.slice(6)]||c.slice(6)):c.replace(/^Key|^Digit/,'')),kn=a=>codeName(BIND[a]);
+const codeName=c=>KNAME[c]||(c.startsWith('Numpad')?'數字盤 '+({Add:'+',Subtract:'-',Multiply:'*',Divide:'/',Decimal:'.'}[c.slice(6)]||c.slice(6)):c.replace(/^Key|^Digit/,''));
+/* 手機上沒有按鍵，說明裡改寫按鈕的名字 */
+const TL={act:'互動',use:'道具',item:'道具',drop:'放下',task:'任務',skill:'技能',gskill:'技能',sense:'技能',howl:'鬼嚎',auto:'自動',swap:'交換',reload:'換彈',lunge:'飛撲',left:'',right:'',map:'地圖',...GAME.tl};
+const en18=()=>UI18.lang()==='en',tl=a=>en18()?UI18.tr(TL[a]??''):TL[a]??'',kn=a=>!isTouch||TL[a]==null?codeName(BIND[a]):en18()?tl(a):'「'+tl(a)+'」';
 const keyText=t=>String(t).replace(/\{(\w+)\}/g,(m,a)=>ACT[a]?kn(a):m);
 /* 換鍵：撞到別的用途就互換，不會有動作沒鍵可用 */
 const useName=k=>{const a=ACTS.find(a=>ACT[a][2]===k);return a?ACT[a][0]:'其他遊戲的'+KEYS[k][0]};
@@ -48,7 +51,7 @@ function rebind(a,c){c=normK(c);if(!KOK.test(c))return'這個鍵不能用，請�
 let NEARBY=(()=>{try{return localStorage.getItem('gh_map')==='1'}catch(e){return false}})();
 function setNearby(v){NEARBY=v;try{localStorage.setItem('gh_map',v?'1':'0')}catch(e){}$('mapTo').textContent=v?'看全圖':'看附近';if(G)G.miniT=-9}
 function saveKeys(){try{localStorage.setItem('gh_keys',JSON.stringify(KB))}catch(e){}syncKeys()}
-function syncKeys(){document.querySelectorAll('[data-key]').forEach(e=>{e.textContent=kn(e.dataset.key)});document.querySelectorAll('[data-ms]').forEach(e=>{e.textContent=e.dataset.ms==='atk'?atkKey():moveText()})}
+function syncKeys(){document.querySelectorAll('[data-key]').forEach(e=>{e.textContent=isTouch&&TL[e.dataset.key]!=null?tl(e.dataset.key):kn(e.dataset.key)});document.querySelectorAll('[data-ms]').forEach(e=>{e.textContent=e.dataset.ms==='atk'?atkKey():moveText()})}
 /* ---------- 待機室：操作按鍵 ---------- */
 let CAP=null;
 function drawKeys(msg){const col=(t,k)=>{const s=el('section','kcol'),h=el('h3','',t);s.append(h);for(const a of ACTS.filter(a=>ACT[a][1]===k)){const r=el('div','krow'),b=el('button',CAP&&ACT[CAP][2]===ACT[a][2]?'cap':'',CAP&&ACT[CAP][2]===ACT[a][2]?'按一個鍵':kn(a));b.dataset.a=a;b.setAttribute('aria-label',ACT[a][0]+'，目前是 '+kn(a));b.onclick=()=>{CAP=CAP===a?null:a;drawKeys(CAP?'按下想用的鍵，按 Esc 取消':'')};r.append(el('span','',ACT[a][0]),b);s.append(r)}return s};

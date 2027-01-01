@@ -21,7 +21,7 @@ function tipTick(){const n=performance.now();if(isTouch||n-TIP.at<70)return;TIP.
 /* 畫面中央的大提示：只留給真正重要的時刻 */
 function ban(t,sub,c){const b=$('ban');b.innerHTML=`<b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:''}`;b.style.setProperty('--c',c);b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
 const PIC={};
-const KM='\u0001',kh=a=>KM+kn(a)+KM;
+const KM='\u0001',kh=a=>KM+(isTouch&&TL[a]?tl(a):kn(a))+KM;
 function setHint(t){const e=$('hint');t=t&&UI18.lang()==='en'?UI18.tr(t):t;if(e._t===t)return;e._t=t;e.style.display=t?'flex':'none';if(!t)return;
   const p=/(\d+)%$/.exec(t);e.textContent='';e.style.setProperty('--p',p?p[1]+'%':'0%');e.classList.toggle('pg',!!p);
   t.split(KM).forEach((x,i)=>{if(i%2){const b=document.createElement('b');b.textContent=x;e.append(b)}else if(x.trim())e.append(x.trim())})}
@@ -45,6 +45,12 @@ for(const k in MIXS){const r=el('div','srow'),s=el('span','',MIXS[k][0]),i=el('i
   i.addEventListener('input',()=>{MIX[k]=+i.value/100;try{localStorage.setItem('gh_mix_'+k,MIX[k])}catch(e){}drawMix()});i.addEventListener('change',()=>{audio();MIXS[k][1]()});r.append(s,i,v);$('mixRows').append(r)}
 {const b=el('button','mixB','全部恢復 100%');b.id='mixR';b.addEventListener('click',()=>{for(const k in MIX){MIX[k]=1;try{localStorage.removeItem('gh_mix_'+k)}catch(e){}}drawMix()});$('mixRows').append(b)}
 $('mixB').addEventListener('click',()=>{const o=$('mixRows').hidden=!$('mixRows').hidden;if(!o){$('mmRows').hidden=true;drawMM()}drawMix()});drawMix();drawStyle();
+/* 介面大小：血條、武器格、任務、小地圖、訊息一起變。「精簡」只縮留白、格子和邊距，字不變；「最小」再整個縮一點。手機的按鈕另外調，免得縮小後按不到 */
+const USZ=[['xs','最小',.85],['s','精簡',1],['m','標準',1],['l','大',1.2]],BSZ=[['s','小',.85],['m','標準',1],['l','大',1.2]];
+function sizeRow(name,key,cv0,L){let cur='m';try{const v=localStorage.getItem(key);if(L.some(o=>o[0]===v))cur=v}catch(e){}const r=el('div','urow'),s=el('div','useg');r.id=key;
+  const draw=()=>{if(cv0==='--ui')document.body.classList.toggle('cpt',cur==='xs'||cur==='s');document.documentElement.style.setProperty(cv0,L.find(o=>o[0]===cur)[2]);for(const b of s.children){const on=b.dataset.v===cur;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}if(G)G.spW=null};
+  for(const[v,t]of L){const b=el('button','',t);b.dataset.v=v;b.addEventListener('click',()=>{cur=v;try{localStorage.setItem(key,v)}catch(e){}draw()});s.append(b)}r.append(el('span','',name),s);$('szRows').append(r);draw()}
+sizeRow('介面大小','gh_ui','--ui',isTouch?USZ.slice(0,3):USZ);if(isTouch)sizeRow('按鈕大小','gh_tb','--tb',BSZ);
 /* 小地圖樣式：[說明, 選項 [值, 名稱], 預設]。四款共用，記在這個瀏覽器 */
 const MMS={size:['面板大小',[['s','小'],['m','標準'],['l','大']],'m'],icon:['圖示大小',[['s','小'],['m','標準'],['l','大']],'m'],me:['自己的標記',[['ring','光圈'],['cross','十字線'],['plain','只有箭頭']],'ring'],back:['底圖',[['auto','自動'],['color','彩色'],['dim','壓暗']],'auto']};
 const MM={};for(const k in MMS){let v=null;try{v=localStorage.getItem('gh_mm_'+k)}catch(e){}MM[k]=MMS[k][1].some(o=>o[0]===v)?v:MMS[k][2]}

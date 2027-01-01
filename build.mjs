@@ -6,7 +6,7 @@ import fs from 'fs';import path from 'path';import {buildSync,transformSync} fro
 const ROOT=import.meta.dirname,rd=(...p)=>fs.readFileSync(path.join(ROOT,...p),'utf8'),has=(...p)=>fs.existsSync(path.join(ROOT,...p));
 const esc=s=>s.replace(/<\/script/g,'<\\/script');
 /* 載入順序：遊戲設定 → 引擎 → 遊戲內容 → 啟動。全部在同一個範圍裡，彼此可以直接呼叫 */
-const ENGINE=['core','audio','path','map','scene','cast','fx','input','vision','human','body','tasks','shrine','park','train','rides','ui','view','lobby','net'];
+const ENGINE=['core','audio','path','map','scene','cast','fx','input','touch','vision','human','body','tasks','shrine','park','train','rides','ui','view','lobby','net'];
 const GAME=['data','art','skills','input','ai','sim','view','hud','lobby','net'];
 /* 所有 px 字級都乘上「字體大小」 */
 const FSZ=css=>css.replace(/font-size:\s*([^;}!]*px[^;}!]*)/g,(m,v)=>`font-size:calc((${v.trim()})*var(--fs,1))`).replace(/font:\s*((?:\d{3} )?)([\d.]+px)/g,(m,w,v)=>`font:${w}calc(${v}*var(--fs,1))`);
@@ -20,7 +20,7 @@ async function check(parts,name){      // 找出打錯的名字，並指出在�
   console.error(`✖ ${name} 有 ${r.messages.length} 個問題，沒有產生檔案`);process.exit(1)}
 async function game(id){
   const dir='games/'+id,meta=JSON.parse(rd(dir,'game.json')),part=(...p)=>[p.join('/'),rd(...p)];
-  const code=await check([['(自動)',`const META=${JSON.stringify({id,...meta})};`],part('i18n','ui.js'),part(dir,'config.js'),...ENGINE.map(f=>part('engine',f+'.js')),...GAME.filter(f=>has(dir,f+'.js')).map(f=>part(dir,f+'.js')),...(meta.use||[]).map(f=>part('engine',f+'.js')),part('engine','main.js')],id);
+  const code=await check([['(自動)',`const META=${JSON.stringify({id,...meta})};`],part('i18n','ui.js'),part('engine','rules.js'),part(dir,'config.js'),...ENGINE.map(f=>part('engine',f+'.js')),...GAME.filter(f=>has(dir,f+'.js')).map(f=>part(dir,f+'.js')),...(meta.use||[]).map(f=>part('engine',f+'.js')),part('engine','main.js')],id);
   const js=transformSync(code,{format:'iife',minifyWhitespace:true,treeShaking:true,charset:'utf8',logLevel:'error'}).code;
   const css=transformSync(FSZ(rd('engine','base.css')+(has(dir,'style.css')?rd(dir,'style.css'):'')),{loader:'css',minifyWhitespace:true,charset:'utf8',logLevel:'error'}).code;
   const html=rd('engine','page.html').replace(/\{\{(\w+)\}\}/g,(m,k)=>k==='rules'?rd(dir,'rules.html').trim():meta[k]).replace('/*CSS*/',()=>css).replace('/*JS*/',()=>esc(js));

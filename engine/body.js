@@ -60,7 +60,7 @@ function tracer(x,y,x2,y2,c){if(REC)EV.push(['b',Math.round(x),Math.round(y),Mat
 /* ---------- AI 走路 ---------- */
 const tileOf=o=>tIdx(o.x,o.y);
 const cellXY=c=>({x:(c%W)*T+T/2,y:((c/W)|0)*T+T/2});
-function goTo(u,x,y){const sd=bfs(tIdx(u.x,u.y));u.path=buildPath(sd,tIdx(x,y));u.end={x,y,t:G.time}}
+function goTo(u,x,y){const s=tIdx(u.x,u.y),to=tIdx(x,y);u.path=aroundPath(s,to)||buildPath(bfs(s),to);u.end={x,y,t:G.time}}
 function walkAI(u,dt){if(u.nudgeT>0){u.nudgeT-=dt;return u.nudgeDir}stuckCheck(u,dt);const d=followPath(u);if(d.x||d.y||!u.end||G.time-u.end.t>.6)return d;
   /* 到了那一格還不夠近（東西掉在角落）：直接走過去 */const x=u.end.x-u.x,y=u.end.y-u.y,l=Math.hypot(x,y);return l>5&&l<T*1.3?{x,y}:d}
 const seen=(u,o,R)=>dist(u,o)<R*T&&los(u.x,u.y,o.x,o.y);

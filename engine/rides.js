@@ -59,11 +59,19 @@ function touchOf(b,x,y,R){const dx=x-b.x,dy=y-b.y,d=Math.hypot(dx,dy);if(d>=b.r+
 function rideTouch(x,y,R){if(!trainOn())return null;let q=null;for(const b of rideBodies()){if(Math.abs(b.x-x)>b.r+R||Math.abs(b.y-y)>b.r+R)continue;const h=touchOf(b,x,y,R);if(h&&(!q||h.pen>q.pen))q=h}return q}
 /* 走路時擋不擋：只擋「越走越陷進去」，被疊到還是走得出來 */
 function rideHit(e,x,y){const h=rideTouch(x,y,e.r-1);if(!h)return false;const o=touchOf(h.b,e.x,e.y,e.r-1);return h.pen>(o?o.pen:0)+1e-6}
+/* 停著的設施也是障礙：找路時繞開（正在動的不算，動完就不在那裡了） */
+let RB=null,RBS='',RBC=new Map();
+function parked(){if(!trainOn())return null;const L=rideBodies().filter(b=>!running(b.k,trT)),k=gridVer+'|'+L.map(b=>Math.round(b.x)+','+Math.round(b.y)).join();if(k===RBS)return RB;RBS=k;RBC=new Map();RB={L,no:new Set()};
+  for(const b of L){const n=Math.ceil((b.r+10)/T),cx=tile(b.x),cy=tile(b.y);for(let y=cy-n;y<=cy+n;y++)for(let x=cx-n;x<=cx+n;x++)if(x>=0&&y>=0&&x<W&&y<H&&touchOf(b,x*T+T/2,y*T+T/2,14))RB.no.add(y*W+x)}return RB}
+/* 繞開停著的設施的路；走不到就傳回 null，照原本的走 */
+function aroundPath(s,to){const P=parked();if(!P||!P.no.size||P.no.has(to))return null;let d=RBC.get(s);if(!d){bfs(s);const w=WALK;for(const c of P.no)if(c!==s&&w[c])w[c]=2;for(const c of P.no)if(w[c]===2)w[c]=0;else P.no.delete(c);d=bfsRaw(s);for(const c of P.no)w[c]=1;RBC.set(s,d);if(RBC.size>300)RBC.delete(RBC.keys().next().value)}return d[to]<0?null:buildPath(d,to)}
+/* 直線走過去會不會撞到停著的設施 */
+function rideLine(x1,y1,x2,y2,r){const P=parked();if(!P)return true;const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy||1;for(const b of P.L){const t=clamp(((b.x-x1)*dx+(b.y-y1)*dy)/l,0,1);if(Math.hypot(x1+dx*t-b.x,y1+dy*t-b.y)>b.r+r)continue;const n=Math.ceil(Math.sqrt(l)/6);for(let i=1;i<=n;i++)if(touchOf(b,x1+dx*i/n,y1+dy*i/n,r-1))return false}return true}
 const dizzy=e=>e.dizT>G.time?.58:1;
 /* 設施對一個人的作用。p、t 是上一刻和現在 */
 function rideFx(e,t0,t,dt){const S=site();
   if(running('car',t)&&S.car&&pFl(tile(e.x),tile(e.y))==='C'){const d=carTh(t)-carTh(t0),c=Math.cos(d),s=Math.sin(d),u=(e.x-S.car.x)/4,v=(e.y-S.car.y)/3,U=(u*c-v*s)*4,V=(u*s+v*c)*3;for(const g of[1,1.03,1.08]){const x=S.car.x+U*g,y=S.car.y+V*g;if(!collideW(x,y,e.r)){e.x=x;e.y=y;break}}}      // 被中柱卡到就往外滑一點
-  const h=rideTouch(e.x,e.y,e.r);if(h&&h.b.k!=='train'){const k=Math.min(h.pen,(h.b.k==='bump'?420:260)*dt);for(const[a,b]of[[h.nx,h.ny],[-h.ny,h.nx],[h.ny,-h.nx]]){const x=e.x+a*k,y=e.y+b*k;if(!collideW(x,y,e.r)){e.x=x;e.y=y;break}}
+  /* 停著的設施只擋路，陷進去才推出來；外側是牆的話，順著他要走的那一邊推 */const h=rideTouch(e.x,e.y,e.r);if(h&&h.b.k!=='train'&&(running(h.b.k,t)||h.pen>1.2)){const k=Math.min(h.pen,(h.b.k==='bump'?420:260)*dt),g=e.dir&&e.dir.x*-h.ny+e.dir.y*h.nx<0?-1:1;for(const[a,b]of[[h.nx,h.ny],[-h.ny*g,h.nx*g],[h.ny*g,-h.nx*g]]){const x=e.x+a*k,y=e.y+b*k;if(!collideW(x,y,e.r)){e.x=x;e.y=y;break}}
     if(h.b.k==='bump'&&running('bump',t)&&!(e.bmpT>t)){e.bmpT=t+.7;e.dizT=t+1.4;e.kn={x:h.nx*430,y:h.ny*430,t:.26};fxRing(e.x,e.y,30,'#ffd28a',.4,3);snd('thud',e,9)}}
   if(e.kn){e.kn.t-=dt;const x=e.x+e.kn.x*dt,y=e.y+e.kn.y*dt;if(!collideW(x,e.y,e.r))e.x=x;if(!collideW(e.x,y,e.r))e.y=y;if(e.kn.t<=0)e.kn=null}}
 function rideTrain(dt,list){if(!trainOn())return;const t0=G.remote?trT:G.time-dt;if(G.remote){trainClock(dt);if(Math.abs(trT-t0)>.6)return}else{trT=G.time;parkStep(dt)}

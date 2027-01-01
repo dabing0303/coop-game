@@ -25,7 +25,7 @@ let ac=null,SM=null;
 const HERE={pan:0,v:1,lp:20000,wet:.12};
 let SP=HERE;      // 正在發出的聲音該放在哪
 function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();sndInit()}catch(e){}}
-addEventListener('pointerdown',audio,{capture:true});addEventListener('keydown',audio,{capture:true});
+for(const k of['pointerdown','touchend','click'])addEventListener(k,audio,{capture:true});addEventListener('keydown',audio,{capture:true});
 function sndInit(){if(SM&&SM.ac===ac)return;const sr=ac.sampleRate,g=v=>{const n=ac.createGain();n.gain.value=v;return n},buf=(s,f)=>{const b=ac.createBuffer(1,Math.ceil(sr*s),sr),d=b.getChannelData(0);f(d);return b};
   const m=SM={ac,out:g(VOL),fx:g(1),am:g(0),wet:g(.5)},cp=ac.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=5;cp.attack.value=.003;cp.release.value=.2;/* LOUD：總音量 100% 時實際多大聲。放在壓縮器後面，全部聲音一起變小，彼此的大小關係不變 */
   m.end=g(LOUD);m.out.connect(cp).connect(m.end).connect(ac.destination);

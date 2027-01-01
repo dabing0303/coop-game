@@ -3,10 +3,10 @@ function drawCrate(x,y,c,sc){ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.
 /* 進場畫面：房主和朋友共用 */
 function beginView(){const role=G.role,cls=G.player.cls,g1=G.ghosts[0].cls,g2=G.ghosts[1].cls;G.snapT=0;
   viewStart();
-  buildTouch();if(G.time>GRACE){addLog(G.watch?'中途進來，先觀戰':'重新連上了，繼續','#5dff9a',1);return}
+  if(G.time>GRACE){addLog(G.watch?'中途進來，先觀戰':'重新連上了，繼續','#5dff9a',1);return}
   if(!ruleSame(G.conf))addLog(`這場用自訂任務設定：完成 ${NEED} 個開門，${WIN_ESC} 人逃出就贏`,'#ffd36b',1);
   if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);
-  if(role==='h'&&!AUTO.on)addLog(isTouch?'按右下「自動」鍵可讓技能自動施放':'按 {auto} 鍵可讓技能自動施放','#7fe0ff',1);
+  if(role==='h'&&!AUTO.on)addLog(isTouch?'按右下的「自動」，技能會自己放':'按 {auto} 鍵可讓技能自動施放','#7fe0ff',1);
   if(role==='h'){addLog(`你是${CLS[cls].name}。找到任務點，按住 {task} 修復…`,'#ffb347',1);addLog(`這場的兩隻鬼是「${GCLS[g1].name}」和「${GCLS[g2].name}」`,'#ff8c5a',1)}
   else{const o=G.ghosts.find(q=>q!==G.player);addLog(`你是${GCLS[cls].name}，隊友是${o.ai?' AI 的':o.name+' 的'}「${GCLS[o.cls].name}」。${GRACE} 秒後甦醒…`,'#ffb347',1);addLog(`${atkKey()}揮爪，直接撞到人也算攻擊`,'#ffb347',1)}
 }
@@ -164,7 +164,6 @@ function render(time){
     ctx.beginPath();ctx.moveTo(sz,0);ctx.lineTo(-sz*.7,-sz*.75);ctx.lineTo(-sz*.35,0);ctx.lineTo(-sz*.7,sz*.75);ctx.closePath();ctx.fill();
     ctx.rotate(-an);ctx.shadowBlur=0;ctx.fillStyle='#ffd0d6';ctx.font=`900 ${11*DPR}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.ceil(d/T)+'格',-Math.cos(an)*sz*1.9,-Math.sin(an)*sz*1.9);ctx.restore()}}
   if(G.running&&viewer&&viewer.kind==='h'&&viewer.cls==='monitor')drawFeeds(viewer,time);
-  if(joy.on){ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=3*DPR;ctx.beginPath();ctx.arc(joy.ox*DPR,joy.oy*DPR,50*DPR,0,7);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc((joy.ox+joy.dx*50)*DPR,(joy.oy+joy.dy*50)*DPR,22*DPR,0,7);ctx.fill()}
   if(!G.miniT||time-G.miniT>(NEARBY?.03:.066)||time<G.miniT){G.miniT=time;drawMini()}
 }
 function drawMini(){

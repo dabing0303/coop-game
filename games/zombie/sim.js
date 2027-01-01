@@ -2,18 +2,14 @@
    所有角色都放在 G.humans（人類 kind 'h'、殭屍 kind 'z'），G.ghosts 永遠是空的，這樣連線與畫圖的共用程式可以直接沿用。
    min：屍母召喚的殭屍，用完就消失（平常是 gone，冒出來時是 rise）。
    state：alive 活著、turning 剛被咬死正在變、corpse 殭屍屍體、gone 出局、escaped 逃出去 */
-const HV=5.6,ZV=8.5,H_SP=112,Z_SP=130,H_HP=10,Z_HP=8,TURN_T=3,REVIVE_T=1.4,REVIVE_R=46;
+const HV=HUM.run,ZV=8.5,H_SP=HUM.sp,Z_SP=130,H_HP=HUM.hp,Z_HP=5,TURN_T=3,REVIVE_T=1.4,REVIVE_R=46;
 const BITE={dmg:3,reach:15},zDmg=z=>z.king?kBite(z):z.min?MIN.bite:BITE.dmg;
 const LUNGE={cd:6,t:.32,mul:3,windAI:.38},SENSE={t:4};
 const WPN={
   fist:{name:'空手',dmg:1,cd:.5,reach:20,knock:12,melee:1},
   knife:{name:'匕首',dmg:4,cd:.42,reach:27,knock:6,melee:1,w:4,c:'#dfe6ee'},
   bat:{name:'球棒',dmg:2,cd:.7,reach:30,knock:46,stun:.6,melee:1,w:3,c:'#d9a066'},
-  pistol:{name:'手槍',dmg:3,cd:.34,range:9,ammo:10,max:40,knock:7,noise:12,spread:.03,box:8,w:4,c:'#9fc4e8'},
-  shotgun:{name:'霰彈槍',dmg:2,pel:6,cd:.95,range:5.5,ammo:5,max:20,knock:9,noise:15,spread:.2,box:4,w:2,c:'#ffb36b'},
-  rifle:{name:'步槍',dmg:2,cd:.13,range:11,ammo:24,max:96,knock:4,noise:14,spread:.055,auto:1,box:18,w:1.5,c:'#b6e08a'},
-  med:{name:'急救包',heal:5,use:1,w:4,c:'#5dff9a'},
-  ammo:{name:'彈藥盒',w:5,c:'#ffe08c'}};
+  ...gunSet({pistol:{w:4},shotgun:{w:2},rifle:{w:1.5},med:{w:4},ammo:{w:5}})};
 const isH=u=>u.kind==='h',armed=u=>u.sl.some(s=>s&&isGun(s.k)&&s.a>0);
 const living=k=>G.humans.filter(u=>u.kind===k&&u.state==='alive');
 const uVis=u=>isH(u)?HV:ZV+(u.king?1:0)+.2*pw('g','vis');
@@ -97,7 +93,8 @@ function openExit(){const c=shuffle(G.exitCands.slice()),out=[];while(out.length
   G.exitOpen=true;G.exits=out.map(c=>({tx:c.tx,ty:c.ty,dx:c.dx,dy:c.dy,x:c.tx*T+T/2,y:c.ty*T+T/2}));showExits();if(REC)EV.push(['x',G.exits]);sfx(null,0,440,880,.5,.08);for(const u of G.humans)u.think=0}
 function step(dt){STEP_DT=dt;G.time+=dt;if(G.kingU&&G.time>=GRACE)reveal();trailStep();unstack(dt);const E=G.humans;for(const u of E)if(u.rem){u.rx=u.x;u.ry=u.y}
   G.senseT=Math.max(0,G.senseT-dt);for(const p of G.pings)p.age+=dt;G.pings=G.pings.filter(p=>p.age<1.6);
-  for(const u of E){for(const k of['cdT','useT','inv','adr','stun','slowT','rec','lungeCd','senseCd','hurtFx','sw','slowH','hid','rvl','qW'])if(u[k]>0){const was=u[k];u[k]=Math.max(0,u[k]-dt);if(k==='qW'&&u.qW===0&&was>0&&u.state==='alive'&&u.stun<=0)windDone(u);
+  for(const u of E){if(u.useT>0&&(held(u)||{}).k!=='med')u.useT=0;      // 換了武器就不包了，馬上可以開槍
+    for(const k of['cdT','useT','inv','adr','stun','slowT','rec','lungeCd','senseCd','hurtFx','sw','slowH','hid','rvl','qW'])if(u[k]>0){const was=u[k];u[k]=Math.max(0,u[k]-dt);if(k==='qW'&&u.qW===0&&was>0&&u.state==='alive'&&u.stun<=0)windDone(u);
         if(k==='useT'&&u.useT===0&&was>0&&u.state==='alive'){const s=held(u);if(s&&s.k==='med'){const a=Math.min(WPN.med.heal,u.maxHp-u.hp);u.hp+=a;u.pois=0;u.sl[u.sel]=null;ft(u.x,u.y-30,'+'+a,'#5dff9a');fxP(u.x,u.y,{n:12,c:'#5dff9a',sh:'plus',sp:40,up:50,life:1,sz:3,jit:18,drag:1});sfx(u,5,520,780,.2,.06)}}}
     u.stag=Math.max(0,u.stag-dt*1.6);
     if(u.state==='turning'){u.t-=dt;if(u.t<=0)becomeZ(u);continue}

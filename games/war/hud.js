@@ -4,7 +4,7 @@ function moments(P){const f=G.mo||(G.mo={});
   if(G.brk>0){if(!f.bk){f.bk=true;const w=G.rw,last=Math.max(G.rd.h,G.rd.g)===ROUNDS-1;ban(w==='d'?`第 ${G.rd.n} 回合平手`:`${TEAM[w].name}拿下第 ${G.rd.n} 回合`,`藍 ${G.rd.h}：${G.rd.g} 紅　${last?'下一回合可能分出勝負':'準備下一回合'}`,w==='d'?'#ffd98a':TEAM[w].l)}return}
   const V=s=>G.humans.find(u=>u.vip&&u.side===s),me=P.side;
   if(!f.st&&G.time>=WAKE-.3){f.st=P.state;f.n={};if(G.time<WAKE+3&&!G.watch){const v=MODE&&V(me);ban(ROUNDS>1?`第 ${G.rd.n} 回合・${TEAM[me].name}`:`你在${TEAM[me].name}`,MODE?v===P?'你是守護對象，死了全隊就輸，別衝太前面':`保護「${v.name}」，打倒對方的「${V(other(me)).name}」`:'撿更好的槍，把對方全部打倒',TEAM[me].l)}}
-  if(!f.st)return;if(P.state!==f.st){if(P.state==='dead')ban('你被打倒了',`${Math.ceil(P.t)} 秒後在基地復活`,'#ff8ca0');else if(P.state==='gone'&&!G.watch)ban('你出局了','可以按 A／D 切換看誰','#ff8ca0');f.st=P.state}
+  if(!f.st)return;if(P.state!==f.st){if(P.state==='dead')ban('你被打倒了',`${Math.ceil(P.t)} 秒後在基地復活`,'#ff8ca0');else if(P.state==='gone'&&!G.watch)ban('你出局了',isTouch?'可以按兩邊的箭頭切換看誰':'可以按 A／D 切換看誰','#ff8ca0');f.st=P.state}
   if(!MODE)for(const s of['h','g']){const n=living(s).length;if(n===1&&f.n[s]!==1&&N_HUMAN>2)ban(`${TEAM[s].name}只剩 1 人`,living(s)[0].name,TEAM[s].l);f.n[s]=n}
   else for(const s of['h','g']){const v=V(s),lo=v&&v.hp/v.maxHp<=.35;if(lo&&!f.n[s])ban(`${TEAM[s].name}的守護對象快撐不住了`,s===me?'快回去保護他':'把握機會',TEAM[s].l);f.n[s]=lo}
   if(FINAL&&!f.fi&&G.time>=FINAL){f.fi=true;if(FINAL<TIME_LIMIT)ban('決戰時刻',MODE?'從現在起死掉就不再復活':'所有人的位置會一直曝光，快分出勝負','#ff6a5e')}

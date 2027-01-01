@@ -2,13 +2,13 @@
    reach 手多長（從身體邊緣算，32 是 1 格）、sp 速度、bite 咬多痛、stag 累積多少傷害會暈、knock 被打退多少（1 正常）、slow 被打時剩多少速度、lunge 飛撲冷卻（0 不能飛撲）、
    rev 復活手下的時間倍數、scale 體型、skin/eye/glow 顏色、cd 技能冷卻、q 技能名稱、ic 圖示 */
 const KT={
-  hunter:{name:'獵王',reach:30,sp:140,bite:4,stag:18,knock:.35,slow:.55,lunge:6,rev:1,scale:1.35,skin:'#6f8f4a',eye:'#ff4632',glow:'150,220,70',cd:18,q:'感應人類',ic:'sense',trait:'各項平均，飛撲冷卻短',act:'4 秒內看到所有人類的位置',weak:'沒有特別突出的地方',warn:'躲起來也會被他感應到'},
-  brute:{name:'巨屍王',reach:38,sp:123,bite:5,stag:25,knock:.08,slow:.85,lunge:0,rev:1,scale:1.7,skin:'#7f8a62',eye:'#ffb02e',glow:'220,150,60',cd:10,q:'震地',ic:'quake',trait:'咬人很痛，幾乎打不退，也很難打暈',act:'震倒身邊 3 格的人：半秒不能動，接著變慢 1.5 秒。出招時還能走',weak:'跑得比一般殭屍慢，不能飛撲',warn:'他跑得慢但咬人很痛，別靠近'},
-  mother:{name:'屍母',reach:34,sp:141,bite:3,stag:18,knock:.35,slow:.52,lunge:5.5,rev:.5,scale:1.35,skin:'#aab79c',eye:'#ff5a8a',glow:'230,120,170',cd:20,q:'召喚',ic:'rise',trait:'復活手下只要一半時間，8 格內的手下跑得更快',act:'身邊爬出 2 隻殭屍，會自己找人。很脆弱，12 秒後消失，不能復活',weak:'咬人比較輕，召喚的殭屍也很好打',warn:'她會從地下叫出殭屍，冒土的地方別站'},
-  toxic:{name:'毒王',reach:28,sp:141,bite:2,stag:18,knock:.35,slow:.55,lunge:8,rev:1,scale:1.4,skin:'#8fbf3a',eye:'#f4ff5a',glow:'170,240,40',cd:12,q:'毒菇',ic:'mush',trait:'咬到或撞到都會中毒 3 秒，每秒扣 1 滴血',act:'往游標的位置種 3 朵毒菇（最遠 4.5 格）。踩到會中毒 4 秒，每秒扣 1 滴血',weak:'飛撲冷卻最長，毒菇看得到，可以繞開',warn:'小心地上的毒菇，急救包可以解毒'},
-  shade:{name:'影王',reach:28,sp:140,bite:4,stag:14,knock:.35,slow:.55,lunge:6.5,rev:1,scale:1.3,skin:'#3d3650',eye:'#c58bff',glow:'150,90,230',cd:11,q:'潛行',ic:'veil',trait:'離人 4 格以外很難看見',act:'隱身 3 秒並加速，咬人就現形',weak:'被打到會馬上現形，也比較容易被打暈',warn:'遠遠看不到他，聽到心跳聲就要小心'},
-  hook:{name:'鉤王',reach:32,sp:134,bite:5,stag:23,knock:.2,slow:.65,lunge:0,rev:1,scale:1.5,skin:'#8d7466',eye:'#ff9a4a',glow:'255,140,80',cd:8,q:'鎖鏈鉤',ic:'hook',trait:'咬人很痛，比較不怕被打退',act:'朝前方甩出鉤子（6 格），把鉤到的人拉到身邊並短暫變慢。出手前會停頓一下',weak:'跑得比較慢，不能飛撲，鉤子會被牆擋住',warn:'別跟他站在一直線上，躲到牆或櫃子後面'},
-  web:{name:'蛛王',reach:30,sp:141,bite:4,stag:17,knock:.35,slow:.6,lunge:6,rev:1,scale:1.35,skin:'#7a6a8c',eye:'#ff4a6a',glow:'210,90,150',cd:5,q:'結網',ic:'web',trait:'有人踩到網，他馬上知道位置',act:'在腳下放蛛網（最多 5 張）。踩到的人變慢 4 秒、位置曝光，那張網就消失',weak:'比較容易被打暈，網子走近就看得到',warn:'門口和任務旁的地上可能有蛛網，看清楚再走'}};
+  hunter:{name:'獵王',reach:30,sp:140,bite:4,stag:10,knock:.35,slow:.55,lunge:6,rev:1,scale:1.35,skin:'#6f8f4a',eye:'#ff4632',glow:'150,220,70',cd:18,q:'感應人類',ic:'sense',trait:'各項平均，飛撲冷卻短',act:'4 秒內看到所有人類的位置',weak:'沒有特別突出的地方',warn:'躲起來也會被他感應到'},
+  brute:{name:'巨屍王',reach:38,sp:123,bite:5,stag:14,knock:.08,slow:.85,lunge:0,rev:1,scale:1.7,skin:'#7f8a62',eye:'#ffb02e',glow:'220,150,60',cd:10,q:'震地',ic:'quake',trait:'咬人很痛，幾乎打不退，也很難打暈',act:'震倒身邊 3 格的人：半秒不能動，接著變慢 1.5 秒。出招時還能走',weak:'跑得比一般殭屍慢，不能飛撲',warn:'他跑得慢但咬人很痛，別靠近'},
+  mother:{name:'屍母',reach:34,sp:141,bite:3,stag:10,knock:.35,slow:.52,lunge:5.5,rev:.5,scale:1.35,skin:'#aab79c',eye:'#ff5a8a',glow:'230,120,170',cd:20,q:'召喚',ic:'rise',trait:'復活手下只要一半時間，8 格內的手下跑得更快',act:'身邊爬出 2 隻殭屍，會自己找人。很脆弱，12 秒後消失，不能復活',weak:'咬人比較輕，召喚的殭屍也很好打',warn:'她會從地下叫出殭屍，冒土的地方別站'},
+  toxic:{name:'毒王',reach:28,sp:141,bite:2,stag:10,knock:.35,slow:.55,lunge:8,rev:1,scale:1.4,skin:'#8fbf3a',eye:'#f4ff5a',glow:'170,240,40',cd:12,q:'毒菇',ic:'mush',trait:'咬到或撞到都會中毒 3 秒，每秒扣 1 滴血',act:'往游標的位置種 3 朵毒菇（最遠 4.5 格）。踩到會中毒 4 秒，每秒扣 1 滴血',weak:'飛撲冷卻最長，毒菇看得到，可以繞開',warn:'小心地上的毒菇，急救包可以解毒'},
+  shade:{name:'影王',reach:28,sp:140,bite:4,stag:8,knock:.35,slow:.55,lunge:6.5,rev:1,scale:1.3,skin:'#3d3650',eye:'#c58bff',glow:'150,90,230',cd:11,q:'潛行',ic:'veil',trait:'離人 4 格以外很難看見',act:'隱身 3 秒並加速，咬人就現形',weak:'被打到會馬上現形，也比較容易被打暈',warn:'遠遠看不到他，聽到心跳聲就要小心'},
+  hook:{name:'鉤王',reach:32,sp:134,bite:5,stag:13,knock:.2,slow:.65,lunge:0,rev:1,scale:1.5,skin:'#8d7466',eye:'#ff9a4a',glow:'255,140,80',cd:8,q:'鎖鏈鉤',ic:'hook',trait:'咬人很痛，比較不怕被打退',act:'朝前方甩出鉤子（6 格），把鉤到的人拉到身邊並短暫變慢。出手前會停頓一下',weak:'跑得比較慢，不能飛撲，鉤子會被牆擋住',warn:'別跟他站在一直線上，躲到牆或櫃子後面'},
+  web:{name:'蛛王',reach:30,sp:141,bite:4,stag:9,knock:.35,slow:.6,lunge:6,rev:1,scale:1.35,skin:'#7a6a8c',eye:'#ff4a6a',glow:'210,90,150',cd:5,q:'結網',ic:'web',trait:'有人踩到網，他馬上知道位置',act:'在腳下放蛛網（最多 5 張）。踩到的人變慢 4 秒、位置曝光，那張網就消失',weak:'比較容易被打暈，網子走近就看得到',warn:'門口和任務旁的地上可能有蛛網，看清楚再走'}};
 const HKING={wind:.4,slow:1.2},WKING={max:5,slow:4};
 const zReach=z=>z.king?kOf(z).reach:BITE.reach;
 const KTS=Object.keys(KT),kOf=u=>KT[u.kt]||KT.hunter,QUAKE={r:3,wind:.45,walk:.6,stun:.5,slow:2},VEIL={t:3,sp:1.35,far:4,near:1.6};
@@ -20,7 +20,7 @@ function giveKinds(K){const used=[];for(const u of K){const p=u.pid&&PL.find(p=>
 
 const nearestH=(z,far=1e9)=>{let b=null,bd=far;for(const h of G.humans)if(isH(h)&&h.state==='alive'){const d=dist(z,h);if(d<bd){bd=d;b=h}}return b};
 /* ---------- 屍母的召喚：用完就消失的殭屍（min），不留屍體、不能復活。位子在揭曉時先排好，叫出來的時候重複用 ---------- */
-const MIN={n:2,rise:1,life:12,hp:4,bite:2,smell:16};
+const MIN={n:2,rise:1,life:12,hp:3,bite:2,smell:16};
 function addMinions(k){for(let i=0;i<MIN.n;i++)G.humans.push(mkUnit(G.humans.length,{kind:'z',min:true,name:'召喚的殭屍',state:'gone',by:k.i,x:k.x,y:k.y,hp:MIN.hp,maxHp:MIN.hp,color:'#7d8a78'}))}
 const minionsOf=k=>G.humans.filter(u=>u.min&&u.by===k.i);
 function summon(k){let n=0;const S=minionsOf(k);

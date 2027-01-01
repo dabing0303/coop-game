@@ -110,4 +110,4 @@ function drawMini(){
 function beginView(){const P=G.player;G.snapT=0;SEL=0;viewStart();
   if(G.time>GRACE){addLog(G.watch?'中途進來，先觀戰':'重新連上了，繼續','#5dff9a',1);return}
   if(!ruleSame(G.conf))addLog(`這場用自訂設定：完成 ${NEED} 個任務開門，${WIN_ESC} 人逃出就贏`,'#ffd36b',1);if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);
-  addLog(`找武器、解任務、活著出去。${atkKey()}攻擊，滾輪或數字鍵換武器`,'#ffb347',1);addLog(`這裡面有 ${N_KING} 個殭屍王，${GRACE} 秒後變身`,'#ff8c5a',1)}
+  addLog(isTouch?'走過去撿槍，按住「開槍」會自動瞄準看得到的敵人':`找武器、解任務、活著出去。${atkKey()}攻擊，滾輪或數字鍵換武器`,'#ffb347',1);addLog(`這裡面有 ${N_KING} 個殭屍王，${GRACE} 秒後變身`,'#ff8c5a',1)}

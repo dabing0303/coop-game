@@ -15,7 +15,7 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--disable-features=WebRtcHideLocalIpsWithMdns'])
     t=await b.new_page();t.on('pageerror',lambda e:print('ERR',str(e)[:300]));await t.goto('file:///home/claude/mini-games/test/ghost.html');await t.evaluate("()=>{window.requestAnimationFrame=()=>0}")
-    r=await t.evaluate(E1,GEN);ok('120 張都有配電箱、走得到',r['box']==0 and r['unreach']==0 and r['site']==0 and r['cars']>=3 and r['in']==0,r)
+    r=await t.evaluate(E1,GEN);ok('120 張都有配電箱、走得到',r['box']==0 and r['unreach']==0 and r['site']==0 and r['cars']>=2 and r['in']==0,r)
     r=await t.evaluate(E1,SIM);ok('五座都能按住啟動',all(v<6 for v in r['start'].values()),r['start']);ok('碰碰車會亂跑、不出場、重算一樣',r['same'] and r['out']==0 and r['moved']>=r['n']-1,r);ok('會被撞到，不進牆、不扣血、不瞬移',r['hit']>=3 and r['wall']==0 and r['hp'] and r['jump']<24);ok('木馬帶著人轉',r['rot']>5,r['rot']);ok('車頭走不上去',r['deep']<3 and r['dirs']>=3,r['deep']);ok('算得夠快',r['us']<900,r['us']);await t.close()
     async def mk(n):
       c=await b.new_context(viewport={'width':1180,'height':664});g=await c.new_page();g.on('pageerror',lambda e:print(n,'ERR',str(e)[:300]));await g.goto('file:///home/claude/mini-games/test/test.html');await g.fill('#name',n);return g

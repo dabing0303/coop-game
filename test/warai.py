@@ -1,7 +1,7 @@
 """紅藍對戰：全 AI 對打，看兩隊公不公平、一場多久。python3 test/warai.py 場數 '{conf}'"""
 import asyncio,sys,json
 from playwright.async_api import async_playwright
-JS="""c=>window.__E(`(()=>{window.__fast=1;CONF=okConf({...defConf(),rd:1,...${c}});newGame();let t=0,n=0,ar=-1,f=0,g0=null;while(G.running&&t<4000){if(G!==g0){g0=G;G.player.ai=true;G.player={...G.player,i:-1}}update(.04);t+=.04;if(ar<0&&G.humans.filter(armedW).length>=N_HUMAN*.7)ar=G.time;if(!f&&G.humans.some(u=>u.deaths))f=G.time}
+JS="""c=>window.__E(`(()=>{window.__fast=1;CONF=okConf({...defConf(),rd:1,...${c}});readLocal=()=>{};newGame();let t=0,n=0,ar=-1,f=0,g0=null;while(G.running&&t<4000){if(G!==g0){g0=G;G.player.ai=true;G.player={...G.player,i:-1}}update(.04);t+=.04;if(ar<0&&G.humans.filter(armedW).length>=N_HUMAN*.7)ar=G.time;if(!f&&G.humans.some(u=>u.deaths))f=G.time}
 return{w:G.win,t:G.rd.t,n:G.rd.n,by:!!G.byTime,k:G.humans.reduce((a,u)=>a+u.kills,0),ar,f,end:!G.running}})()`)"""
 async def main():
   N=int(sys.argv[1]) if len(sys.argv)>1 else 40; conf=sys.argv[2] if len(sys.argv)>2 else '{}'; json.loads(conf)

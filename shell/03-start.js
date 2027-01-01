@@ -16,3 +16,4 @@ if (/^[A-Z0-9]{5}$/.test(invite) && !inPreview) {
   if ($('name').value) joinRoom();
   else { say('朋友邀請你加入房間 ' + invite + '，填好名字後按「加入」'); $('name').focus(); $('name').addEventListener('keydown', e => { if (e.key === 'Enter' && $('code').value && !$('btnJoin').disabled) joinRoom(); }); }
 }
+else if (isTouch && !inPreview && lastRoom.get() && $('name').value) joinRoom(lastRoom.get());      // 手機分頁被收掉後重新打開：接回剛剛的房間

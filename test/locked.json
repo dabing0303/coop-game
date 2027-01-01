@@ -1,0 +1,774 @@
+{
+ "ghost": {
+  "人類": {
+   "hp": 10,
+   "sp": 112,
+   "run": 5.6,
+   "war": 7.5
+  },
+  "職業": {
+   "archer": [
+    12,
+    1
+   ],
+   "sword": [
+    13,
+    0.96
+   ],
+   "priest": [
+    12,
+    1
+   ],
+   "mage": [
+    7,
+    1
+   ],
+   "engineer": [
+    10,
+    1
+   ],
+   "scout": [
+    13,
+    1.04
+   ],
+   "thief": [
+    10,
+    1.03
+   ],
+   "stunt": [
+    11,
+    1
+   ],
+   "monitor": [
+    10,
+    1
+   ]
+  },
+  "鬼種": {
+   "wraith": [
+    1,
+    0,
+    0
+   ],
+   "shade": [
+    0.95,
+    0,
+    0
+   ],
+   "butcher": [
+    0.94,
+    -1,
+    1
+   ],
+   "hexer": [
+    1,
+    0.6,
+    0
+   ],
+   "spider": [
+    0.98,
+    0,
+    0
+   ],
+   "shroom": [
+    1,
+    0,
+    0
+   ],
+   "mother": [
+    1,
+    0.3,
+    0
+   ]
+  },
+  "鬼速度": 158.5,
+  "視野": [
+   5.6,
+   9
+  ],
+  "任務秒數": [
+   30,
+   60
+  ],
+  "倒地和救人": [
+   30,
+   5
+  ],
+  "開場血量": "看職業"
+ },
+ "zombie": {
+  "人類": {
+   "hp": 10,
+   "sp": 112,
+   "run": 5.6,
+   "war": 7.5
+  },
+  "槍": {
+   "pistol": {
+    "name": "手槍",
+    "dmg": 2,
+    "cd": 0.34,
+    "range": 9,
+    "ammo": 12,
+    "box": 12,
+    "max": 72,
+    "rl": 1.5,
+    "knock": 5,
+    "noise": 12,
+    "spread": 0.035,
+    "c": "#9fc4e8"
+   },
+   "shotgun": {
+    "name": "霰彈槍",
+    "dmg": 1,
+    "pel": 6,
+    "cd": 0.95,
+    "range": 5.5,
+    "ammo": 6,
+    "box": 6,
+    "max": 36,
+    "knock": 9,
+    "noise": 15,
+    "spread": 0.2,
+    "c": "#ffb36b"
+   },
+   "rifle": {
+    "name": "步槍",
+    "dmg": 1,
+    "cd": 0.13,
+    "range": 11,
+    "ammo": 30,
+    "box": 30,
+    "max": 180,
+    "knock": 3,
+    "noise": 14,
+    "spread": 0.055,
+    "auto": 1,
+    "c": "#b6e08a"
+   },
+   "mg": {
+    "name": "機槍",
+    "dmg": 1,
+    "cd": 0.08,
+    "range": 10,
+    "ammo": 60,
+    "box": 60,
+    "max": 360,
+    "knock": 3,
+    "noise": 14,
+    "spread": 0.09,
+    "auto": 1,
+    "slow": 0.8,
+    "c": "#ff8a7a"
+   },
+   "sniper": {
+    "name": "狙擊槍",
+    "dmg": 6,
+    "cd": 1.5,
+    "range": 14,
+    "ammo": 5,
+    "box": 5,
+    "max": 30,
+    "knock": 14,
+    "noise": 18,
+    "spread": 0.006,
+    "scope": 3,
+    "slow": 0.85,
+    "c": "#c9a0ff"
+   },
+   "armor": {
+    "name": "防彈衣",
+    "arm": 5,
+    "c": "#7fb8ff"
+   },
+   "med": {
+    "name": "急救包",
+    "heal": 5,
+    "use": 1.2,
+    "c": "#5dff9a"
+   },
+   "ammo": {
+    "name": "彈藥盒",
+    "c": "#ffe08c"
+   }
+  },
+  "武器": {
+   "fist": [
+    1,
+    null,
+    0.5,
+    null,
+    null,
+    null,
+    null
+   ],
+   "knife": [
+    4,
+    null,
+    0.42,
+    null,
+    null,
+    null,
+    null
+   ],
+   "bat": [
+    2,
+    null,
+    0.7,
+    null,
+    null,
+    null,
+    null
+   ],
+   "pistol": [
+    2,
+    null,
+    0.34,
+    9,
+    12,
+    null,
+    null
+   ],
+   "shotgun": [
+    1,
+    6,
+    0.95,
+    5.5,
+    6,
+    null,
+    null
+   ],
+   "rifle": [
+    1,
+    null,
+    0.13,
+    11,
+    30,
+    null,
+    null
+   ],
+   "med": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    5,
+    null
+   ],
+   "ammo": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "殭屍": [
+   130,
+   5,
+   3
+  ],
+  "視野": [
+   5.6,
+   8.5
+  ],
+  "任務秒數": [
+   30,
+   60
+  ],
+  "殭屍王": {
+   "hunter": [
+    140,
+    4,
+    30
+   ],
+   "brute": [
+    123,
+    5,
+    38
+   ],
+   "mother": [
+    141,
+    3,
+    34
+   ],
+   "toxic": [
+    141,
+    2,
+    28
+   ],
+   "shade": [
+    140,
+    4,
+    28
+   ],
+   "hook": [
+    134,
+    5,
+    32
+   ],
+   "web": [
+    141,
+    4,
+    30
+   ]
+  },
+  "開場血量": 10
+ },
+ "hide": {
+  "人類": {
+   "hp": 10,
+   "sp": 112,
+   "run": 5.6,
+   "war": 7.5
+  },
+  "鬼速度": [
+   78,
+   140
+  ],
+  "視野": [
+   5.6,
+   8
+  ],
+  "救人": 4,
+  "開場血量": null
+ },
+ "war": {
+  "人類": {
+   "hp": 10,
+   "sp": 112,
+   "run": 5.6,
+   "war": 7.5
+  },
+  "槍": {
+   "pistol": {
+    "name": "手槍",
+    "dmg": 2,
+    "cd": 0.34,
+    "range": 9,
+    "ammo": 12,
+    "box": 12,
+    "max": 72,
+    "rl": 1.5,
+    "knock": 5,
+    "noise": 12,
+    "spread": 0.035,
+    "c": "#9fc4e8"
+   },
+   "shotgun": {
+    "name": "霰彈槍",
+    "dmg": 1,
+    "pel": 6,
+    "cd": 0.95,
+    "range": 5.5,
+    "ammo": 6,
+    "box": 6,
+    "max": 36,
+    "knock": 9,
+    "noise": 15,
+    "spread": 0.2,
+    "c": "#ffb36b"
+   },
+   "rifle": {
+    "name": "步槍",
+    "dmg": 1,
+    "cd": 0.13,
+    "range": 11,
+    "ammo": 30,
+    "box": 30,
+    "max": 180,
+    "knock": 3,
+    "noise": 14,
+    "spread": 0.055,
+    "auto": 1,
+    "c": "#b6e08a"
+   },
+   "mg": {
+    "name": "機槍",
+    "dmg": 1,
+    "cd": 0.08,
+    "range": 10,
+    "ammo": 60,
+    "box": 60,
+    "max": 360,
+    "knock": 3,
+    "noise": 14,
+    "spread": 0.09,
+    "auto": 1,
+    "slow": 0.8,
+    "c": "#ff8a7a"
+   },
+   "sniper": {
+    "name": "狙擊槍",
+    "dmg": 6,
+    "cd": 1.5,
+    "range": 14,
+    "ammo": 5,
+    "box": 5,
+    "max": 30,
+    "knock": 14,
+    "noise": 18,
+    "spread": 0.006,
+    "scope": 3,
+    "slow": 0.85,
+    "c": "#c9a0ff"
+   },
+   "armor": {
+    "name": "防彈衣",
+    "arm": 5,
+    "c": "#7fb8ff"
+   },
+   "med": {
+    "name": "急救包",
+    "heal": 5,
+    "use": 1.2,
+    "c": "#5dff9a"
+   },
+   "ammo": {
+    "name": "彈藥盒",
+    "c": "#ffe08c"
+   }
+  },
+  "武器": {
+   "pistol": [
+    2,
+    null,
+    0.34,
+    9,
+    12,
+    null,
+    null
+   ],
+   "shotgun": [
+    1,
+    6,
+    0.95,
+    5.5,
+    6,
+    null,
+    null
+   ],
+   "rifle": [
+    1,
+    null,
+    0.13,
+    11,
+    30,
+    null,
+    null
+   ],
+   "sniper": [
+    6,
+    null,
+    1.5,
+    14,
+    5,
+    null,
+    null
+   ],
+   "armor": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    5
+   ],
+   "med": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    5,
+    null
+   ],
+   "ammo": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "視野": 7.5,
+  "復活秒數": 8,
+  "守護對象倍數": 2,
+  "開場血量": 10
+ },
+ "escort": {
+  "人類": {
+   "hp": 10,
+   "sp": 112,
+   "run": 5.6,
+   "war": 7.5
+  },
+  "槍": {
+   "pistol": {
+    "name": "手槍",
+    "dmg": 2,
+    "cd": 0.34,
+    "range": 9,
+    "ammo": 12,
+    "box": 12,
+    "max": 72,
+    "rl": 1.5,
+    "knock": 5,
+    "noise": 12,
+    "spread": 0.035,
+    "c": "#9fc4e8"
+   },
+   "shotgun": {
+    "name": "霰彈槍",
+    "dmg": 1,
+    "pel": 6,
+    "cd": 0.95,
+    "range": 5.5,
+    "ammo": 6,
+    "box": 6,
+    "max": 36,
+    "knock": 9,
+    "noise": 15,
+    "spread": 0.2,
+    "c": "#ffb36b"
+   },
+   "rifle": {
+    "name": "步槍",
+    "dmg": 1,
+    "cd": 0.13,
+    "range": 11,
+    "ammo": 30,
+    "box": 30,
+    "max": 180,
+    "knock": 3,
+    "noise": 14,
+    "spread": 0.055,
+    "auto": 1,
+    "c": "#b6e08a"
+   },
+   "mg": {
+    "name": "機槍",
+    "dmg": 1,
+    "cd": 0.08,
+    "range": 10,
+    "ammo": 60,
+    "box": 60,
+    "max": 360,
+    "knock": 3,
+    "noise": 14,
+    "spread": 0.09,
+    "auto": 1,
+    "slow": 0.8,
+    "c": "#ff8a7a"
+   },
+   "sniper": {
+    "name": "狙擊槍",
+    "dmg": 6,
+    "cd": 1.5,
+    "range": 14,
+    "ammo": 5,
+    "box": 5,
+    "max": 30,
+    "knock": 14,
+    "noise": 18,
+    "spread": 0.006,
+    "scope": 3,
+    "slow": 0.85,
+    "c": "#c9a0ff"
+   },
+   "armor": {
+    "name": "防彈衣",
+    "arm": 5,
+    "c": "#7fb8ff"
+   },
+   "med": {
+    "name": "急救包",
+    "heal": 5,
+    "use": 1.2,
+    "c": "#5dff9a"
+   },
+   "ammo": {
+    "name": "彈藥盒",
+    "c": "#ffe08c"
+   }
+  },
+  "武器": {
+   "pistol": [
+    2,
+    null,
+    0.34,
+    9,
+    12,
+    null,
+    null
+   ],
+   "rifle": [
+    1,
+    null,
+    0.13,
+    11,
+    30,
+    null,
+    null
+   ],
+   "shotgun": [
+    1,
+    6,
+    0.95,
+    5.5,
+    6,
+    null,
+    null
+   ],
+   "mg": [
+    1,
+    null,
+    0.08,
+    10,
+    60,
+    null,
+    null
+   ],
+   "sniper": [
+    6,
+    null,
+    1.5,
+    14,
+    5,
+    null,
+    null
+   ],
+   "armor": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    5
+   ],
+   "med": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    5,
+    null
+   ],
+   "ammo": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "裝備": {
+   "grenade": [
+    13,
+    2.6,
+    7,
+    null
+   ],
+   "molotov": [
+    17,
+    2,
+    1,
+    null
+   ],
+   "bandage": [
+    18,
+    2.5,
+    null,
+    4
+   ],
+   "turret": [
+    32,
+    6.5,
+    null,
+    null
+   ],
+   "decoy": [
+    22,
+    9,
+    4,
+    null
+   ],
+   "wire": [
+    15,
+    1.5,
+    null,
+    null
+   ]
+  },
+  "殭屍": {
+   "w": [
+    2,
+    [
+     55,
+     80
+    ],
+    1
+   ],
+   "r": [
+    2,
+    [
+     116,
+     129
+    ],
+    1
+   ],
+   "f": [
+    9,
+    [
+     46,
+     55
+    ],
+    3
+   ],
+   "nest": [
+    1,
+    [
+     0,
+     0
+    ],
+    0
+   ]
+  },
+  "殭屍王": {
+   "brute": [
+    74,
+    3
+   ],
+   "hook": [
+    82,
+    2
+   ],
+   "toxic": [
+    87,
+    2
+   ],
+   "hunter": [
+    99,
+    2
+   ]
+  },
+  "研究員血量": 20,
+  "視野": 7.5,
+  "倒地和救人": [
+   35,
+   25,
+   2.5
+  ],
+  "開場血量": 10
+ }
+}

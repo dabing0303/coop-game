@@ -91,12 +91,14 @@ class FrameGame {
 /* 離開房間、回到選單。房主離開等於關房，朋友會一起回到選單 */
 let cleanup = [], farewell = () => {};
 function leaveRoom(msg = '') {
-  sess++; recon(''); farewell(); farewell = () => {}; for (const f of cleanup) f(); cleanup = [];
+  lastRoom.set(''); sess++; recon(''); farewell(); farewell = () => {}; for (const f of cleanup) f(); cleanup = [];
   myId = null; isHost = false; game = null; roomCode = ''; send = () => {}; onFrame = () => {};
   closeFrames(); switchGame = () => {}; keeps = {}; lastMap = undefined;
   $('result').hidden = true; $('menu').hidden = false; lockMenu(false); say(msg);
 }
 addEventListener('pagehide', () => farewell());
+/* 手機切到別的 App 太久，瀏覽器會把分頁整個收掉：記住房號，重新載入時自動接回去。按離開或房間關了就忘記 */
+const lastRoom = { get: () => { try { return sessionStorage.getItem('coop-room') || ''; } catch { return ''; } }, set: v => { try { v ? sessionStorage.setItem('coop-room', v) : sessionStorage.removeItem('coop-room'); } catch { /* 無痕模式可能不能存 */ } } };
 function enterGame(code) { closeNews(); $('menu').hidden = true; roomCode = code; document.activeElement?.blur(); }
 // 首頁顯示的版號：打包時間（台灣時間），例如 2026/12/29 14:33
 document.getElementById('ver').textContent = '版本 ' + verText(VER);
@@ -158,7 +160,7 @@ function joinRoom(back) {
   const fail = t => {
     if (done) return; stop(); if (my !== sess) return;
     if (!re) { lockMenu(false); return say(t); }
-    recon(''); closeFrames(); $('resTitle').textContent = '與主機斷線'; $('resText').textContent = t; $('result').hidden = false;
+    lastRoom.set(''); recon(''); closeFrames(); $('resTitle').textContent = '與主機斷線'; $('resText').textContent = t; $('result').hidden = false;
   };
   const badVer = v => {
     const mine = v > VER;
@@ -171,8 +173,8 @@ function joinRoom(back) {
     recon('連線中斷，正在重新連線…'); setTimeout(() => { if (my === sess) joinRoom(code); }, 800);
   };
   const enter = id => {
-    done = true; clearInterval(wait); recon(''); closeFrames(); $('result').hidden = true;
-    myId = id; enterGame(code); seen = performance.now();
+    done = true; clearInterval(wait); store('coop-hard', ''); recon(''); closeFrames(); $('result').hidden = true;
+    myId = id; enterGame(code); if (isTouch) lastRoom.set(code); seen = performance.now();
     cleanup.push(ticker(1000, () => {
       const q = performance.now() - seen; if (q > 9000) return lost();
       if (q > 3500) { shaky = true; recon('連線不穩，等待恢復…'); }
@@ -196,10 +198,13 @@ function joinRoom(back) {
       onLost: () => { if (done) lost(); }
     });
   };
+  /* 手機回到前景時，舊的配對連線可能已經死了：接不回去就整頁重來一次 */
+  const hard = () => { if (!isTouch || inPreview || lastRoom.get() !== code || store('coop-hard') === code) return false; store('coop-hard', code); location.reload(); return true; };
   const wait = setInterval(() => {
     if (my !== sess) return stop();
     const s = Math.round((performance.now() - t0) / 1000), up = Net.status().up;
     if (re) recon('連線中斷，正在重新連線… ' + s + ' 秒'); else say((up ? '尋找房間中… ' : '連線配對服務中… ') + s + ' 秒');
+    if (re && s >= 22 && hard()) return;
     if (s >= (re ? 60 : 40)) return fail(re ? '試了一分鐘還是連不回去。可以返回大廳，再用房號加入一次' : up ? '找不到主機。請確認房號、主機還開著，而且兩邊都按過 Ctrl+F5' : '這個網路連不上配對服務，請改用手機熱點試試');
     if (re && s >= tries * 15) { const n = net; net = null; tries++; if (n) n.leave(); setTimeout(() => { tries--; if (!done && my === sess) connect(); }, 800); }
   }, 500);

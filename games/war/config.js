@@ -2,7 +2,7 @@
 let N_HUMAN=16,MODE=0,TIME_LIMIT=480,N_LOOT=30,RESP=8,BASE_HP=10,VIP_X=2,VSHOW=0,ROUNDS=2,FINAL=180;
 const NTASK=0,N_BIG=0,N_GHOST=12,WAKE=2;      // NTASK、N_BIG 給地圖產生器，這款沒有任務；N_GHOST 是紅隊最多幾個真人
 /* 房主可調的設定：[說明, 單位, 最小, 最大, 每次加減, 預設] */
-const CF={mode:['玩法','',0,1,1,0],rd:['先贏幾回合','回合',1,5,1,2],total:['總人數（兩隊平分）','人',4,24,2,16],time:['每回合時限','分鐘',3,20,1,8],hp:['血量','滴',4,30,1,12],
+const CF={mode:['玩法','',0,1,1,0],rd:['先贏幾回合','回合',1,5,1,2],total:['總人數（兩隊平分）','人',4,24,2,16],time:['每回合時限','分鐘',3,20,1,8],hp:['血量','滴',4,30,1,HUM.hp],
   loot:['地上的武器和物資','個',10,60,2,30],resp:['死掉後幾秒復活','秒',3,30,1,8],fin:['幾分鐘後決戰','分鐘',0,10,1,3],vhp:['守護對象血量','倍',1,5,1,2],vs:['守護對象位置','',0,60,5,0]};
 function applyConf(c){MODE=c.mode;N_HUMAN=c.total;TIME_LIMIT=c.time*60;BASE_HP=c.hp;N_LOOT=c.loot;RESP=c.resp;VIP_X=c.vhp;VSHOW=c.vs;ROUNDS=c.rd;FINAL=c.fin*60}
 /* 按鍵：[說明, 哪一組, 預設鍵] */

@@ -1,0 +1,54 @@
+"""護送研究員：路障隔得開、每種任務、裝備、倒地救人、歸隊、勝負；兩人連線同步和流量"""
+import asyncio,json,math
+from playwright.async_api import async_playwright
+E1='c=>window.__E(c)'
+def ok(n,c,x=''):print('OK ' if c else 'ERR',n,x)
+SET="""const setup=(o={})=>{CONF=okConf({...baseConf(0),map:0,...o});newGame();G.solo=true;G.player.ai=true;aiMan=u=>{u.dir={x:0,y:0}};aiSci=aiMan;zWant=()=>0;G.kAt=0;G.time=5;return G};const run=(t,f)=>{for(let i=0;i<t/.02&&G.running;i++){f&&f();step(.02)}};const put=(u,p,dx=0)=>{u.x=p.x+dx;u.y=p.y;u.path=[]};"""
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--disable-features=WebRtcHideLocalIpsWithMdns']);t=await b.new_page();t.on('pageerror',lambda e:print('ERR',str(e)[:300]));await t.goto('file:///home/claude/mini-games/test/escort.html');await t.evaluate("()=>{window.requestAnimationFrame=()=>0}")
+    r=await t.evaluate(E1,"(()=>{"+SET+"""const R=[];for(let n=0;n<24;n++){CONF=okConf({...baseConf(n%3),map:n%3});newGame();const d=bfsRaw(G.route.start),bad=[];for(let k=0;k<SECS;k++){const D=bfsRaw(G.route.start),cs=G.mis[k].obj.map(i=>G.tasks[i]).concat(G.mis[k].parts,G.mis[k].pad||[]);for(const o of cs){if(D[tileOf(o)]<0)bad.push(k+'到不了');if(G.route.seg[tileOf(o)]!==k)bad.push(k+'段錯')}}const F=G.tasks.map(t=>G.route.d[tileOf(t)]);R.push([MAPK,bad.join(),F.join('/')+' 全長 '+G.route.D+' 偏離 '+Math.max(...G.tasks.map(t=>G.route.off[tileOf(t)]))])}return R})()""")
+    bad=[x for x in r if x[1]];ok('24 場：任務都在對的段、一開始就能走到任何地方',not bad,bad[:3] or [x[2] for x in r[:6]])
+    r=await t.evaluate(E1,"(()=>{"+SET+"""const R={};setup();const S=sciOf(),A=men();
+const x2=G.mis[2].obj[0],x3=G.mis[3].obj[0];G.mis[2]={t:'king',obj:[x2],parts:[]};/* 破解 */G.mis[0]={t:'hack',obj:G.mis[0].obj.slice(0,1),parts:[]};const t0=mainObj();put(S,t0);run(5);R.alone=+t0.prog.toFixed(2);const h=A[1];put(h,t0,20);aiMan=u=>{u.dir={x:0,y:0};u.working=u===h};run(5);R.help=+(t0.prog-R.alone).toFixed(2);aiMan=u=>{u.dir={x:0,y:0};u.working=false};S.hitT=G.time;const p0=t0.prog;run(.5);R.bitten=t0.prog===p0;
+const gone=A[2];gone.state='gone';t0.prog=.999;run(1.5);R.sec=G.sec;R.back=gone.state==='gone';
+/* 開關 */G.mis[1]={t:'sw',obj:[G.mis[1].obj[0],x3],parts:[]};const w1=G.tasks[G.mis[1].obj[0]],w2=G.tasks[G.mis[1].obj[1]];put(A[0],w1);put(A[1],w2);aiMan=u=>{u.dir={x:0,y:0};u.working=u===A[0]||u===A[1]};run(3);R.sw=[w1.prog>0,w2.prog>0];w1.prog=w2.prog=.999;run(.3);R.sec2=G.sec;aiMan=u=>{u.dir={x:0,y:0};u.working=false};
+/* 殭屍王 */const kt=G.tasks[x2];put(S,kt);run(.2);R.king=!!G.king;run(2);R.lock=kt.prog===0;const k=G.king;hitZ(k,1e5,0,0,A[0]);run(.5);R.free=kt.prog>0&&!G.king;
+/* 撤離 */G.sec=4;const e=mainObj(),pd=G.mis[4].pad;put(S,e);e.prog=.999;run(.2);R.call=G.evT>50;G.evT=.1;run(.3);R.heli=G.heli>0;run(2.5);for(const u of G.humans)put(u,pd,(u.i%3-1)*14);run(.6);R.win=[G.win,G.saved,G.over];return R})()""")
+    ok('破解：有人幫忙比較快、被咬會中斷',r['help']>r['alone'] and r['bitten'],r);ok('換段、死掉的人不會回來',r['sec']==1 and r['back']);ok('兩個開關',r['sw']==[True,True] and r['sec2']==2,r);ok('殭屍王倒下才能採樣',r['king'] and r['lock'] and r['free']);ok('直升機、撤離成功',r['call'] and r['heli'] and r['win'][0] and r['win'][1]>=6)
+    r=await t.evaluate(E1,"(()=>{"+SET+"""const R={};setup();const S=sciOf(),A=men(),u=A[0];let s=null;for(const r of rooms)if([-4,-3,-2,-1,0,1,2,3,4].every(i=>grid[r.cy][r.cx+i]===0)){s=r;break}for(const o of G.humans){o.x=T*2;o.y=T*2;o.inv=99}const cx=(s.cx-3)*T,cy=s.cy*T+16;u.x=cx;u.y=cy;u.aim=0;u.inv=0;const Z=(n,d)=>{G.zs=[];for(let i=0;i<n;i++)G.zs.push(mkZ('w',cx+d*T+(i%3)*12,cy+(i%2)*10-5,{hp:10,mh:10,sp:0,cd:99}))},hp=()=>G.zs.reduce((a,z)=>a+Math.max(0,z.hp),0);
+for(const k of GEARS){u.gear=k;u.gcd=0;u.aimD=4*T;u.hp=k==='bandage'?5:20;G.gz=[];Z(6,4);const a=hp(),x0=G.zs[0].x;const did=useGear(u),cd=u.gcd;run(k==='decoy'?7.5:3);R[k]=[did,cd===GEAR[k].cd,k==='bandage'?u.hp:a-hp()]}
+/* 鐵絲網要踩上去 */u.gear='wire';u.gcd=0;G.gz=[];useGear(u);const g=G.gz[0];G.zs=[mkZ('w',g.x,g.y,{hp:10,mh:10,sp:0,cd:99})];run(3);R.wire[2]=10-(G.zs[0]?G.zs[0].hp:0);
+/* 倒地、救人、救不回來 */G.zs=[];G.gz=[];hurt(u,99,S);R.down=u.state;const m=A[1];m.x=u.x+20;m.y=u.y;aiMan=o=>{o.dir={x:0,y:0};o.working=o===m};run(3);R.up=[u.state,m.saves];aiMan=o=>{o.dir={x:0,y:0};o.working=false};u.inv=0;hurt(u,99,S);run(36);R.gone=u.state;S.inv=0;hurt(S,999,u);R.sd=S.state;run(26);R.lose=[G.over,G.win,G.why];return R})()""")
+    ok('六種裝備都有用、用完進冷卻',all(r[k][0] and r[k][1] and r[k][2]>0 for k in('grenade','molotov','turret','decoy','wire')) and r['bandage'][2]==9,{k:r[k] for k in list(r)[:6]});ok('倒地、救起、救不回來',r['down']=='down' and r['up']==['alive',1] and r['gone']=='gone');ok('研究員沒救到就失敗',r['sd']=='down' and r['lose']==[True,False,'sci']);await t.close()
+    async def mk(n):
+      g=await (await b.new_context(viewport={'width':1180,'height':664})).new_page();g.on('pageerror',lambda e:print(n,'ERR',str(e)[:400]));g.on('console',lambda m:print(n,'console',m.text[:300]) if m.type=='error' and 'WebSocket' not in m.text and 'net::' not in m.text else None);await g.goto('file:///home/claude/mini-games/test/test.html');await g.fill('#name',n);return g
+    H=await mk('大冰');G=await mk('朋友');f=lambda P:P.frames[-1];w=H.wait_for_timeout;h=lambda c:f(H).evaluate(E1,c);g=lambda c:f(G).evaluate(E1,c)
+    await H.click('#btnHost');await w(1500);await f(H).dispatch_event('#gameTabs button[data-k=escort]','click');await w(1500);code=await f(H).inner_text('#lobCode');await G.fill('#code',code);await G.click('#btnJoin');await G.wait_for_selector('#gameFrame',timeout=45000);await w(1800)
+    await f(G).click('#picks button[data-k=turret]');await f(H).click('#picks button[data-k=grenade]');await w(500);await H.screenshot(path='out/esc_lobby.png');ok('名單看得到對方的裝備','自動砲塔' in await f(H).inner_text('#lobList') and '手榴彈' in await f(G).inner_text('#lobList'))
+    await f(G).click('#goBtn');await w(400);await f(H).click('#goBtn');await w(4500);ok('兩邊的裝備、武器編號一樣',await h('GEARS.join()+WK.join()+ZKS.join()')==await g('GEARS.join()+WK.join()+ZKS.join()'));ok('朋友帶的是自己選的',await g('G.player.gear')=='turret' and await h('G.player.gear')=='grenade')
+    await h("for(const u of G.humans){u.maxHp=u.hp=9999}for(let i=0;i<90;i++){const p=spotZ(6,40);if(p)G.zs.push(mkZ(rollZ(),p.x,p.y))}G.hot=true;0");await h("window.__by=0;window.__n=0;snapMsg=(o=>(...a)=>{const m=o(...a);window.__by+=JSON.stringify(m).length;window.__n++;return m})(snapMsg);0");await w(5000)
+    n=await h("[G.zs.length,window.__by,window.__n]");print('   殭屍',n[0],'隻，每秒',round(n[1]/5/1024,1),'KB／人，每秒',n[2]/5,'次');ok('流量在範圍內',n[1]/5/1024<90)
+    a=json.loads(await h("JSON.stringify(G.zs.map(z=>[z.id,z.x,z.y]))"));c={x[0]:x for x in json.loads(await g("JSON.stringify(G.zs.map(z=>[z.id,z.x,z.y]))"))};hit=[abs(x[1]-c[x[0]][1])+abs(x[2]-c[x[0]][2]) for x in a if x[0] in c];ok('朋友看到的殭屍一致',len(hit)>len(a)*.8 and sorted(hit)[len(hit)//2]<40,f'{len(hit)}/{len(a)}，差 {sorted(hit)[len(hit)//2]:.0f}px')
+    F="G.humans.find(u=>u.pid&&u.pid!=='host')";await h(F+".gcd=0;0");await w(200);await G.keyboard.press('Space');t1=[]
+    for _ in range(8):
+      await w(250);t1.append([await h("G.gz.some(q=>q.k==='turret')"),await g("G.gz.some(q=>q.k==='turret')"),await h('('+F+').gcd.toFixed(1)+" "+('+F+').state+" "+('+F+').stun')])
+      if t1[-1][0] and t1[-1][1]:break
+    ok('朋友架砲塔，兩邊都看到',t1[-1][0] and t1[-1][1],f'等 {len(t1)*.25} 秒 {t1[-1]}');await G.keyboard.press('q');await w(400);ok('朋友叫研究員停下',await h('G.stay') and await g('G.stay'));await G.keyboard.press('q')
+    await G.mouse.move(900,332);await G.mouse.down();await w(1500);await G.mouse.up();ok('朋友開槍',await h(F+'.sl[0].a')<15);await H.screenshot(path='out/esc_h.png');await G.screenshot(path='out/esc_g.png')
+    await h("nextSec();0");await w(500);ok('換段同步',await g('G.sec')==1);await h(F+".maxHp=20;"+F+".hp=1;"+F+".inv=0;for(const o of G.humans)if(o.ai){o.gcd=99;o.x=T*2;o.y=T*2;o.path=[]}hurt("+F+",99,sciOf());0");s0=await h(F+'.state');await w(300);ok('朋友倒地',s0=='down' and await g('G.player.state')=='down',[s0,await g('G.player.state'),await h(F+'.hp+" "+'+F+'.saves')]);await G.screenshot(path='out/esc_down.png')
+    # 朋友死掉 → 選殭屍王 → 走路、咬人、出招、被打倒 → 再選
+    await h("aiSci=aiMan=u=>{u.dir={x:0,y:0}};zWant=()=>0;G.zs=[];G.king=null;G.kAt=0;"+F+".t=.01;0");await w(1200);ok('朋友沒救到就死了，跳出選單',await g('G.player.state')=='gone' and await f(G).is_visible('#kpick'));await G.screenshot(path='out/esc_pick.png')
+    await f(G).click('#kpick button[data-k=hunter]');await w(900);ok('變成獵王，兩邊一致',await h(F+'.state')=='king' and await g('G.player.state')=='king' and await h('G.zs.some(z=>z.own&&z.kt==="hunter")') and await g('G.zs.some(z=>z.own===G.player)'))
+    x0=await h('(u=>[u.x,u.y])('+F+')')
+    for k in 'dsaw': await G.keyboard.down(k);await w(500);await G.keyboard.up(k);
+    x1=await h('(z=>[z.x,z.y])(G.zs.find(z=>z.own))');gx=await g('[G.player.x,G.player.y]');ok('朋友控制得動、位置一致',abs(x1[0]-gx[0])+abs(x1[1]-gx[1])<12,[x0,x1,gx])
+    async def near(d):
+      await h("(()=>{const u="+F+",S=sciOf(),A=G.cells;for(const o of G.humans)if(o.ai&&!o.sci){const p=cellXY(A[0]);o.x=p.x;o.y=p.y}S.hp=S.maxHp=40;S.inv=0;S.stun=0;for(let n=0;n<4000;n++){const p=cellXY(pick(A)),a=Math.random()*6.28,x=p.x+Math.cos(a)*%d,y=p.y+Math.sin(a)*%d;if(dist(p,cellXY(A[0]))>9*T&&!collideW(x,y,12)&&clearLine(x,y,p.x,p.y,11)){S.x=p.x;S.y=p.y;u.x=x;u.y=y;u.tp++;return}}})()"%(d,d));await w(500)
+      q=await g("(()=>{const S=sciOf(),P=G.player;return Math.atan2(S.y-P.y,S.x-P.x)})()");await G.mouse.move(590+math.cos(q)*120,332+math.sin(q)*120);await w(250)
+    await near(30)
+    await G.screenshot(path='out/esc_king_g.png');await H.screenshot(path='out/esc_king_h.png');await G.mouse.down();await w(900);await G.mouse.up();ok('左鍵咬得到研究員',await h('sciOf().hp')<40,await h('sciOf().hp'))
+    await near(110);hp=await h('sciOf().hp');p0=await g('[G.player.x,G.player.y]');await h("G.zs.find(z=>z.own).sk=0;sciOf().inv=0;0");await w(150);await G.keyboard.press('Space');await w(300);wd=await g('G.player.wind');await w(1100);p1=await g('[G.player.x,G.player.y]');hh=await h('(u=>[u.x,u.y])('+F+')');ok('空白衝撞：有前搖、真的衝、兩邊位置一致',wd>0 and math.dist(p0,p1)>50 and math.dist(p1,hh)<14 and await h('sciOf().hp')==37,[wd,p0,p1,hh,hp,await h('sciOf().hp')])
+    await h("hitZ(G.zs.find(z=>z.own),9999,0,0,G.player);0");await w(500);ok('被打倒，要等一下',await g('G.player.state')=='gone' and await g('G.player.rs')>10);await f(G).click('#kpick button[data-k=toxic]');await w(200);ok('可以先選好','毒王' in await f(G).inner_text('#hint'),await f(G).inner_text('#hint'));await h(F+".rs=.1;0");await w(900);ok('時間到自動出場',await g('KTS[G.player.ki]')=='toxic')
+    await h("lose('sci');0");await w(3200);ok('一起進結算',await f(G).is_visible('#end') and '研究員死了' in await f(G).inner_text('#endS') and '殭屍方獲勝' in await f(G).inner_text('#endT') and '護送失敗' in await f(H).inner_text('#endT'));await G.screenshot(path='out/esc_end.png');await b.close()
+asyncio.run(main())

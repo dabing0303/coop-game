@@ -61,4 +61,4 @@ function drawMini(){const sc=8,MW=W*sc,MH=H*sc;if(mini.width!==MW){mini.width=MW
   if(v)miniMe(mx,v,sc,f,time)}
 function beginView(){G.snapT=0;SEL=0;viewStart();
   if(G.time>WAKE+1){addLog(G.watch?'中途進來，先觀戰':'重新連上了，繼續','#5dff9a',1);return}
-  if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);addLog(`手槍子彈無限，走過去撿更好的槍。${atkKey()}攻擊，滾輪或數字鍵換格子`,'#ffb347',1)}
+  if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);addLog(isTouch?'走過去撿槍，按住「開槍」會自動瞄準看得到的敵人':`手槍子彈無限，走過去撿更好的槍。${atkKey()}攻擊，滾輪或數字鍵換格子`,'#ffb347',1)}

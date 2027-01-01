@@ -1,7 +1,7 @@
 /* ========== 躲鬼任務：規則 ==========
    所有角色都放在 G.humans（人 kind 'h'、鬼 kind 'g'），G.ghosts 永遠是空的。
    人的 state：alive 自由、caught 剛被抓住、jail 在牢裡。hide 是躲在第幾個櫃子（-1 沒躲） */
-const HV=6.8,GV=8,CONE=1.15,H_SP=120,G_WALK=84,G_RUN=150,RUN_T=5.5,TIRE_T=3,CATCH_T=1.5,CARRY_K=.72,BREATH=12;
+const HV=HUM.run,GV=8,CONE=1.15,H_SP=HUM.sp,G_WALK=78,G_RUN=140,RUN_T=5.5,TIRE_T=3,CATCH_T=1.5,CARRY_K=.72,BREATH=12;
 const LEVER_ON=5,COFFIN_T=9,SMOKE={r:2.2,t:7},CHARM={r:5.5,t:4},SHOE_T=3.5;
 const isH=u=>u.kind==='h',free=u=>u.kind==='h'&&u.state==='alive',runners=()=>G.humans.filter(isH),foes=()=>G.humans.filter(u=>u.kind==='g');
 const uVis=u=>isH(u)?(u.hide>=0?3.2:HV):GV+.3*pw('g','vis');

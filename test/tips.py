@@ -2,7 +2,7 @@
 import asyncio,os
 from playwright.async_api import async_playwright
 def ok(n,c,x=''):print('OK ' if c else 'ERR',n,x)
-KS={'ghost':["newGame('h','archer')","newGame('h','stunt')","newGame('h','monitor')","newGame('g','spider');G.player.drain=50","newGame('g','mother')"],'zombie':["newGame();G.player.sl=[{k:'shotgun',a:5},{k:'bat',a:0},{k:'med',a:0},null]","window.__kt='hook';newGame();G.player.kind='z';G.player.king=true;G.player.kt='hook'"],'hide':["newGame()","newGame();G.player.item=Object.keys(ITM)[0]"],'war':["newGame();G.player.sl=[pistolNew(),{k:'sniper',a:5},{k:'rifle',a:9},null]"],'escort':["newGame();G.player.sl=[pistolNew(),{k:'mg',a:99},{k:'med',a:0},null]"]}
+KS={'ghost':["newGame('h','archer')","newGame('h','stunt')","newGame('h','monitor')","newGame('g','spider');G.player.drain=50","newGame('g','mother')"],'zombie':["newGame();G.player.sl=[{k:'shotgun',a:5},{k:'bat',a:0},{k:'med',a:0},null]","window.__kt='hook';newGame();G.player.kind='z';G.player.king=true;G.player.kt='hook'"],'hide':["newGame()","newGame();G.player.item=Object.keys(ITM)[0]"],'war':["newGame();G.player.sl=[pistolNew(),{k:'sniper',a:5},{k:'rifle',a:9},null]"],'escort':["newGame();die(G.player);G.time=5;zField();toKing(G.player,'hook')","newGame();G.player.sl=[pistolNew(),{k:'mg',a:99},{k:'med',a:0},null]"]}
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')

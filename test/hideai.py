@@ -2,7 +2,7 @@
 import asyncio,sys,json
 from collections import defaultdict
 from playwright.async_api import async_playwright
-JS="""c=>window.__E(`(()=>{CONF=okConf({...defConf(),...${c}});newGame();G.player.ai=true;const S={m:[],grab:0,hides:0,resc:0,found:0};let t=0,k='',w=0,l=0,ph={},ps={};
+JS="""c=>window.__E(`(()=>{CONF=okConf({...defConf(),...${c}});readLocal=()=>{};newGame();G.player.ai=true;const S={m:[],grab:0,hides:0,resc:0,found:0};let t=0,k='',w=0,l=0,ph={},ps={};
 while(G.running&&t<1200){update(.04);t+=.04;if(G.won>w||G.lost>l){S.m.push([G.last.k,G.last.ok]);w=G.won;l=G.lost}for(const u of G.humans){if(u.kind==='g')continue;if(u.hide>=0&&!(ph[u.i]>=0))S.hides++;if(u.state==='caught'&&ps[u.i]!=='caught'){S.grab++;if(ph[u.i]>=0)S.found++}if(u.state==='alive'&&ps[u.i]==='jail')S.resc++;ph[u.i]=u.hide;ps[u.i]=u.state}}
 S.win=G.win;S.t=G.time;S.end=!G.running;S.foe=G.humans.filter(u=>u.kind==='g').length;S.jail=G.humans.filter(u=>u.state==='jail').length;return S})()`)"""
 async def main():

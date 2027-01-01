@@ -28,14 +28,18 @@ function moveEnt(e,dx,dy,sp,dt){const len=Math.hypot(dx,dy);if(len<.05)return;co
     const c=wallTouch(e.x+dx*s,e.y+dy*s,e.r);
     if(c&&c.corner){const d=-c.ny*dx+c.nx*dy;if(Math.abs(d)>.04){const k=Math.sign(d)*Math.max(Math.abs(d),.55)*s,x=e.x-c.ny*k,y=e.y+c.nx*k;if(!hit(x,y)){e.x=x;e.y=y;continue}if(!hit(x+c.nx*c.pen,y+c.ny*c.pen)){e.x=x+c.nx*c.pen;e.y=y+c.ny*c.pen;continue}}}
     /* 車頭、木馬、碰碰車：沿著邊緣繞過去 */
-    const q=ride&&rideTouch(e.x+dx*s,e.y+dy*s,e.r);if(q&&dx*q.nx+dy*q.ny<-.15){const d=-q.ny*dx+q.nx*dy,k=(d<0?-1:1)*Math.max(Math.abs(d),.6)*s,x=e.x-q.ny*k,y=e.y+q.nx*k;if(!hit(x,y)){e.x=x;e.y=y;continue}}
+    const q=ride&&rideTouch(e.x+dx*s,e.y+dy*s,e.r);if(q&&dx*q.nx+dy*q.ny<-.15){const d=-q.ny*dx+q.nx*dy;/* 幾乎正對中心：選定一邊就繞到底，不然會左右來回卡住 */const g=Math.abs(d)<.6&&G.time<(e.rkT||0)?e.rk:d<0?-1:1;e.rk=g;e.rkT=G.time+.5;const k=g*Math.max(Math.abs(d),.6)*s,x=e.x-q.ny*k,y=e.y+q.nx*k;if(!hit(x,y)){e.x=x;e.y=y;continue}}
     const nx=e.x+dx*s;if(!hit(nx,e.y))e.x=nx;else if(Math.abs(dy)<.3){const a=e.y+2,b=e.y-2;if(!hit(nx,a))e.y=a;else if(!hit(nx,b))e.y=b}
     const ny=e.y+dy*s;if(!hit(e.x,ny))e.y=ny;else if(Math.abs(dx)<.3){const a=e.x+2,b=e.x-2;if(!hit(a,ny))e.x=a;else if(!hit(b,ny))e.x=b}}
   e.face=Math.atan2(dy,dx)}
-function followPath(e){
+function followPath(e){if(e.det){const D=e.det;if(G.time<D.t&&D.path.length){const k=e.path;e.path=D.path;e.det=null;const d=followPath(e);D.path=e.path;e.path=k;e.det=D;return d}e.det=null;e.think=0}
   if(!e.path||!e.path.length)return{x:0,y:0};
   while(e.path.length){const c=e.path[0],cx=(c%W)*T+T/2,cy=((c/W)|0)*T+T/2;if(Math.hypot(cx-e.x,cy-e.y)<8)e.path.shift();else break}
   if(!e.path.length)return{x:0,y:0};
-  for(let k=Math.min(4,e.path.length-1);k>0;k--){const c=e.path[k],cx=(c%W)*T+T/2,cy=((c/W)|0)*T+T/2;if(clearLine(e.x,e.y,cx,cy,e.r)){e.path.splice(0,k);break}}
+  for(let k=Math.min(4,e.path.length-1);k>0;k--){const c=e.path[k],cx=(c%W)*T+T/2,cy=((c/W)|0)*T+T/2;if(clearLine(e.x,e.y,cx,cy,e.r)&&rideLine(e.x,e.y,cx,cy,e.r)){e.path.splice(0,k);break}}
   const c=e.path[0];return{x:(c%W)*T+T/2-e.x,y:((c/W)|0)*T+T/2-e.y}}
-function stuckCheck(e,dt){e.stuckT+=dt;if(e.stuckT>.7){if(Math.hypot(e.x-e.lx,e.y-e.ly)<4&&e.path&&e.path.length&&!e.working){e.nudgeT=.25;const a=Math.random()*6.28;e.nudgeDir={x:Math.cos(a),y:Math.sin(a)};e.think=0}e.stuckT=0;e.lx=e.x;e.ly=e.y}}
+/* 想去遠處卻在原地打轉超過 4 秒（例如夾在兩台碰碰車中間）：先繞去旁邊幾格外，再重新找路 */
+function detour(e){const n=e.path&&e.path.length&&!e.working&&e.path[e.path.length-1];if(!n&&n!==0||Math.hypot((n%W)*T+16-e.x,((n/W)|0)*T+16-e.y)<2.5*T){e.dtT=G.time;return}
+  if(e.dtX==null||Math.hypot(e.x-e.dtX,e.y-e.dtY)>1.4*T){e.dtX=e.x;e.dtY=e.y;e.dtT=G.time;return}if(!(G.time-e.dtT>4))return;
+  const sd=bfs(tIdx(e.x,e.y)),L=[];for(let c=0;c<W*H;c++)if(sd[c]>=4&&sd[c]<=8)L.push(c);e.dtT=G.time;e.dtX=null;if(L.length)e.det={t:G.time+2.6,path:buildPath(sd,pick(L))}}
+function stuckCheck(e,dt){e.stuckT+=dt;if(e.stuckT>.7){detour(e);if(Math.hypot(e.x-e.lx,e.y-e.ly)<4&&e.path&&e.path.length&&!e.working){e.nudgeT=.25;const a=Math.random()*6.28;e.nudgeDir={x:Math.cos(a),y:Math.sin(a)};e.think=0}e.stuckT=0;e.lx=e.x;e.ly=e.y}}

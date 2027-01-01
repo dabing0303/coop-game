@@ -7,7 +7,7 @@ async def main():
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')
     async def run(n):
       g=await b.new_page(); err=[]; g.on('pageerror',lambda e:err.append(str(e)[:200])); await g.goto('file:///home/claude/mini-games/test/ghost.html'); await g.evaluate("()=>{window.requestAnimationFrame=()=>0}"); out=[]
-      for _ in range(n): out.append(await g.evaluate("""()=>window.__E(`(()=>{CONF=okConf(defConf());newGame('h');G.player.ai=true;const cast0=castDouble;let t=0,db=0,pop=0,seen=new Set();while(G.running&&t<900){update(.04);t+=.04;for(const d of G.doubles)if(!seen.has(d)){seen.add(d);db++}}for(const d of seen)if(d.life>0&&d.state==='gone')pop++;return{win:G.escaped>=WIN_ESC,h:G.humans.map(h=>[h.cls,h.state==='escaped',h.hitsTaken]),g:G.ghosts.map(g=>[g.cls,g.drain]),db,pop,web:G.trapN||0,hit:G.trapHit||0}})()`)"""))
+      for _ in range(n): out.append(await g.evaluate("""()=>window.__E(`(()=>{CONF=okConf(defConf());readLocal=()=>{};newGame('h');G.player.ai=true;const cast0=castDouble;let t=0,db=0,pop=0,seen=new Set();while(G.running&&t<900){update(.04);t+=.04;for(const d of G.doubles)if(!seen.has(d)){seen.add(d);db++}}for(const d of seen)if(d.life>0&&d.state==='gone')pop++;return{win:G.escaped>=WIN_ESC,h:G.humans.map(h=>[h.cls,h.state==='escaped',h.hitsTaken]),g:G.ghosts.map(g=>[g.cls,g.drain]),db,pop,web:G.trapN||0,hit:G.trapHit||0}})()`)"""))
       return out,err
     r=await asyncio.gather(*[run(N//K) for _ in range(K)]); R=sum((x[0] for x in r),[]); print('錯誤',sum((x[1] for x in r),[])[:3]); print(f"共 {len(R)} 場，人類勝 {sum(x['win'] for x in R)/len(R)*100:.0f}%")
     C=collections.defaultdict(list); H=collections.defaultdict(list); W=collections.defaultdict(list); D=collections.defaultdict(list)
