@@ -2,7 +2,7 @@
    所有角色都放在 G.humans（人類 kind 'h'、殭屍 kind 'z'），G.ghosts 永遠是空的，這樣連線與畫圖的共用程式可以直接沿用。
    min：屍母召喚的殭屍，用完就消失（平常是 gone，冒出來時是 rise）。
    state：alive 活著、turning 剛被咬死正在變、corpse 殭屍屍體、gone 出局、escaped 逃出去 */
-const HV=HUM.run,ZV=8.5,H_SP=HUM.sp,Z_SP=130,H_HP=HUM.hp,Z_HP=5,TURN_T=3,REVIVE_T=1.4,REVIVE_R=46;
+const HV=HUM.run,ZV=9.5,H_SP=HUM.sp,Z_SP=130,H_HP=HUM.hp,Z_HP=5,TURN_T=3,REVIVE_T=1.4,REVIVE_R=46;
 const BITE={dmg:3,reach:15},zDmg=z=>z.king?kBite(z):z.min?MIN.bite:BITE.dmg;
 const LUNGE={cd:6,t:.32,mul:3,windAI:.38},SENSE={t:4};
 const WPN={
@@ -14,14 +14,14 @@ const isH=u=>u.kind==='h',armed=u=>u.sl.some(s=>s&&isGun(s.k)&&s.a>0);
 const living=k=>G.humans.filter(u=>u.kind===k&&u.state==='alive');
 const uVis=u=>isH(u)?HV:ZV+(u.king?1:0)+.2*pw('g','vis');
 const uSp=u=>{if(u.state!=='alive'||u.stun>0||G.time<(isH(u)?WAKE:GRACE))return 0;
-  if(isH(u))return H_SP*(1+.015*pw('h','sp'))*(u.adr>0?1.35:1)*(u.slowH>0?.55:1)*(u.useT>0?.5:1)*(u.cdT>0&&isGun((held(u)||{}).k)?.82:1);
+  if(isH(u))return H_SP*(1+.015*pw('h','sp'))*(u.adr>0?1.35:1)*(u.slowH>0?.55:1)*(u.useT>0?.5:1)*(u.rlT>0?.85:1)*(u.cdT>0&&isGun((held(u)||{}).k)?.82:1);
   return(u.king?kSp(u):Z_SP*(nearMother(u)?1.16:1))*(u.hid>0?VEIL.sp:1)*(u.qW>0?QUAKE.walk:1)*(1+.015*pw('g','sp'))*(G.time>TIME_LIMIT-60?1.08:1)*(u.slowT>0?u.king?kSlow(u):.55:1)*(u.rec>0?.45:1)*(u.biW>0?u.king?1.1:u.ai?.6:.9:1)*(u.lungeW>0?.35:1)*(u.lungeT>0?LUNGE.mul:1)*(u.ai&&G.time<u.noteT?.6:1)};
 const spdDir=u=>u.lungeT>0?{x:Math.cos(u.lungeA),y:Math.sin(u.lungeA)}:u.dir;
 
 
 /* ---------- 開局 ---------- */
 function mkUnit(i,o){return{kind:'h',i,king:false,cls:'archer',name:'路人',pid:null,rem:false,tp:0,color:COLORS[i],x:0,y:0,r:10,hp:H_HP,maxHp:H_HP,state:'alive',ai:true,sl:[null,null,null,null],sel:0,
-  dir:{x:0,y:0},face:Math.PI/2,aim:Math.PI/2,t:0,rv:0,cdT:0,swT:0,sw:0,useT:0,inv:0,adr:0,stun:0,slowT:0,rec:0,biW:0,lungeT:0,lungeA:0,lungeW:0,lungeCd:2,senseCd:4,hurtFx:0,stag:0,kt:'',pois:0,slowH:0,hid:0,rvl:0,qW:0,kills:0,bites:0,
+  dir:{x:0,y:0},face:Math.PI/2,aim:Math.PI/2,t:0,rv:0,cdT:0,swT:0,rlT:0,sw:0,useT:0,inv:0,adr:0,stun:0,slowT:0,rec:0,biW:0,lungeT:0,lungeA:0,lungeW:0,lungeCd:2,senseCd:4,hurtFx:0,stag:0,kt:'',pois:0,slowH:0,hid:0,rvl:0,qW:0,kills:0,bites:0,
   path:[],think:Math.random()*.2,lx:0,ly:0,stuckT:0,nudgeT:0,working:false,noteT:0,sawT:-9,noPick:0,...o}}
 /* 候選名單＝房主指定的＋自願的；'ai' 代表指定由 AI 當 */
 const pool=()=>[...(KINGS.includes('ai')?['ai']:[]),...PL.filter(p=>p.want||KINGS.includes(p.id)).map(p=>p.id)];
@@ -58,17 +58,17 @@ function hurtZ(z,d,a,kn,stun,by){
   z.hp-=d;ft(z.x+(Math.random()-.5)*14,z.y-26,'-'+d,'#d6f0a0');if(stun)z.stun=Math.max(z.stun,stun);
   if(z.hp<=0&&z.min){z.hp=0;snd('thud',z,9);return minionGone(z)}
   if(z.hp<=0){z.hp=0;z.state='corpse';z.t=CORPSE_T;z.rv=0;z.stun=z.biW=z.lungeT=z.lungeW=0;z.dir={x:0,y:0};z.tgt=null;if(by){by.kills++;if(!by.ai||!z.ai)addLog(`${by.name} 打倒了 ${z.name}`,'#b6e08a',1)}fxP(z.x,z.y,{n:16,c:'#5f8a3a',sp:130,life:.6,sz:3,add:false,g:180});snd('thud',z,9)}}
-function fire(u,press){if(u.cdT>0||u.useT>0||u.swT>0)return;const s=held(u),W0=WPN[s?s.k:'fist'];
+function fire(u,press){if(u.cdT>0||u.useT>0||u.swT>0)return;const s=held(u),W0=WPN[s?s.k:'fist'];if(loading(u))return;
   if(W0.heal){if(!press)return;if(u.hp>=u.maxHp){if(!u.ai)ft(u.x,u.y-30,'血量已滿','#aaa');return}u.useT=W0.use;return}
   if(W0.melee){u.cdT=W0.cd;u.swT=.09;u.sw=.2;snd('swish',u,5);return}
   if(s.a<=0){if(press){u.cdT=.25;snd('click',u,1);if(!u.ai)ft(u.x,u.y-30,'沒子彈了','#ff8ca0')}return}
-  s.a--;u.cdT=W0.cd;u.sw=.12;const hits=new Map();
+  if(!useAmmo(u,s))return;u.cdT=W0.cd;u.sw=.12;const hits=new Map();
   for(let p=0;p<(W0.pel||1);p++){const a=u.aim+(Math.random()-.5)*2*W0.spread,c=Math.cos(a),n=Math.sin(a);let D=cast(u.x,u.y,a,W0.range*T,opaque,new Set()),b=null;
     for(const z of G.humans){if(z.kind!=='z'||z.state!=='alive')continue;for(const[x,y]of spots(u,z)){const al=(x-u.x)*c+(y-u.y)*n;if(al>0&&al<D&&Math.abs((x-u.x)*n-(y-u.y)*c)<z.r+4){D=al;b=z}}}
     gunLine(u,s.k,u.aim,u.x+c*D,u.y+n*D,W0.c);if(b){const h=hits.get(b)||[0,a];h[0]+=W0.dmg;hits.set(b,h)}else fxP(u.x+c*D,u.y+n*D,{n:3,c:'#d8c8a8',sp:70,life:.25,sz:1.6})}
   for(const[z,[d,a]]of hits)hurtZ(z,d,a,W0.knock*Math.max(1,d/W0.dmg*.7),0,u);
   fxP(...muzzle(u,s.k,u.aim),{n:6,c:'#ffe6a0',a:u.aim,spread:.6,sp:200,life:.14,sz:2.6});shakeFor(s.k==='shotgun'?.45:.2,u);
-  snd('gun_'+s.k,u,W0.noise);noise(u.x,u.y,W0.noise)}
+  snd('gun_'+s.k,u,W0.noise);noise(u.x,u.y,W0.noise);autoLoad(u,s)}
 function strike(u){const s=held(u),W0=WPN[s&&WPN[s.k].melee?s.k:'fist'],c=Math.cos(u.aim),n=Math.sin(u.aim);let b=null,bd=1e9;      // 正前方直刺
   for(const z of G.humans){if(z.kind!=='z'||z.state!=='alive')continue;for(const[x,y]of spots(u,z)){const al=(x-u.x)*c+(y-u.y)*n;if(al>-4&&al<u.r+W0.reach+z.r&&Math.abs((x-u.x)*n-(y-u.y)*c)<z.r+6&&al<bd&&los(u.x,u.y,z.x,z.y)){bd=al;b=z}}}
   if(b){hurtZ(b,W0.dmg,u.aim,W0.knock,W0.stun||0,u);snd('thud',u,6)}}
@@ -94,9 +94,9 @@ function openExit(){const c=shuffle(G.exitCands.slice()),out=[];while(out.length
 function step(dt){STEP_DT=dt;G.time+=dt;if(G.kingU&&G.time>=GRACE)reveal();trailStep();unstack(dt);const E=G.humans;for(const u of E)if(u.rem){u.rx=u.x;u.ry=u.y}
   G.senseT=Math.max(0,G.senseT-dt);for(const p of G.pings)p.age+=dt;G.pings=G.pings.filter(p=>p.age<1.6);
   for(const u of E){if(u.useT>0&&(held(u)||{}).k!=='med')u.useT=0;      // 換了武器就不包了，馬上可以開槍
-    for(const k of['cdT','useT','inv','adr','stun','slowT','rec','lungeCd','senseCd','hurtFx','sw','slowH','hid','rvl','qW'])if(u[k]>0){const was=u[k];u[k]=Math.max(0,u[k]-dt);if(k==='qW'&&u.qW===0&&was>0&&u.state==='alive'&&u.stun<=0)windDone(u);
-        if(k==='useT'&&u.useT===0&&was>0&&u.state==='alive'){const s=held(u);if(s&&s.k==='med'){const a=Math.min(WPN.med.heal,u.maxHp-u.hp);u.hp+=a;u.pois=0;u.sl[u.sel]=null;ft(u.x,u.y-30,'+'+a,'#5dff9a');fxP(u.x,u.y,{n:12,c:'#5dff9a',sh:'plus',sp:40,up:50,life:1,sz:3,jit:18,drag:1});sfx(u,5,520,780,.2,.06)}}}
-    u.stag=Math.max(0,u.stag-dt*1.6);
+    for(const k of['cdT','useT','rlT','inv','adr','stun','slowT','rec','lungeCd','senseCd','hurtFx','sw','slowH','hid','rvl','qW'])if(u[k]>0){const was=u[k];u[k]=Math.max(0,u[k]-dt);if(k==='qW'&&u.qW===0&&was>0&&u.state==='alive'&&u.stun<=0)windDone(u);
+        if(k==='useT'&&u.useT===0&&was>0&&u.state==='alive')medDone(u)}
+    if(isH(u))rlTick(u);u.stag=Math.max(0,u.stag-dt*1.6);
     if(u.state==='turning'){u.t-=dt;if(u.t<=0)becomeZ(u);continue}
     if(u.state==='corpse'){u.t-=dt;if(u.t<=0)rise(u);continue}
     if(u.state==='rise'){u.t-=dt;if(Math.random()<dt*24)fxP(u.x,u.y+6,{c:'#7a6450',sh:'smoke',add:false,up:26,sp:34,life:.6,sz:3,grow:6,jit:16});if(u.t<=0){u.state='alive';u.t=MIN.life;u.cdT=.4;snd('groan',u,9)}continue}
@@ -111,7 +111,7 @@ function step(dt){STEP_DT=dt;G.time+=dt;if(G.kingU&&G.time>=GRACE)reveal();trail
     if(u.ai&&isH(u)&&!u.working)dodge(u,G.traps.length?[...G.mush,...G.traps]:G.mush,(h,m)=>m.owner?seesWeb(h,m):seesMush(h,m));
     if(u.ai&&!u.working&&u.lungeT<=0&&!giveWay(u,dt))apart(u,!isH(u)&&u.tgt?26:44);
     if(!u.rem){const sp=uSp(u),d=spdDir(u);if(sp>0&&!u.working){const f=u.face;moveEnt(u,d.x,d.y,sp,dt);if(!u.ai||u.aimOn)u.face=f}}
-    if(isH(u)){for(const it of G.items)if(Math.hypot(it.x-u.x,it.y-u.y)<PICK_R&&!(it.by===u.i&&G.time<it.bt)&&takeItem(u,it))break;
+    if(isH(u)){pickUp(u,it=>takeItem(u,it));
       if(G.exitOpen&&G.exits.some(e=>dist(u,e)<20)){fxP(u.x,u.y,{n:30,c:'#b8ffcf',sp:20,up:220,life:1.2,sz:2.5,jit:20,drag:.5});fxRing(u.x,u.y,50,'#5dff9a',.9,4);fell(u);u.state='escaped';u.working=false;G.escaped++;addLog(`${u.name} 逃出去了！`,'#5dff9a',1);sfx(null,0,660,990,.25,.07)}}
     if(u.king&&u.stun<=0){let c=null,cd=REVIVE_R;for(const q of E)if(q.state==='corpse'){const d=dist(u,q);if(d<cd){cd=d;c=q}}if(c){c.rv+=dt/kRev(u);c.rvT=G.time;if(Math.random()<dt*20)fxP(c.x,c.y,{c:'#8fd05a',up:50,sp:20,life:.7,sz:2.4,jit:20});
         if(c.rv>=1){rise(c);if(!c.ai||!u.ai)addLog(`${kOf(u).name}復活了 ${c.name}`,'#b6f06a',1,'z')}}}}

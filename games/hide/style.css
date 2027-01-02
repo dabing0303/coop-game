@@ -1,5 +1,5 @@
 /* ---------- 躲鬼任務 ---------- */
-body.aim canvas#c{cursor:none}.hud.box,#hudR{pointer-events:none}
+.hud.box,#hudR{pointer-events:none}
 #sideSeg{grid-template-columns:1fr}
 #hudC .mt{display:flex;justify-content:space-between;gap:18px;align-items:baseline}#hudC .mt b{font-size:17px;font-weight:900;color:var(--mc)}#hudC .mh{font-size:13px;color:#d8d0e4;margin-top:4px}
 #hudC .mb{height:5px;background:#3a3344;margin-top:7px}#hudC .mb i{display:block;height:100%;background:var(--mc)}

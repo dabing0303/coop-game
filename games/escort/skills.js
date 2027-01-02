@@ -92,16 +92,14 @@ function dropAt(k,x,y){if(collideW(x,y,6)){const c=tIdx(x,y),q=G.cells.reduce((a
 /* 一條射線打到哪些殭屍，由近到遠 */
 function rayZ(x,y,a,D,old){const c=Math.cos(a),n=Math.sin(a),L=[];for(const z of G.zs){if(z.hp<=0)continue;const P=old&&z.tr?[[z.x,z.y],...z.tr]:[[z.x,z.y]];for(const[zx,zy]of P){const X=zx-x,Y=zy-y,al=X*c+Y*n;if(al>0&&al<D&&Math.abs(X*n-Y*c)<z.r+3){L.push([al,z]);break}}}return L.sort((p,q)=>p[0]-q[0])}
 function shoot(u,a,k,range,dmg,kn,pierce,old){const D=cast(u.x,u.y,a,range*T,opaque,new Set()),L=rayZ(u.x,u.y,a,D,old);let left=pierce,end=D,h=0;for(const[al,z]of L){hitZ(z,dmg,a,kn,u);h=z.kt?2:1;if(left--<=0){end=al;break}}return[u.x+Math.cos(a)*end,u.y+Math.sin(a)*end,h]}
-function fire(u,press){if(u.carry||u.cdT>0||u.useT>0||u.stun>0)return;const s=held(u);if(!s||u.rlT>0&&s.k==='pistol')return;const W0=WPN[s.k];
+function fire(u,press){if(u.carry||u.cdT>0||u.useT>0||u.stun>0)return;const s=held(u);if(!s||loading(u))return;const W0=WPN[s.k];
   if(W0.heal){if(!press)return;if(u.hp>=u.maxHp&&!(u.pois>0)){if(!u.ai)ft(u.x,u.y-30,'血量已滿','#aaa');return}u.useT=W0.use;return}
-  if(s.a<=0&&s.k==='pistol')return reload(u);
+  if(s.a<=0&&WPN[s.k].inf)return reload(u);
   if(s.a<=0){if(press){u.cdT=.25;snd('click',u,1);if(!u.ai)ft(u.x,u.y-30,'沒子彈了','#ff8ca0')}return}
-  s.a--;u.cdT=W0.cd;u.sw=.12;const P=[];for(let p=0;p<(W0.pel||1);p++)P.push(shoot(u,u.aim+(Math.random()-.5)*2*W0.spread,s.k,W0.range,W0.dmg,W0.knock,W0.pierce||0,u.rem));
-  emitShot(u,s.k,P,u.aim);if(s.k==='shotgun'||s.k==='sniper')shakeFor(.3,u);if(s.a<=0&&s.k==='pistol')reload(u)}
+  if(!useAmmo(u,s))return;u.cdT=W0.cd;u.sw=.12;const P=[];for(let p=0;p<(W0.pel||1);p++)P.push(shoot(u,u.aim+(Math.random()-.5)*2*W0.spread,s.k,W0.range,W0.dmg,W0.knock,W0.pierce||0,u.rem));
+  emitShot(u,s.k,P,u.aim);if(s.k==='shotgun'||s.k==='sniper')shakeFor(.3,u);autoLoad(u,s)}
 const SHK=[...Object.keys(WPN),'turret'];
 function emitShot(u,k,P,a){shotFx(u,k,P,a);if(REC)EV.push(['q',Math.round(u.x),Math.round(u.y),SHK.indexOf(k),P.map(([x,y,h])=>[Math.round(x),Math.round(y),h]),F2(a)])}
-function reload(u){const s=u.sl[0];if(!s||u.rlT>0||s.a>=WPN.pistol.ammo||u.useT>0)return;u.sel=0;u.rlT=WPN.pistol.rl;snd('reload',u,4)}
-function wear(u,it){if(u.arm>WPN.armor.arm-3)return false;u.arm=WPN.armor.arm;ft(u.x,u.y-30,'防彈衣 +'+u.arm,WPN.armor.c);fxRing(u.x,u.y,26,WPN.armor.c,.4,3);G.items=G.items.filter(x=>x!==it);sfx(u,0,420,700,.12,.05);return true}
 /* ---------- 裝備 ---------- */
 function useGear(u){const k=u.gear,q=GEAR[k];if(!q||u.gcd>0||u.stun>0||u.carry||!alive(u)||u.sci)return false;const a=u.aim;let x=u.x,y=u.y;
   if(q.fly){const D=clamp(u.aimD||q.far*T,24,q.far*T),d=Math.min(D,cast(u.x,u.y,a,D,opaque,new Set())-8);x+=Math.cos(a)*d;y+=Math.sin(a)*d;const f=.2+d/520;G.gz.push({k,x,y,x0:u.x,y0:u.y,f,f0:f,t:q.t||.55,by:u.i,tk:0});snd('swish',u,6)}

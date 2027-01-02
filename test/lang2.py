@@ -15,7 +15,7 @@ async def main():
     ok('朋友的名字不翻',('朋友' in await T(H,'#lobList')))
     await f(G).click('#goBtn');await w(400);await f(H).click('#goBtn');await w(7000)
     await h("REC=true;addLog('大型任務算 2 個','#fff',1);REC=false;0");await w(400);x,y=(await T(H,'#log')).split('\\n')[0],(await T(G,'#log')).split('\\n')[0];ok('同一則訊息各看各的',x.startswith('Big task') and y.startswith('大型任務'),x+' / '+y)
-    await f(G).click('#gearBtn');await f(G).click('.useg button[data-v=en]');await w(300);t=await T(G,'#hudC');ok('朋友遊戲中切英文',not CJK.search(t),t.replace('\n',' ')[:50]);await f(G).click('.useg button[data-v="1.3"]');await w(200);await G.screenshot(path='out/l2_g.png')
+    await f(G).click('#gearBtn');await f(G).click('#setN [data-p=scr]');await f(G).click('.useg button[data-v=en]');await w(300);t=await T(G,'#hudC');ok('朋友遊戲中切英文',not CJK.search(t),t.replace('\n',' ')[:50]);await f(G).click('.useg button[data-v="1.3"]');await w(200);await G.screenshot(path='out/l2_g.png')
     await f(G).click('.useg button[data-v=zh]');await w(300);t=await T(G,'#hudC')+await T(G,'#setM');ok('切回中文',not re.search('Tasks|Settings|Escaped|Volume',t),t.replace('\n',' ')[:60])
     ok('規則切回中文',not re.search('[a-z]{5}',await f(G).evaluate("()=>[...document.querySelectorAll('.rp li')].map(e=>e.textContent).join()")))
     ok('外殼跟著換',await G.inner_text('#newsBtn')=='更新公告' or await G.evaluate("document.querySelector('#newsBtn').textContent")=='更新公告')

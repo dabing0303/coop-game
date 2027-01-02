@@ -13,9 +13,7 @@ function snapMsg(slow){const m={t:'s',n:F2(G.time),g:[G.done,G.escaped,G.dead,F2
   if(slow){m.T=G.tasks.map(t=>[F2(t.prog*100)/100,t.done?1:0,F2(t.lost||0),F2(Math.max(0,t.sabCd||0)),F2(t.sabFx||0)]);m.I=G.items.map(i=>[i.tx,i.ty,ITEM_KEYS.indexOf(i.type)]);m.gr=G.graves.map(q=>[R1(q.x),R1(q.y),q.color])}
   m.C=G.cargos.map(c=>[CS.indexOf(c.state),R1(c.x),R1(c.y),c.carrier?c.carrier.i:-1]);EV=[];return m}
 /* 主機收到朋友的操作 */
-function applyIn(id,m){const e=[...G.humans,...G.ghosts].find(q=>q.pid===id);if(!e||e.ai)return;const I=e.in||(e.in=blankIn()),n=v=>Number.isFinite(+v)?+v:0;
-  I.d={x:clamp(n(m.d[0]),-1,1),y:clamp(n(m.d[1]),-1,1)};I.e=!!m.e;for(const k of m.p||'')if(k in I)I[k]=1;if(m.a!=null)I.a=n(m.a);if(m.r)e.aimD=clamp(n(m.r),0,999);e.auto=!!m.au;e.face=n(m.f);
-  if(m.tp===e.tp&&(e.kind==='g'||e.state==='alive')&&!(e.kind==='g'&&G.time<GRACE))moveIn(e,m)}
+function applyIn(id,m){const e=hostIn(id,m,'ESFQRA');if(!e)return;if(m.a!=null)e.in.a=numOf(m.a);e.auto=!!m.au;e.face=e.aim;if(m.tp===e.tp&&(e.kind==='g'||e.state==='alive')&&!(e.kind==='g'&&G.time<GRACE))moveIn(e,m)}
 /* 朋友端：用主機給的資料重建同一個 G，畫面程式完全共用 */
 function buildReplica(m){readMap(m);renderMap();
   const base={dir:{x:0,y:0},face:0,path:[],tp:0,buf:[]};
@@ -27,7 +25,7 @@ function buildReplica(m){readMap(m);renderMap();
   applyConf(G.conf=m.c);G.time=m.n||0;if(m.x){G.exits=m.x;G.exitOpen=true}
   beginView();return true}
 function applySnap(m){if(!G||!G.remote)return;const P=G.player,at=srcTime(G,m.n*1000,performance.now());G.time=m.n;[G.done,G.escaped,G.dead,G.flareT,G.flareFx]=m.g;G.flareP=m.g[5]?{x:m.g[5][0],y:m.g[5][1]}:null;G.revealT=m.g[6];
-  const put=(e,a)=>{if(e===P){if(a[5]!==e.tp||e.state!=='alive'&&e.kind==='h'){e.tp=a[5];e.x=a[0];e.y=a[1]}}else{const l=e.buf[e.buf.length-1];if(l&&a[5]!==e.tp)e.buf.length=0;e.tp=a[5];e.buf.push([at,a[0],a[1],a[2]]);if(e.buf.length>12)e.buf.shift();e.dir={x:a[3],y:a[4]}}};
+  const put=(e,a)=>putUnit(e,a,at,e.state!=='alive'&&e.kind==='h');
   m.H.forEach((a,i)=>{const h=G.humans[i];h.state=ST[a[6]];put(h,a);if(h!==P||h.state!=='alive'){h.working=!!(a[7]&1);h.reviving=!!(a[7]&2)}h.item=a[8]?ITEM_KEYS[a[8]-1]:null;HF.forEach((k,j)=>h[k]=a[9+j]);h.carry=null;h.blinkFx=null});
   m.Q.forEach((a,i)=>{const g=G.ghosts[i];put(g,a);GF.forEach((k,j)=>g[k]=a[6+j]);g.repelFx=null});
   for(const [i,x,y,age] of m.bl)G.humans[i].blinkFx={x,y,age};for(const [i,x,y,age] of m.rp)G.ghosts[i].repelFx={x,y,age};
@@ -42,7 +40,6 @@ function clientTick(dt){const P=G.player,I=readLocal();G.time+=dt;for(const i of
   const ahead=P.kind==='h'&&P.state==='alive';followAll(dt,e=>ahead&&e.kind==='g'&&e.stun<=0);
   if(P.kind==='g'||P.state==='alive'){P.dir=I.d;
     if(P.kind==='h'&&G.time>=WAKE){const dn=nearDowned(P),tk=nearTask(P);P.reviving=!!(dn&&I.e&&!P.carry);P.working=!P.reviving&&!P.carry&&!!(tk&&I.e)}
-    let rem=dt;while(rem>1e-4){const s=Math.min(.02,rem);rem-=s;const sp=P.kind==='h'?humSp(P):ghoSp(P);if(sp>0)moveEnt(P,P.dir.x,P.dir.y,sp,s)}
+    walkOwn(P,dt,()=>[P.dir.x,P.dir.y,P.kind==='h'?humSp(P):ghoSp(P)]);
     P.stillT=Math.hypot(I.d.x,I.d.y)>.1||P.working?0:P.stillT}
-  const p=['E','S','F','Q','R','A'].filter(k=>I[k]).join('');inT-=dt;
-  if(p||inT<=0){inT=.045;toHost({t:'in',c:Math.round(performance.now()),x:R1(P.x),y:R1(P.y),f:F2(P.face),tp:P.tp,d:[F2(I.d.x),F2(I.d.y)],e:I.e?1:0,p,a:I.a,r:I.S&&P.kind==='g'?Math.round(P.aimD||0):0,au:P.auto?1:0});doneIn(I)}}
+  sendIn(I,dt,'ESFQRA',{a:I.a,r:I.S&&P.kind==='g'?Math.round(P.aimD||0):0,au:P.auto?1:0})}

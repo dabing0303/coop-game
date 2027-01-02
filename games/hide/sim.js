@@ -1,7 +1,7 @@
 /* ========== 躲鬼任務：規則 ==========
    所有角色都放在 G.humans（人 kind 'h'、鬼 kind 'g'），G.ghosts 永遠是空的。
    人的 state：alive 自由、caught 剛被抓住、jail 在牢裡。hide 是躲在第幾個櫃子（-1 沒躲） */
-const HV=HUM.run,GV=8,CONE=1.15,H_SP=HUM.sp,G_WALK=78,G_RUN=140,RUN_T=5.5,TIRE_T=3,CATCH_T=1.5,CARRY_K=.72,BREATH=12;
+const HV=HUM.run,GV=7.5,H_SP=HUM.sp,G_WALK=78,G_RUN=140,RUN_T=5.5,TIRE_T=3,CATCH_T=1.5,CARRY_K=.72,BREATH=12;
 const LEVER_ON=5,COFFIN_T=9,SMOKE={r:2.2,t:7},CHARM={r:5.5,t:4},SHOE_T=3.5;
 const isH=u=>u.kind==='h',free=u=>u.kind==='h'&&u.state==='alive',runners=()=>G.humans.filter(isH),foes=()=>G.humans.filter(u=>u.kind==='g');
 const uVis=u=>isH(u)?(u.hide>=0?3.2:HV):GV+.3*pw('g','vis');
@@ -73,7 +73,7 @@ function charmHit(g,u){fxRing(g.x,g.y,50,'#ffe08c',.7,5);fxP(g.x,g.y,{n:20,c:'#f
 /* 煙霧擋視線；貼很近還是看得到 */
 function smoky(x1,y1,x2,y2){for(const s of G.smk){const dx=x2-x1,dy=y2-y1,k=clamp(((s.x-x1)*dx+(s.y-y1)*dy)/(dx*dx+dy*dy||1),0,1);if(Math.hypot(x1+dx*k-s.x,y1+dy*k-s.y)<SMOKE.r*T*.85)return true}return false}
 /* 鬼看得到誰：前方扇形，貼很近時四周都看得到；躲在櫃子裡的看不到 */
-function canSee(g,u){const d=dist(g,u);if(u.hide>=0&&u.hideT>.1||d>uVis(g)*T||d>1.4*T&&angDiff(Math.atan2(u.y-g.y,u.x-g.x),g.face)>CONE)return false;return los(g.x,g.y,u.x,u.y)&&(d<1.1*T||!smoky(g.x,g.y,u.x,u.y))}
+const canSee=(g,u)=>!(u.hide>=0&&u.hideT>.1)&&coneSee(g,u,uVis(g))&&(dist(g,u)<1.1*T||!smoky(g.x,g.y,u.x,u.y));
 function noise(x,y,R){G.pings.push({x,y,R:R*T,age:0});for(const g of foes())if(Math.hypot(g.x-x,g.y-y)<R*T&&!g.tgt&&!g.check)g.heard={x:x+(Math.random()-.5)*70,y:y+(Math.random()-.5)*70,t:G.time}}
 
 /* ---------- 被抓、牢房 ---------- */

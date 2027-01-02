@@ -24,7 +24,7 @@ const KT={
   hunter:{name:'獵王',hp:52,sp:99,dmg:2,r:14,scale:1.5,cd:4.5,wind:.55,skin:'#6f8f4a',eye:'#ff4632',glow:'150,220,70',q:'衝撞',ic:'dash',act:'往游標衝過去，撞到的人扣 3 滴血並彈開',trait:'最快，適合直接衝研究員',warn:'他停下來就是要往前衝，往旁邊閃'}};
 const kOf=o=>KT[o.kt]||KT.hunter,KTS=Object.keys(KT);
 /* 難度：n 殭屍數量、sp 速度、king 王的血量 */
-const HX=[{n:.65,sp:.92,king:.7},{n:1,sp:1,king:1},{n:1.35,sp:1.08,king:1.3}];
+const HX=[{n:.65,sp:.92,king:.7},{n:.94,sp:1,king:1},{n:1.24,sp:1.08,king:1.3}];
 const ZMAX=110;      // 同時在場最多幾隻（再多朋友的網路和舊電腦會吃力）；總數沒有上限
 /* ---------- 每一段的任務。obj 是要用的物件外型（engine/tasks.js 的 TOBJ）、sec 要做幾秒、n 幾個、hide 不畫物件 ---------- */
 const MIS={

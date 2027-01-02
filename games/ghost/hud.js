@@ -2,14 +2,13 @@ Object.assign(IC,{call:IC.rise,cam:'M3 6h11v3l6-3v9l-6-3v2H3zM8 14h2l4 8h-2.5L9 
 /* 格子的說明：[特性, 技能]，跟待機室用同一份文字 */
 const hTip=P=>CLS[P.cls].desc.split('。'+SKN[P.skill]+'：');
 const gTip=(g,id)=>id==='dash'?SKG_DESC[gC(g).skill]:id==='sense'?'看穿所有人的位置，隱身和站著不動的人除外。':'嚇到身邊 5 格內的人，變慢 2.5 秒。';
-function specBar(){const on=G.spectate&&G.running;$('spec').style.display=on?'flex':'none';$('hudL').style.display=on?'none':'flex';if(!on)return;
-  const e=camTarget(),l=specList(),hu=e.kind==='h',st=hu?(e.state==='downed'?`<em class="bad">倒地 ${Math.ceil(e.downT)} 秒</em>`:`<em>${e.hp} / ${e.maxHp} 血</em>`):`<em class="bad">已吸 ${e.drain} 血</em>`;
-  setHTML($('specWho'),`<span class="sp">${hu?manImg(e.cls,e.color):ghoImg(e.cls)}</span><span class="st"><b${e.ai?'':' class="p"'}>${esc(e.name&&hu||!e.ai?e.name:'鬼')}</b>${hu?CLS[e.cls].name:gC(e).name}${st}</span><small>${G.specI+1} / ${l.length}</small>`)}
+const uImg=e=>e.kind==='h'?manImg(e.cls,e.color):ghoImg(e.cls);
+const specBar=()=>specPut(G.spectate,e=>e.kind==='h'?CLS[e.cls].name+(e.state==='downed'?`<em class="bad">倒地 ${Math.ceil(e.downT)} 秒</em>`:`<em>${e.hp} / ${e.maxHp} 血</em>`):gC(e).name+`<em class="bad">已吸 ${e.drain} 血</em>`,null,e=>e.name&&e.kind==='h'||!e.ai?e.name:'鬼');
 function moments(P){const f=G.mo||(G.mo={ex:G.exitOpen,wa:false,dn:{}}),hu=G.role==='h';
   if(G.exitOpen&&!f.ex){f.ex=true;ban('出口開啟！',hu?'跟著綠色箭頭逃出去。鬼現在看得到所有人':'攔住他們！你看得到所有人的位置','#5dff9a')}
   if(!f.wa&&G.time>TIME_LIMIT-60){f.wa=true;ban('剩下 1 分鐘','時間快到了，鬼變得更兇猛','#ff3b55')}
   if(hu)for(const h of G.humans){const d=h.state==='downed';if(d&&!f.dn[h.i]&&(h===P||!h.ai))ban(h===P?'你倒地了':h.name+' 倒地了',h===P?'撐住，等隊友來救':`${downMax(h)} 秒內救起他`,'#ff3b55');f.dn[h.i]=d}}
-function clsPic(cls,color){const id=cls+color;if(PIC[id])return PIC[id];const c=document.createElement('canvas');c.width=c.height=112;const m=c.getContext('2d');m.scale(3.500,3.500);m.translate(16,22);body(m,{cls,color,fx:.45,fy:.6,ph:0});return PIC[id]=c.toDataURL()}
+function clsPic(cls,color){const id=cls+color;return figPic(id,m=>body(m,{cls,color,fx:.45,fy:.6,ph:0}))}
 const manImg=(cls,color)=>`<img src="${clsPic(cls,color)}" alt="">`;
 function hud(){
   const P=G.player,g=G.role==='g'?G.player:G.ghosts[0];let L='';
@@ -30,7 +29,7 @@ function hud(){
       slot({key:atkKey(),ic:'claw',name:'揮爪',tip:`抓中扣 ${gDmg(g)} 滴血，並吸血成長。直接撞到人也算攻擊。`,cd:g.cdT,max:CLAW.cd,col:'#ff8ca0'})+[[kn('gskill'),sk,SKG[sk],'dash',g.dashCd,dashCd(g)],[kn('sense'),'sense','感知','sense',g.senseCd,senseCd(g)],[kn('howl'),'howl','鬼嚎','howl',g.howlCd,howlCd(g)]].map(([key,ic,name,id,cd,max])=>has(g,id)?slot({key,ic,name,cd,max,tip:gTip(g,id)}):slot({sm:1,on:false,ic:'lock',name,tip:`吸血 ${need(UNLOCK[id])} 才會解鎖\n`+gTip(g,id)})).join('')+
       slot({sm:1,ic:'sab',name:'破壞任務',tip:'經過做到一半的任務會自動破壞，扣掉 10% 進度。',cd:sab,max:SAB_CD,tag:'自動'})+(hasRadar(g)?slot({sm:1,ic:'radar',name:'狩獵本能',tip:`小地圖會顯示 ${RADAR_R} 格內的人。`,cls:'pas'}):'')+(evo(g)?slot({sm:1,ic:'evo',name:'已進化',tip:GEVO[g.cls],cls:'pas'}):'')+'</div>';
   }
-  specBar();if(setHTML($('hudL'),L)||G.spectate!==G.spW){G.spW=G.spectate;const hb=($('hudL').offsetHeight||64)+(G.spectate?26:46);$('hint').style.bottom=hb+'px';$('ff').style.bottom=hb+'px'}
+  specBar();hudPut(L);
   const rem=Math.max(0,TIME_LIMIT-G.time),mm=Math.floor(rem/60),ss=String(Math.floor(rem%60)).padStart(2,'0'),dn=Math.min(G.done,NEED),hu=G.role==='h';
   setHTML($('hudC'),(G.exitOpen?`<div class="ht ex"><b>出口已開啟</b><span class="tm${rem<60?' low':''}">${mm}:${ss}</span></div>`:`<div class="ht"><b>任務 ${dn}<small> / ${NEED}</small></b><span class="tm${rem<60?' low':''}">${mm}:${ss}</span></div><div class="pips" style="--n:${NEED}">${Array.from({length:NEED},(_,i)=>`<i${i<dn?' class="on"':''}></i>`).join('')}</div>`)+
     `<div class="team">${G.humans.map(h=>{const s=h.state==='downed'&&!hu?'alive':h.state;return`<i class="${s}${h===P?' me':!h.ai?' pl':''}" style="--c:${h.color}"></i>`}).join('')}<span>逃脫 ${G.escaped} / ${WIN_ESC}</span></div>`+(G.time<GRACE?`<div class="gr3">鬼將在 ${Math.ceil(GRACE-G.time)} 秒後甦醒</div>`:''));
@@ -52,9 +51,7 @@ function showEnd(){const hw=G.escaped>=WIN_ESC,me=G.role==='h'?hw:!hw;
   $('endT').textContent=(hw?'人類勝利':'鬼獲勝');$('endT').style.color=hw?'#5dff9a':'#ff3b55';
   $('endS').textContent=(me?'你贏了！':'你輸了…')+(G.role==='h'?(G.player.state==='escaped'?` 你的${CLS[G.cls].name}成功逃出去了。`:` 你的${CLS[G.cls].name}沒能逃出去。`):` 你吸取了 ${G.player.drain} 血、擊倒 ${G.player.kills} 人；隊友擊倒 ${G.ghosts.find(q=>q!==G.player).kills} 人。`);
   if(G.diff)$('endS').textContent+=`（強度：${G.diff}）`;
-  $('endStats').innerHTML=`<div><b style="color:#5dff9a">${G.escaped}</b>逃脫</div><div><b style="color:#ff3b55">${G.dead}</b>倒下</div><div><b>${Math.floor(G.time/60)}:${String(Math.floor(G.time%60)).padStart(2,'0')}</b>用時</div>`;
-  $('endTeam').style.gridTemplateColumns=`repeat(${clamp(Math.ceil(G.humans.length/2),4,G.humans.length>16?8:7)},1fr)`;$('endTeam').innerHTML=G.humans.map(h=>`<div class="${h.state==='escaped'?'o':'x'}${h.ai?'':' p'}">${manImg(h.cls,h.color)}<b>${esc(h.name)}</b><br><small>${h.state==='escaped'?'逃脫':'出局'}</small></div>`).join('');$('ban').classList.remove('on');
-  $('end').style.display='grid';$('ff').style.display='none';$('hint').style.display='none';$('spec').style.display='none';$('touch').style.display='none';
-  endButtons();
+  $('endStats').innerHTML=`<div><b style="color:#5dff9a">${G.escaped}</b>逃脫</div><div><b style="color:#ff3b55">${G.dead}</b>倒下</div><div><b>${clockText()}</b>用時</div>`;
+  endPut(clamp(Math.ceil(G.humans.length/2),4,G.humans.length>16?8:7),G.humans.map(h=>`<div class="${h.state==='escaped'?'o':'x'}${h.ai?'':' p'}">${manImg(h.cls,h.color)}<b>${esc(h.name)}</b><br><small>${h.state==='escaped'?'逃脫':'出局'}</small></div>`).join(''));
 }
 $('hudL').addEventListener('click',e=>{if(e.target.closest('[data-act=auto]'))toggleAuto()});

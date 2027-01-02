@@ -12,6 +12,9 @@ function noticed(u,list,busy,alert){const hd=handOf(u),A=u.aware||(u.aware={}),o
   for(const o of list){const id=idOf(o);let a=A[id];if(!a||G.time-a.last>1.5){const back=angDiff(Math.atan2(o.y-u.y,o.x-u.x),u.face)>1.9&&dist(u,o)>2*T;a=A[id]={at:G.time+hd.react*(.8+Math.random()*.5)+(back&&!alert?.35:0)+(busy&&!alert?.2:0),last:0};u.noteT=Math.max(u.noteT||0,a.at)}
     a.last=G.time;if(G.time>=a.at)out.push(o)}
   return out}
+/* 逃跑的人注意追他的人：跟真人一樣，進到 ear(對手) 格內會先聽到心跳、有了警覺，等真的看見 eye(對手) 再慢一小拍就反應；在忙或在背後也不會更慢。
+   ear 要跟畫面上心跳聲的距離一樣 */
+function wary(u,list,eye,ear,busy){const k=handOf(u).react,E=u.eyeT||(u.eyeT={}),out=[];for(const o of noticed(u,list.filter(o=>eye(o)||dist(u,o)<ear(o)*T),busy,true)){const id=idOf(o);if(!eye(o)){delete E[id];continue}E[id]??=G.time+k*(.35+Math.random()*.35);if(G.time>=E[id])out.push(o)}return out}
 /* 眼睛看到的位置比實際慢一點 */
 function sawAt(u,o){const L=o.trail,t=G.time-handOf(u).react*.45;if(!L||!L.length)return o;for(let i=L.length-1;i>=0;i--)if(L[i][0]<=t)return{x:L[i][1],y:L[i][2]};return{x:L[0][1],y:L[0][2]}}
 /* 瞄準誤差：每隔一下手會飄；自己或對方在跑就更不準，盯久了會比較準 */

@@ -25,38 +25,33 @@ function thing(k,x,y,c,time,o,big){const S=spr(k,c,o),n=S.n*(big||1),bob=o||big?
 const bar=(x,y,w,k,c)=>{rc(ctx,'rgba(10,6,12,.9)',x-w/2-1,y-1,w+2,6);rc(ctx,c,x-w/2,y,w*clamp(k,0,1),4)};
 const label=(t,x,y,c,s=11)=>{ctx.font=`bold ${s}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeStyle='rgba(10,6,12,.85)';ctx.strokeText(t,x,y);ctx.fillStyle=c;ctx.fillText(t,x,y)};
 const noHand={hand(){}},fig=(m,o)=>body(m,{...o,look:o.empty?noHand:null});
-function unitPic(cls,color){const id=cls+color;if(PIC[id])return PIC[id];const c=document.createElement('canvas');c.width=c.height=112;const m=c.getContext('2d');m.scale(3.5,3.5);m.translate(16,22);fig(m,{cls,color,fx:.45,fy:.6,ph:0,empty:true});return PIC[id]=c.toDataURL()}
+function unitPic(cls,color){const id=cls+color;return figPic(id,m=>fig(m,{cls,color,fx:.45,fy:.6,ph:0,empty:true}))}
 const uImg=u=>`<img src="${unitPic(u.cls,u.color)}" alt="">`;
 function drawUnit(u,me,t){ctx.save();ctx.translate(u.x,u.y);const fx=Math.cos(u.face),fy=Math.sin(u.face);
   if(u.kind==='g'){const g=ctx.createRadialGradient(0,0,4,0,0,36);g.addColorStop(0,u.run?'rgba(255,50,70,.4)':'rgba(190,170,230,.25)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(-36,-36,72,72);poly(ctx,[-10,13,-5,10,5,10,10,13,5,16,-5,16],'rgba(0,0,0,.4)');if(u.stun>0)ctx.translate(Math.sin(t*40),0);ctx.scale(1.25,1.25);foeArt(ctx,{fx,fy,t,run:u.run});ctx.scale(.8,.8);
     if(u.run&&u.stun<=0){if(u.tire>0)label('喘氣中',0,-36,'#9fd8f0');else{poly(ctx,[-4,-50,4,-50,2.5,-39,-2.5,-39],'#ff3b55','#1a0508',2);poly(ctx,[-2.5,-36,2.5,-36,2.5,-32,-2.5,-32],'#ff3b55','#1a0508',2)}}
     drawClaw(u,false,1,'#ffb3c0',2.4);if(u.stun>0)label('定住了',0,-36,'#ffe08c');ctx.restore();return}
-  if(u.inv>0&&Math.floor(t*10)%2)ctx.globalAlpha=.5;poly(ctx,[-10,9,-6,5,6,5,10,9,6,13,-6,13],'rgba(0,0,0,.45)');if(me||!u.ai)poly(ctx,[-14,9,-8,3,8,3,14,9,8,15,-8,15],null,me?'#fff':'#7fe0ff',1.8);
+  if(u.inv>0&&Math.floor(t*10)%2)ctx.globalAlpha=.5;poly(ctx,[-10,9,-6,5,6,5,10,9,6,13,-6,13],'rgba(0,0,0,.45)');if(me||!u.ai)poly(ctx,[-14,9,-8,3,8,3,14,9,8,15,-8,15],null,me?'#fff':MATE,me?2.2:1.8);
   const ph=walkPh(u),ly=lying();ctx.save();if(u.state==='caught'){ctx.translate(4+Math.sin(t*36)*1.5,2);ctx.rotate(1.45);fig(ctx,{cls:u.cls,color:u.color,fx:.2,fy:.9,ph:0,empty:true})}else if(ly>0){ctx.translate(5*ly,3*ly);ctx.rotate(1.45*ly);fig(ctx,{cls:u.cls,color:u.color,fx:.2,fy:.9,ph:0,empty:true})}
   else{ctx.translate(0,-Math.abs(Math.sin(ph))*1.5);fig(ctx,{cls:u.cls,color:u.color,fx,fy,ph,empty:!!u.carry})}ctx.restore();ctx.globalAlpha=1;
   if(u.carry){const S=spr('crate','#ffb347');ctx.drawImage(S.a,-24,-58,48,48)}if(u.pc)for(let i=0;i<u.pc;i++)poly(ctx,[-4+i*9-u.pc*4,-26,0+i*9-u.pc*4,-31,4+i*9-u.pc*4,-26,0+i*9-u.pc*4,-22],'#e8c050','#120c14',1);
-  label(u.name,0,u.ai?24:28,me?'#fff':u.ai?'rgba(255,255,255,.8)':'#7fe0ff',u.ai?10:12);ctx.restore()}
+  label(u.name,0,u.ai?24:28,tagCol(me,u.ai),u.ai?10:12);ctx.restore()}
 /* 鬼看得到的範圍：前方扇形，被牆擋住的地方不算 */
-function drawCone(g){const R=uVis(g)*T,p=[g.x,g.y],h=new Set();for(let i=0;i<=22;i++){const a=g.face-CONE+CONE*2*i/22,d=cast(g.x,g.y,a,R,opaque,h);p.push(g.x+Math.cos(a)*d,g.y+Math.sin(a)*d)}const q=ctx.createRadialGradient(g.x,g.y,8,g.x,g.y,R),c=g.run?'255,50,70':'230,200,120';q.addColorStop(0,`rgba(${c},.3)`);q.addColorStop(1,`rgba(${c},.03)`);poly(ctx,p,q)}
+function drawCone(g){const R=uVis(g)*T,p=visPoly(g.x,g.y,R,{face:g.face});const q=ctx.createRadialGradient(g.x,g.y,8,g.x,g.y,R),c=g.run?'255,50,70':'230,200,120';q.addColorStop(0,`rgba(${c},.3)`);q.addColorStop(1,`rgba(${c},.03)`);poly(ctx,p,q)}
 function drawSmoke(s,t){const R=SMOKE.r*T,a=Math.min(1,s.t/1.5,(SMOKE.t-s.t)*3+.2);ctx.save();ctx.translate(s.x,s.y);for(let i=0;i<11;i++){const q=i*2.3+t*(i%2?.3:-.25),d=i?R*.55:0,x=Math.cos(q)*d,y=Math.sin(q)*d*.9,r=R*(.5+.06*Math.sin(t*2+i)),c=ctx.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,`rgba(205,200,215,${.4*a})`);c.addColorStop(1,'rgba(180,175,195,0)');ctx.fillStyle=c;ctx.fillRect(x-r,y-r,r*2,r*2)}ctx.restore()}
 
 /* ---------- 視角：不會出局，永遠看自己。中途進來觀戰的人跟著一個隊友看 ---------- */
 const specList=()=>{const R=runners();return[...R.filter(u=>!u.ai),...R.filter(u=>u.ai)]};
-function specBar(){const on=G.watch&&G.running;$('spec').style.display=on?'flex':'none';if(!on)return;const e=camTarget();$('hudL').style.display='none';
-  setHTML($('specWho'),`<span class="sp">${uImg(e)}</span><span class="st"><b${e.ai?'':' class="p"'}>${esc(e.name)}</b>${e.state==='jail'?'在牢房裡':e.state==='caught'?'被抓住了':e.hide>=0?'躲藏中':'自由'}</span><small>${G.specI+1} / ${specList().length}</small>`)}
+const specBar=()=>specPut(G.watch,e=>e.state==='jail'?'在牢房裡':e.state==='caught'?'被抓住了':e.hide>=0?'躲藏中':'自由');
 /* 目前要去的地方（地圖和箭頭共用）：[x, y, 顏色, 圖示, 完成了嗎] */
 function goals(){const m=G.mis,P=camTarget(),L=[];if(jailed()&&P.state==='alive')L.push([JAIL.lx,JAIL.ly,'#ffd98a','jail']);if(!m)return L;const C=MIS[m.k].c;
   if(m.k==='charm'){if(P.item!=='charm')for(const i of G.items)if(i.k==='charm')L.push([i.x,i.y,C,'charm'])}
   else for(const o of m.obj)if(o.st===0||m.k==='lever')L.push([o.x,o.y,o.st?'#5dff9a':C,m.k,!!o.st]);
   if(m.goal&&(P.carry||P.pc||m.obj.every(o=>o.st)))L.push([m.goal.x,m.goal.y,'#5dff9a','goal']);return L}
-function viewTick(dt){const P=G.player;$('ff').style.display='none';for(const f of G.fts)f.age+=dt;G.fts=G.fts.filter(f=>f.age<1.2);for(const b of G.tr)b.age+=dt;G.tr=G.tr.filter(b=>b.age<.25);G.pulse=Math.max(0,G.pulse-dt*2);G.catchFx=Math.max(0,G.catchFx-dt*1.5);
-  if(free(P)){let d=1e9;for(const g of foes())if(g.stun<=0)d=Math.min(d,dist(P,g));const R=8*T;if(d<R){G.hb-=dt;if(G.hb<=0){G.hb=.3+d/R*.9;G.pulse=1;thump(.22*(1-d/R)+.04)}}}}
+function viewTick(dt){const P=G.player;$('ff').style.display='none';fxAge(dt,.25);
+  if(free(P)){let d=1e9;for(const g of foes())if(g.stun<=0)d=Math.min(d,dist(P,g));beat(d,BEAT*T,dt)}}
 function render(time){
-  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050308';ctx.fillRect(0,0,cv.width,cv.height);if(!G)return;
-  const P=camTarget(),vR=uVis(P)*T,mob=document.body.classList.contains('mob'),s=clamp(Math.min(VW/(T*20),VH/(T*(mob?11:13))),.5,1.6)*DPR;
-  G.rendering=true;const rdt=Math.min(.05,Math.max(0,time-(G.lastRT||time)));G.lastRT=time;G.shake=Math.max(0,(G.shake||0)-rdt*2.5);const shk=G.shake*G.shake*9*DPR,ox=cv.width/2-P.x*s+(Math.random()-.5)*shk,oy=cv.height/2-P.y*s+(Math.random()-.5)*shk;G.cam={ox,oy,s};ctx.setTransform(s,0,0,s,ox,oy);
-  drawMap(ox,oy,s)
-  const onScr=(x,y,m)=>{const X=ox+x*s,Y=oy+y*s,M=(m||40)*s;return X>-M&&Y>-M&&X<cv.width+M&&Y<cv.height+M},inView=(x,y,r)=>Math.hypot(P.x-x,P.y-y)<vR+(r||0)&&los(P.x,P.y,x,y),see=u=>u===P||inView(u.x,u.y,u.r)&&(isH(u)||!smoky(P.x,P.y,u.x,u.y)),m=G.mis;
+  const F=frameStart(time,()=>false,camTarget);if(!F)return;const{viewer:P,vR,s,ox,oy,rdt,onScr,inView}=F,see=u=>u===P||inView(u.x,u.y,u.r)&&(isH(u)||!smoky(P.x,P.y,u.x,u.y)),m=G.mis;
   for(const o of CLO)if(o.fx>0&&onScr(o.x,o.y,60)){ctx.save();ctx.translate(o.tx*T,o.ty*T);closetArt(ctx,1);ctx.restore()}
   if(m&&m.goal&&onScr(m.goal.x,m.goal.y,60))thing(m.k==='crate'?'altar':'gate',m.goal.x,m.goal.y,'#5dff9a',time,{st:0},1);
   if(m)for(const o of m.obj){if(!onScr(o.x,o.y,60))continue;if(m.k==='lever'||m.k==='coffin'){thing(m.k,o.x,o.y,o.st?'#5dff9a':MIS[m.k].c,time,{st:o.st,t:time});if(m.k==='lever'&&o.st)bar(o.x,o.y-30,30,o.p/LEVER_ON,'#5dff9a');if(m.k==='coffin'&&o.st!==2&&o.p>0)bar(o.x,o.y-28,34,o.p,'#c58bff')}else if(o.st===0&&(m.k==='crate'||m.k==='piece'))thing(m.k,o.x,o.y,MIS[m.k].c,time)}
@@ -79,16 +74,13 @@ function render(time){
   if(G.time<WAKE){ctx.fillStyle=`rgba(4,2,8,${(.85*(1-G.time/WAKE)).toFixed(3)})`;ctx.fillRect(0,0,cw,ch)}if(P.hide>=0)vig('10,6,14',.75);else if(m&&m.zone&&inZone(P,m.zone))vig('180,0,30',.3+Math.sin(time*6)*.1);const fA=Math.max(G.pulse*.3,G.catchFx*.6);if(fA>0)vig('180,0,30',fA);
   if(!isTouch&&G.running&&!G.watch)crosshair(P.item?ITM[P.item].c:'#fff',5,6)
   if(!G.miniT||time-G.miniT>(NEARBY?.03:.066)||time<G.miniT){G.miniT=time;drawMini()}}
-function drawMini(){const sc=8,MW=W*sc,MH=H*sc;if(mini.width!==MW){mini.width=MW;mini.height=MH}
-  const v=camTarget(),z=NEARBY?2.6*miniK():1,vw=MW/z,vh=MH/z,vx=z>1?clamp(v.x/T*sc-vw/2,0,MW-vw):0,vy=z>1?clamp(v.y/T*sc-vh/2,0,MH-vh):0,f=(z>1?1.5/z:1)*miniF(),edge=(x,y)=>[clamp(x,vx+13*f,vx+vw-13*f),clamp(y,vy+13*f,vy+vh-13*f)],time=G.lastRT||0,m=G.mis;
-  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);miniBack(mx,sc);
-  const Q=(x,y,p,c,o,w)=>poly(mx,p.map((q,i)=>q*f+(i%2?y:x)),c,o,w*f),OL='#0d0814',X=e=>e.x/T*sc,Y=e=>e.y/T*sc,dot=(e,c,r)=>Q(X(e),Y(e),[-r*.5,-r,r*.5,-r,r,-r*.5,r,r*.5,r*.5,r,-r*.5,r,-r,r*.5,-r,-r*.5],c,OL,2);
+function drawMini(){const{sc,f,OL,Q,X,Y,dot,edge,c0:v,time}=miniStart(),m=G.mis;
   if(m&&m.zone){mx.fillStyle=`rgba(255,40,70,${.35+Math.sin(time*5)*.12})`;mx.fillRect(m.zone.x0*sc,m.zone.y0*sc,(m.zone.x1-m.zone.x0+1)*sc,(m.zone.y1-m.zone.y0+1)*sc)}
   if(m&&m.goal){const[x,y]=edge(X(m.goal),Y(m.goal));Q(x,y,[-10,-10,10,-10,10,10,-10,10],'#5dff9a',OL,2)}
   for(const g of goals()){if(g[3]==='goal')continue;const[x,y]=edge(g[0]/T*sc,g[1]/T*sc),r=g[3]==='jail'?9+Math.sin(time*6)*2:10;Q(x,y,[0,-r,r,0,0,r,-r,0],g[2],OL,2)}
   for(const p of G.pings)if(dist(p,v)<12*T){const r=6+p.age*10;Q(X(p),Y(p),[0,-r,r,0,0,r,-r,0],null,`rgba(255,170,110,${1-p.age/1.6})`,2.5)}
-  for(const u of G.humans){if(u===v)continue;if(isH(u))dot(u,u.state==='alive'?u.color:'#77707f',u.ai?6:8);else if(dist(v,u)<uVis(v)*T&&los(v.x,v.y,u.x,u.y)&&!smoky(v.x,v.y,u.x,u.y))Q(X(u),Y(u),[0,-10,10,8,-10,8],'#ff3b55',OL,2)}
+  for(const u of G.humans){if(u===v)continue;if(isH(u))dot(u,u.state==='alive'?u.color:'#77707f',u.ai?6:8);else if(eyeSee(v,u.x,u.y,uVis(v))&&!smoky(v.x,v.y,u.x,u.y))Q(X(u),Y(u),[0,-10,10,8,-10,8],'#ff3b55',OL,2)}
   miniMe(mx,v,sc,f,time)}
 function beginView(){G.snapT=0;viewStart();
-  if(G.time>WAKE+1){addLog(G.watch?'中途進來，先觀戰':'重新連上了，繼續','#5dff9a',1);return}
-  if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);addLog(`按 ${kn('act')} 可以躲進櫃子`,'#ffb347',1);addLog(`一起完成 ${MISN} 個任務就贏`,'#5dff9a',1)}
+  if(rejoined(WAKE+1))return;
+  diffNote();addLog(`按 ${kn('act')} 可以躲進櫃子`,'#ffb347',1);addLog(`一起完成 ${MISN} 個任務就贏`,'#5dff9a',1)}

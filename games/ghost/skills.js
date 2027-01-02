@@ -99,6 +99,8 @@ function pushGhost(h,D,stun,g){const a=Math.atan2(g.y-h.y,g.x-h.x);D*=ccM(g);stu
   for(let m=0;m<D;m+=4){const nx=g.x+Math.cos(a)*4,ny=g.y+Math.sin(a)*4;if(!collideW(nx,ny,g.r)){g.x=nx;g.y=ny}else if(!collideW(nx,g.y,g.r))g.x=nx;else if(!collideW(g.x,ny,g.r))g.y=ny;else break}
   g.stun=Math.max(g.stun,stun);g.dashT=0;g.path=[];g.think=0;g.repelFx={x:h.x,y:h.y,age:0}}
 /* 替身：複製自己，朝 a 方向直直跑。AI 鬼看到分成兩個人時，大約一半會追錯 */
+/* 身後：正在走路就是走路的反方向，站著才看面向 */
+const backOf=h=>(Math.hypot(h.dir.x,h.dir.y)>.1?Math.atan2(h.dir.y,h.dir.x):h.face)+Math.PI;
 function castDouble(h){let a=h.face;if(h.ai||h.auto){const g=nearestGhost(h),my=Math.atan2(h.dir.y,h.dir.x);let bv=-1e9;for(let i=0;i<8;i++){const q=i*Math.PI/4,d=cast(h.x,h.y,q,7*T,opaque,new Set()),v=Math.min(d,5*T)/T+angDiff(q,Math.atan2(g.y-h.y,g.x-h.x))*.8+angDiff(q,my)*.6+Math.random();if(v>bv){bv=v;a=q}}}
   const id=100+h.i,D={...h,i:id,fake:h,hp:h.hp,state:'alive',pid:null,rem:false,in:null,trail:[],aware:null,carry:null,path:[],working:false,reviving:null,inv:0,stealthT:0,boostT:0,leapT:0,chargeT:0,silenceT:0,rootT:0,slow:0,stillT:0,blinkFx:null,face:a,dir:{x:Math.cos(a),y:Math.sin(a)},life:DBL.t+.1*(hLv()-1),wx:h.x,wy:h.y};
   G.doubles=G.doubles.filter(d=>d.fake!==h);G.doubles.push(D);
@@ -151,7 +153,7 @@ function useSkill(h){
   else if(h.skill==='stealth'){h.stealthT=stealthDur();h.skillCd=stealthCd();sfx(h,0,500,250,.3,.06,'triangle')}
   else if(h.skill==='leap'){const g=nearestGhost(h)||G.ghosts[0];let an;
     if(!h.ai&&Math.hypot(h.dir.x,h.dir.y)>.2)an=Math.atan2(h.dir.y,h.dir.x);
-    else if(g.down<=0&&dist(h,g)<9*T)an=Math.atan2(h.y-g.y,h.x-g.x);else an=h.face+Math.PI;
+    else if(g.down<=0&&dist(h,g)<9*T)an=Math.atan2(h.y-g.y,h.x-g.x);else an=backOf(h);
     h.leapDir={x:Math.cos(an),y:Math.sin(an)};h.leapT=LEAP_T;h.inv=Math.max(h.inv,LEAP_T+.1);h.skillCd=leapCd();h.path=[];h.think=LEAP_T;
     if(dist(h,g)<ARROW_RANGE*T&&los(h.x,h.y,g.x,g.y))fireArrow(h,false,g);
     sfx(h,0,400,800,.15,.07,'triangle')}
@@ -161,7 +163,7 @@ function useSkill(h){
   else if(h.skill==='repel'){const R=REPEL_R*T,an=aimAt(h,R);const hit=G.ghosts.filter(g=>inCone(h,g,R,an,SPRAY_HALF));
     if(!impCone(h,R,an,SPRAY_HALF)&&!hit.length){if(!h.ai)ft(h.x,h.y-30,'鬼不在噴霧範圍','#aaa');return false}
     h.face=an;for(const g of hit){pushGhost(h,repelDist()*T,.8,g);ft(g.x,g.y-40,'麻醉！','#ffe08c')}h.skillCd=repelCd();G.flashes.push({x:h.x,y:h.y,age:0,spray:true,R,a:an,half:SPRAY_HALF});fxP(h.x,h.y,{n:22,c:'#c8ffd8',sh:'smoke',add:false,a:an,spread:SPRAY_HALF*2,sp:R*2.2,life:.7,sz:4,grow:12});snd('spray',h,8)}
-  else if(h.skill==='barrier'){const g=nearestGhost(h,7*T);let an=g?Math.atan2(g.y-h.y,g.x-h.x):h.face+Math.PI;let bx=h.x,by=h.y;
+  else if(h.skill==='barrier'){const g=nearestGhost(h,7*T);let an=g?Math.atan2(g.y-h.y,g.x-h.x):backOf(h);let bx=h.x,by=h.y;
     for(let k=0;k<8;k++){const nx=bx+Math.cos(an)*4,ny=by+Math.sin(an)*4;if(collideW(nx,ny,6))break;bx=nx;by=ny}
     G.barriers.push({x:bx,y:by,t:barrierDur(),max:barrierDur()});h.skillCd=barrierCd();snd('board',h,7)}
   else if(h.skill==='flare'){G.flareT=flareDur();G.flareFx=1;G.flareP={x:h.x,y:h.y};h.skillCd=flareCd();h.sprintT=flareDur();for(const o of G.humans)if(o.ai&&o.state==='alive'&&o!==h)o.think=0;

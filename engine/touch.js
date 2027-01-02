@@ -8,6 +8,8 @@ function touchAim(P,dt=1/60){const n=performance.now(),d=P.in.d,mv=Math.hypot(d.
   if(n-TAIM.t>80||TAIM.g!==G){TAIM.t=n;TAIM.g=G;const R=GAME.sight(P)*T;let b=null,bs=1e9;for(const u of GAME.foes(P)){const q=dist(P,u);if(q>R+(u.r||0)||!los(P.x,P.y,u.x,u.y))continue;const s=u===TAIM.u?q*.7:q;if(s<bs){bs=s;b=u}}TAIM.u=b}      // 正在瞄的那個優先，不會兩隻之間一直跳
   const u=TAIM.u;if(!u&&!mv)return;const a=u?Math.atan2(u.y-P.y,u.x-P.x):Math.atan2(d.y,d.x);let k=((a-P.aim)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;if(!Number.isFinite(k))k=0,P.aim=a;const m=TSPIN*dt*1.5;
   P.aim=u?P.aim+clamp(k,-m,m):a;P.aimD=u?dist(P,u):4*T}
+/* 更新準心方向和距離：電腦看滑鼠，手機自動瞄 */
+function aimNow(P){if(isTouch)return touchAim(P);const v=mouseVec();if(v&&v.d>3){P.aim=Math.atan2(v.y,v.x);P.aimD=v.d*DPR/G.cam.s}}
 /* 正在瞄誰：四個角框住 */
 function touchMark(){const u=TAIM.u;if(!u||TAIM.g!==G||!G.cam||!G.running||G.spectate||G.fin)return;const c=G.cam,x=c.ox+u.x*c.s,y=c.oy+u.y*c.s,r=((u.r||11)+9)*c.s;ctx.setTransform(1,0,0,1,x,y);ctx.strokeStyle='#ffd24a';ctx.globalAlpha=.9;ctx.lineWidth=2*DPR;ctx.beginPath();for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){ctx.moveTo(i*r,j*r*.5);ctx.lineTo(i*r,j*r);ctx.lineTo(i*r*.5,j*r)}ctx.stroke();ctx.globalAlpha=1;ctx.setTransform(1,0,0,1,0,0)}
 const TBS=[],TNUB=el('i');

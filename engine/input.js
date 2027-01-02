@@ -24,12 +24,12 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 ACT.mv=['切換移動方式','m','mv'];
 /* 按鍵：每個人自己改，所有遊戲共用一份。遊戲的 ACT 寫 [說明, 哪一組, 用下面哪個鍵] */
 const KEYS={up:['往上','KeyW'],down:['往下','KeyS'],left:['往左','KeyA'],right:['往右','KeyD'],map:['切換地圖範圍','Tab'],mv:['切換移動方式','KeyM'],act:['互動','KeyE'],main:['招牌技能','Space'],sense:['第二招','KeyQ'],howl:['第三招','KeyR'],
-  item:['道具／交換','KeyF'],drop:['丟掉','KeyG'],auto:['技能自動施放','KeyT'],s1:['第 1 格','Digit1'],s2:['第 2 格','Digit2'],s3:['第 3 格','Digit3'],s4:['第 4 格','Digit4']};
+  item:['道具','KeyF'],drop:['丟掉','KeyG'],auto:['技能自動施放','KeyT'],s1:['第 1 格','Digit1'],s2:['第 2 格','Digit2'],s3:['第 3 格','Digit3'],s4:['第 4 格','Digit4']};
 const KIDS=Object.keys(KEYS),KB={},ACTS=Object.keys(ACT),BIND={},normK=c=>c==='ShiftRight'?'ShiftLeft':c==='NumpadEnter'?'Enter':c;
 const KOK=/^(Key[A-Z]|Digit\d|Numpad.+|Space|Tab|ShiftLeft|Enter|Backspace|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash)$/;
 const keysOk=b=>KIDS.every(k=>typeof b[k]==='string'&&KOK.test(b[k]))&&new Set(KIDS.map(k=>b[k])).size===KIDS.length;      // 每個鍵只能有一個用途
 const defKeys=()=>Object.fromEntries(KIDS.map(k=>[k,KEYS[k][1]]));
-function useKeys(b){for(const k of KIDS)KB[k]=b[k];for(const a of ACTS)BIND[a]=KB[ACT[a][2]]}
+function useKeys(b){for(const k of KIDS)KB[k]=b[k];for(const a of ACTS)BIND[a]=KB[ACT[a][2]];BIND.pick=KB.act}      // 撿東西跟互動同一個鍵
 useKeys(defKeys());
 /* 舊版每款各存一份：沒有共用設定時，把這款改過的鍵搬過來 */
 try{let mv=0;const s=localStorage.getItem('gh_keys'),b={...defKeys(),...JSON.parse(s||'{}')};
@@ -40,7 +40,7 @@ const alt=(a,c)=>BIND[a]===KEYS[ACT[a][2]][1]&&!ACTS.some(o=>BIND[o]===c)?c:'';
 const KNAME={Space:'空白',ShiftLeft:'Shift',Enter:'Enter',Backspace:'←刪除',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Backslash:'\\',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/'};
 const codeName=c=>KNAME[c]||(c.startsWith('Numpad')?'數字盤 '+({Add:'+',Subtract:'-',Multiply:'*',Divide:'/',Decimal:'.'}[c.slice(6)]||c.slice(6)):c.replace(/^Key|^Digit/,''));
 /* 手機上沒有按鍵，說明裡改寫按鈕的名字 */
-const TL={act:'互動',use:'道具',item:'道具',drop:'放下',task:'任務',skill:'技能',gskill:'技能',sense:'技能',howl:'鬼嚎',auto:'自動',swap:'交換',reload:'換彈',lunge:'飛撲',left:'',right:'',map:'地圖',...GAME.tl};
+const TL={act:'互動',use:'道具',item:'道具',drop:'放下',task:'任務',skill:'技能',gskill:'技能',sense:'技能',howl:'鬼嚎',auto:'自動',pick:'撿起',reload:'換彈',lunge:'飛撲',left:'',right:'',map:'地圖',...GAME.tl};
 const en18=()=>UI18.lang()==='en',tl=a=>en18()?UI18.tr(TL[a]??''):TL[a]??'',kn=a=>!isTouch||TL[a]==null?codeName(BIND[a]):en18()?tl(a):'「'+tl(a)+'」';
 const keyText=t=>String(t).replace(/\{(\w+)\}/g,(m,a)=>ACT[a]?kn(a):m);
 /* 換鍵：撞到別的用途就互換，不會有動作沒鍵可用 */

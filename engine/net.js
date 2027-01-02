@@ -16,6 +16,18 @@ function draw(t){if(G&&G.fin){render(t);return drawFin()}if(!G||G.remote||G.solo
 const E0=e=>{const p=e.rem&&(e.kind==='g'||e.state==='alive')?remPos(e,50):[e.x,e.y];return[R1(p[0]),R1(p[1]),F2(e.face),F2(e.dir.x),F2(e.dir.y),e.tp]};
 /* 自己馬上動，不等主機；其他人延遲 110ms 補間 */
 let inT=0;
+/* 朋友端送出操作：keys 是這款會用到的一次性按鍵，x 是額外要送的 */
+function sendIn(I,dt,keys,x){const P=G.player,p=[...keys].filter(k=>I[k]).join('');inT-=dt;if(!p&&inT>0)return;inT=.045;
+  toHost({t:'in',c:Math.round(performance.now()),x:R1(P.x),y:R1(P.y),f:F2(P.aim??P.face),tp:P.tp,d:[F2(I.d.x),F2(I.d.y)],e:I.e?1:0,h:I.f?1:0,s:I.s|0,p,...(I.P?{g:1}:{}),...x});doneIn(I)}
+/* 主機收到朋友的操作：檢查過才寫進去。回傳那個人，不能用就是 null */
+const numOf=v=>Number.isFinite(+v)?+v:0;
+function hostIn(id,m,keys){const e=ent2(id);if(!e||e.ai)return null;const I=e.in||(e.in=blankIn()),n=numOf;I.d={x:clamp(n(m.d[0]),-1,1),y:clamp(n(m.d[1]),-1,1)};I.e=!!m.e;I.f=!!m.h;I.P=!!m.g;I.s=clamp(n(m.s)|0,0,3);for(const k of String(m.p||''))if(keys.includes(k))I[k]=1;e.aim=n(m.f);if(m.r)e.aimD=clamp(n(m.r),0,999);return e}
+const ent2=id=>G.humans.find(q=>q.pid===id)||G.ghosts.find(q=>q.pid===id);
+/* 快照裡的位置：自己只有被傳送或 force 時才照主機的，其他人排進補間。是自己就回傳 true */
+function putUnit(u,a,at,force){if(u===G.player){if(a[5]!==u.tp||force){u.tp=a[5];u.x=a[0];u.y=a[1]}return true}
+  const l=u.buf[u.buf.length-1];if(l&&a[5]!==u.tp)u.buf.length=0;u.tp=a[5];u.buf.push([at,a[0],a[1],a[2]]);if(u.buf.length>12)u.buf.shift();u.dir={x:a[3],y:a[4]};return false}
+/* 自己在朋友端馬上走，不等主機。go() 回傳 [往哪 x, y, 速度] */
+function walkOwn(P,dt,go){while(dt>1e-4){const s=Math.min(.02,dt);dt-=s;const[x,y,v]=go(s);if(v>0)moveEnt(P,x,y,v,s)}if(P.aim!=null)P.face=P.aim}
 /* 朋友離開時記住他的選擇；訊息要讓所有人看到 */
 const KEEP={},note=(t,c)=>{const r=REC;REC=!G.solo;addLog(t,c,1);REC=r};
 addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
@@ -35,7 +47,7 @@ addEventListener('message',e=>{if(e.source!==parent)return;const m=e.data;
   else if(m.t==='host'){const q=m.m;
     if(q.t==='lb'){PL=q.ps;CONF=okConf(q.c);SPEC=q.sp==='team'?'team':'all';if(GAME.load)GAME.load(q);PHASE=q.ph;if(PHASE==='lobby'&&G)closeGame();if(!G)renderMenu()}
     else if(q.t==='load'){if(!G||q.r)loadOn()}
-    else if(q.t==='go'){$('rulesM').style.display='none';buildReplica(q);loadDone();if(G&&G.watch){document.body.classList.remove('aim');ban('比賽進行中','你先觀戰，等這場結束就能一起玩','#ffd98a')}}
+    else if(q.t==='go'){$('rulesM').style.display='none';buildReplica(q);loadDone();if(G&&G.watch){ban('比賽進行中','你先觀戰，等這場結束就能一起玩','#ffd98a')}}
     else if(q.t==='s'){applySnap(q);pkSnapIn(q)}
     else if(q.t==='end'&&G){G.running=false;playFin(q.f)}}});
 /* 觀戰的人不在場上，用一個替身當「自己」：什麼都不能做，只負責記位置（聲音遠近） */

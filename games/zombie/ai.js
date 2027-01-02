@@ -9,13 +9,14 @@ function lootWant(u){const gun=u.sl.some(s=>s&&isGun(s.k)),ammo=u.sl.reduce((a,s
     v-=d;if(v>bv){bv=v;b=it}}
   if(b){b.cl=u.i;b.ct=G.time+4}return b}
 function thinkH(u){
-  const zs=noticed(u,G.humans.filter(z=>z.kind==='z'&&z.state==='alive'&&seen(u,z,uVis(u))&&spotted(u,z)),u.working).sort((a,b)=>dist(u,a)-dist(u,b)),z=zs[0];u.tgt=null;u.melee=false;u.flee=false;
+  const zs=wary(u,G.humans.filter(z=>z.kind==='z'&&z.state==='alive'),z=>seen(u,z,uVis(u))&&spotted(u,z),()=>BEAT,u.working).sort((a,b)=>dist(u,a)-dist(u,b)),z=zs[0];u.tgt=null;u.melee=false;u.flee=false;
   if(z){{const d=dist(u,z),gi=bestGun(u,d);u.working=false;
       if(gi>=0){if(u.sel!==gi)u.clickT=G.time+.22;u.sel=gi;u.tgt=z;if(d<4.2*T||zs.length>2||z.king&&d<5*T){u.flee=true;fleeFrom(u,zs)}else u.path=[];return}
       const mi=u.sl.findIndex(s=>s&&WPN[s.k].melee);if(mi>=0&&!z.king&&zs.length===1&&u.hp>=u.maxHp*.5&&d<4*T){u.sel=mi;u.tgt=z;u.melee=true;if(d>40)goTo(u,z.x,z.y);else u.path=[];return}
-      u.flee=true;u.fleeT=G.time+1.2;fleeFrom(u,zs);return}}
+      aiReload(u);u.flee=true;u.fleeT=G.time+1.2;fleeFrom(u,zs);return}}
   else if(G.time<u.fleeT&&u.path.length)return;
   const mi=u.sl.findIndex(s=>s&&s.k==='med');if(mi>=0&&(u.hp<=u.maxHp*.6||u.pois>1.5&&u.hp<=u.pois+1)&&u.useT<=0){u.sel=mi;u.path=[];u.working=false;fire(u,true);return}if(u.useT>0)return;
+  if(!z&&!(G.time<(u.rlW||0))){aiReload(u);u.rlW=G.time+.6}
   if(G.exitOpen){u.working=false;const sd=bfs(tileOf(u)),e=G.exits.slice().sort((a,b)=>sd[a.ty*W+a.tx]-sd[b.ty*W+b.tx])[0];u.path=buildPath(sd,e.ty*W+e.tx);return}
   if(!u.working){const it=lootWant(u);if(it){goTo(u,it.x,it.y);return}}
   let t=u.task;if(!t||t.done){const sd=bfs(tileOf(u));let bv=1e9;t=null;for(const q of G.tasks){if(q.done)continue;const d=sd[tIdx(q.x-(q.big?4:0),q.y-(q.big?4:0))];if(d<0)continue;const n=G.humans.filter(o=>o!==u&&o.task===q&&o.kind==='h'&&o.state==='alive').length,v=d+n*(q.big?7:13)+Math.random()*4;if(v<bv){bv=v;t=q}}u.task=t}
@@ -28,7 +29,7 @@ function aiH(u,dt){u.think-=dt;if(u.think<=0){u.think=.2+Math.random()*.08;think
   if(u.melee&&z&&dist(u,z)<36)u.dir={x:0,y:0}}
 /* ---------- 殭屍 ---------- */
 function thinkZ(u){
-  const vis=noticed(u,G.humans.filter(h=>h.kind==='h'&&h.state==='alive'&&(seen(u,h,uVis(u))||u.king&&G.senseT>0&&dist(u,h)<18*T))).sort((a,b)=>dist(u,a)-(a===u.tgt?50:0)-dist(u,b)+(b===u.tgt?50:0)),h=vis[0];
+  const vis=noticed(u,G.humans.filter(h=>h.kind==='h'&&h.state==='alive'&&(coneSee(u,h,uVis(u))||u.king&&G.senseT>0&&dist(u,h)<18*T))).sort((a,b)=>dist(u,a)-(a===u.tgt?50:0)-dist(u,b)+(b===u.tgt?50:0)),h=vis[0];
   if(u.king&&clickNow(u))kingThink(u,h,vis);
   const cps=u.king?G.humans.filter(c=>c.state==='corpse'):[];
   if(cps.length){const sd=bfs(tileOf(u)),c=cps.map(c=>[sd[tileOf(c)],c]).filter(a=>a[0]>=0&&a[0]*T/kSp(u)<a[1].t).sort((a,b)=>a[0]-b[0])[0];if(c&&c[0]<34&&(!h||dist(u,h)>3*T)){u.tgt=null;if(dist(u,c[1])<REVIVE_R*.7)u.path=[];else u.path=buildPath(sd,tileOf(c[1]));return}}
@@ -47,4 +48,4 @@ function aiZ(u,dt){u.think-=dt;if(u.think<=0){u.think=.16+Math.random()*.06;thin
     else if(d<u.r+h.r+zReach(u)+6&&h.inv<.3&&u.cdT<=0&&u.biW<=0)clawAI(u,h);
     else if(!u.min&&!(u.king&&!kOf(u).lunge)&&u.lungeCd<=0&&u.lungeT<=0&&d>1.6*T&&d<3.6*T&&u.biW<=0&&clearLine(u.x,u.y,h.x,h.y,u.r)){u.lungeW=LUNGE.windAI;u.lungeA=u.aim}
     u.dir=u.path.length?walkAI(u,dt):d>u.r+h.r+2?{x:p.x-u.x,y:p.y-u.y}:{x:0,y:0}}
-  else{u.lungeW=0;u.dir=walkAI(u,dt);if(Math.hypot(u.dir.x,u.dir.y)>.1)u.aim=Math.atan2(u.dir.y,u.dir.x)}}
+  else{u.lungeW=0;u.dir=walkAI(u,dt);if(Math.hypot(u.dir.x,u.dir.y)>.1)u.aim=Math.atan2(u.dir.y,u.dir.x);else u.aim=u.face=u.face+dt*1.6/* 停下來就轉頭找 */}}

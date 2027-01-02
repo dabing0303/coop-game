@@ -1,6 +1,6 @@
 /* ---------- 紅藍對戰 ---------- */
 :root{--blood:#d8443e}
-body.aim canvas#c{cursor:none}.hud.box,#hudR{pointer-events:none}#hudR button,.hud button{pointer-events:auto}
+.hud.box,#hudR{pointer-events:none}#hudR button,.hud button{pointer-events:auto}
 .slot.cur{opacity:1}.slot.cur .sq{border:2px solid #fff;background:rgba(58,49,69,.95)}.slot.dry svg{opacity:.3}.slot .sq s{left:auto;right:-4px;transform:none;font-size:11px}.slots .slot:not(.cur) .sq{border-color:var(--ed)}
 .vit .nm i{font-style:normal}.vit .nx{color:var(--mu)}
 #sideSeg button[data-side=h].on{background:#1d3a63;color:#d6e9ff}#sideSeg button[data-side=g].on{background:#5a1f1c;color:#ffd9d5}
@@ -18,3 +18,38 @@ body.aim canvas#c{cursor:none}.hud.box,#hudR{pointer-events:none}#hudR button,.h
 .vit .arm{font-style:normal;color:#9fd0ff;font-size:15px;margin-left:6px}
 .lrds{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px}.lrds span{color:#ffd98a;font-weight:700;margin-right:auto}.lrds b{min-width:92px;text-align:center;font-weight:700}
 .lrds button{width:26px;height:24px;padding:0;background:#2c2539;color:var(--ink);font-size:16px;font-weight:700;line-height:1;border:0;border-radius:5px;cursor:pointer}.lrds button:hover:not(:disabled){background:#3b324c}.lrds button:disabled{opacity:.35;cursor:default}
+
+#leg i.rk{background:#ffe08c;transform:none;width:11px;height:8px}
+
+/* ---------- 強化亂鬥：選卡 ---------- */
+.lrds.pkr button{width:auto;min-width:52px;padding:0 10px;font-size:14px}.lrds.pkr button.on{background:#ffb347;color:#1c1206}
+#pkp{display:none;position:fixed;z-index:4;justify-items:center;zoom:var(--ui,1);color:var(--ink)}body.fin #pkp{display:none!important}
+#pkp{inset:0;align-content:center;gap:14px;background:rgba(8,5,12,.8);cursor:default}
+#pkp .ph{display:flex;align-items:baseline;gap:12px}#pkp .ph b{font-size:30px;font-weight:900}#pkp .ph em{font-style:normal;font-weight:900;font-size:22px;color:#ffe08c}#pkp .ph small{font-size:14px;color:#ffb0a0}
+#pkp .pt{width:min(560px,80vw);height:5px;background:#2b2536}#pkp .pt i{display:block;height:100%;background:#ffe08c}
+#pkp .pc2{display:flex;gap:14px}
+#pkp button{position:relative;width:206px;min-height:218px;padding:20px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;font:inherit;color:var(--ink);background:#1b1624;border:1px solid #3a3149;border-top:5px solid var(--c);border-radius:5px;cursor:pointer;text-align:center}
+#pkp button:hover:not(.no){background:#272033;border-color:var(--c)}#pkp button.on{background:#2e2539;outline:3px solid var(--c)}#pkp button.no{opacity:.32;cursor:default}
+#pkp .ic{width:68px;height:68px;display:grid;place-items:center;background:rgba(0,0,0,.35);clip-path:polygon(14% 0,86% 0,100% 14%,100% 86%,86% 100%,14% 100%,0 86%,0 14%)}#pkp .ic svg{width:42px;height:42px}#pkp svg,#pkp svg *,.pks svg,.pks svg *{fill:var(--c)!important}
+#pkp button b{font-size:21px;font-weight:900}#pkp button small{text-wrap:balance;font-size:14.5px;line-height:1.5;color:#d8d0e4}#pkp u{position:absolute;left:8px;top:8px;text-decoration:none;font-size:12px;font-weight:900;background:#ffd24a;color:#1c1206;padding:1px 7px;border-radius:3px}
+#pkp button small.el{font-size:12.5px;color:#a79cba;margin-top:auto}body.mob #pkp button small.el{font-size:11px}
+#pkp kbd{position:absolute;right:8px;top:8px;font:900 13px/1 sans-serif;background:#efe9f8;color:#17131f;padding:4px 7px;border-radius:3px}body.tch #pkp kbd{display:none}
+
+#pkp .pf{display:flex;align-items:center;gap:10px;min-height:24px;font-size:14px;color:var(--mu)}
+body.mob #pkp{gap:8px}body.mob #pkp button{width:164px;min-height:0;padding:10px 10px 9px;gap:4px}body.mob #pkp .ic{width:46px;height:46px}body.mob #pkp .ic svg{width:29px;height:29px}body.mob #pkp .ph b{font-size:21px}body.mob #pkp button b{font-size:17px}body.mob #pkp button small{font-size:12.5px}
+/* 已有的強化 */
+.pks{display:flex;gap:4px;flex-wrap:wrap}.pks i{position:relative;width:22px;height:22px;display:grid;place-items:center;background:rgba(18,13,26,.9);border:1px solid var(--c);border-radius:3px}.pks svg{width:14px;height:14px;fill:var(--c)}.pks b{position:absolute;right:-4px;bottom:-5px;font:900 10px/12px sans-serif;background:var(--c);color:#17101c;padding:0 3px;border-radius:2px}
+.vit{position:relative}.vit .pks{position:absolute;left:0;bottom:calc(100% + 6px);width:max-content;max-width:270px}#specWho .pks{max-width:130px}#endTeam .pks{justify-content:center;margin-top:3px;gap:3px}#endTeam .pks i{width:17px;height:17px}#endTeam .pks svg{width:11px;height:11px}
+body.pkon #hudL,body.pkon #log{visibility:hidden}
+
+
+/* 雙方戰況 */
+#brd{display:none;position:fixed;inset:0;z-index:4;grid-template-columns:1fr 250px 1fr;align-items:center;pointer-events:none;zoom:var(--ui,1);color:var(--ink)}body.fin #brd{display:none!important}
+#brd .bt{pointer-events:auto;cursor:default;width:min(430px,38vw);background:rgba(14,10,20,.9);border:1px solid var(--br);border-radius:5px;padding:12px 14px;max-height:88vh;overflow:auto}#brd .h{justify-self:end}#brd .g{justify-self:start}
+#brd h3{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;font-weight:900;margin-bottom:6px}#brd h3 small{font-size:13px;color:var(--mu)}
+#brd .br{display:flex;align-items:center;gap:8px;min-height:36px;padding:3px 6px;border-radius:4px}#brd .br.me{background:rgba(255,255,255,.1)}#brd .br.d{opacity:.4}
+#brd img{width:30px;height:30px}#brd .br span{width:104px;line-height:1.2;white-space:nowrap}#brd .br b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis}#brd .br em{font-style:normal;font-size:12px;color:var(--mu)}
+#brd .pks{flex:1;gap:6px 7px}#brd .pks i{width:25px;height:25px}#brd .pks svg{width:16px;height:16px}#brd .nw{background:var(--c);animation:brdnw .8s ease-in-out 3 alternate}#brd .nw svg,#brd .nw svg *{fill:#14101a!important}#brd .nw b{outline:1px solid #14101a}
+@keyframes brdnw{from{transform:scale(1)}to{transform:scale(1.18)}}@media(prefers-reduced-motion:reduce){#brd .nw{animation:none}}
+#brd .bm{text-align:center}#brd .bm b{display:block;font-size:26px;font-weight:900;text-shadow:0 2px 6px #000}#brd .bm small{font-size:16px;color:#ffe08c;text-shadow:0 1px 4px #000}
+body.mob #brd{grid-template-columns:1fr 120px 1fr}body.mob #brd .bt{padding:6px 8px}body.mob #brd .br{min-height:0;padding:1px 3px;gap:5px}body.mob #brd img{width:20px;height:20px}body.mob #brd .br span{width:78px}body.mob #brd .br b{font-size:12px}body.mob #brd .br em{display:none}body.mob #brd .pks i{width:19px;height:19px}body.mob #brd .pks svg{width:12px;height:12px}body.mob #brd h3{font-size:14px;margin-bottom:2px}body.mob #brd .bm b{font-size:18px}

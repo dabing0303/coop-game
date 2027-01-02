@@ -70,8 +70,8 @@ function step(dt){STEP_DT=dt;G.time+=dt;trailStep();unstack(dt);const E=G.humans
   if(G.kAt&&G.time>G.kAt){G.kAt=0;if(!G.king)spawnKing()}
   for(const u of E){if(u.useT>0&&(held(u)||{}).k!=='med')u.useT=0;      // 換了武器就不包了，馬上可以開槍
     for(const k of['cdT','useT','rlT','inv','stun','hurtFx','sw','gcd','dash','rs'])if(u[k]>0){const was=u[k];u[k]=Math.max(0,u[k]-dt);
-        if(k==='useT'&&u.useT===0&&was>0&&alive(u)){const s=held(u);if(s&&s.k==='med'){const a=Math.min(WPN.med.heal,u.maxHp-u.hp);u.hp+=a;u.pois=0;u.sl[u.sel]=null;ft(u.x,u.y-30,'+'+a,'#5dff9a');fxP(u.x,u.y,{n:12,c:'#5dff9a',sh:'plus',sp:40,up:50,life:1,sz:3,jit:18,drag:1});sfx(u,5,520,780,.2,.06)}}}
-    if(u.rlT>0&&u.sel!==0)u.rlT=0;else if(u.rlT===0&&u.rl0&&u.sl[0]){u.sl[0].a=WPN.pistol.ammo;snd('click',u,3)}u.rl0=u.rlT>0;
+        if(k==='useT'&&u.useT===0&&was>0&&alive(u))medDone(u)}
+    rlTick(u);
     if(u.state==='down'){const L=E.filter(q=>q!==u&&alive(q)&&q.working&&downNear(q)===u);if(L.length){if(u.sv===1)G.hot=true;u.rv+=dt/(u.sv===1?6:DOWN.need)*(1+.4*(L.length-1));if(u.rv>=1){for(const q of L)q.saves++;standUp(u,0);continue}}else u.rv=Math.max(0,u.rv-dt*.3);
       if(!L.length&&u.sv!==1)u.t-=dt;if(u.t<=0){if(u.sci){u.state='gone';return lose('sci')}die(u)}if(u.in)doneIn(u.in);continue}
     if(u.state==='king'){kingU(u,dt);continue}
@@ -81,7 +81,7 @@ function step(dt){STEP_DT=dt;G.time+=dt;trailStep();unstack(dt);const E=G.humans
     if(!u.sci&&!u.sl[u.sel])u.sel=0;
     if(u.ai&&!giveWay(u,dt)&&!u.kite)apart(u);
     if(!u.rem){const sp=uSp(u);if(sp>0){const f=u.face;moveEnt(u,u.dir.x,u.dir.y,sp,dt);if(!u.ai||u.aimOn)u.face=f}}
-    if(!u.sci)for(const it of G.items)if(Math.hypot(it.x-u.x,it.y-u.y)<PICK_R&&!(it.by===u.i&&G.time<it.bt)&&(it.k==='armor'?wear(u,it):takeItem(u,it)))break}
+    if(!u.sci)pickUp(u,it=>(it.k==='armor'?wear(u,it):takeItem(u,it)))}
   gearStep(dt);hordeStep(dt);kingSync();kingMoves(dt);missionStep(dt);if(!G.running)return;
   /* 朋友看到的殭屍比較舊：留一小段位置紀錄，讓他打得準 */
   G.ztT=(G.ztT||0)-dt;if(G.ztT<=0&&!G.solo){G.ztT=.06;for(const z of G.zs){const L=z.tr||(z.tr=[]);L.unshift([z.x,z.y]);if(L.length>4)L.length=4}}

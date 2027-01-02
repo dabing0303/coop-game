@@ -6,7 +6,7 @@ function humanThink(h){
   /* 看得到的範圍不超過玩家的視野；膽小的早點警覺，大膽的靠近了才理會。
      跟玩家一樣，鬼靠近時聽得到心跳、看得到紅色箭頭，所以先有警覺；等真的看見鬼，只要再慢一小拍就會跑 */
   const inEye=q=>{const dq=dist(h,q);return dq<Math.min(hVis(h),(gDetect(q)+(h.cls==='scout'?2:0)+(lvOf(h)-1)*LV_VIS)*h.pers.det)*T&&los(h.x,h.y,q.x,q.y)||dq<(q.lurkT>0?1:1.8)*T||lit(q)&&dq<9*T||q.camT>0&&dq<(h.skill==='cam'?9:6.5)*T};      // 監視器拍到的鬼，小地圖上看得到
-  for(const q of noticed(h,G.ghosts.filter(q=>inEye(q)||dist(h,q)<gSenseR(q)*T),h.working,true)){const dq=dist(h,q),e=h.eyeT||(h.eyeT={});if(!inEye(q)){delete e[q.gi];continue}e[q.gi]??=G.time+hand.react*(.35+Math.random()*.35);if(G.time<e[q.gi])continue;h.sawT=G.time;
+  for(const q of wary(h,G.ghosts,inEye,gSenseR,h.working)){const dq=dist(h,q);h.sawT=G.time;
     if(h.stealthT>0&&dq>1.6*T){/* 隱身中：照常行動 */}
     else if(h.flee<=0||!h.mem||dq<Math.hypot(h.x-h.mem.x,h.y-h.mem.y)){h.flee=(2+Math.random()*1.2)*h.pers.flee;h.mem={x:q.x,y:q.y,t:G.time}}}
   /* 看到小鬼靠近：慢一拍才反應，先跑開；有箭、閃光、噴霧的會打散牠 */

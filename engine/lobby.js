@@ -18,7 +18,10 @@ const baseConf=m=>{const d=okConf({...defConf(),map:m});return okConf({...d,...G
 /* 開場用的設定：選隨機時先抽好地圖，沒手動改過的項目換成那張的預設 */
 function matchConf(){if(CONF.map>=0)return okConf(CONF);const c={...CONF,map:rnd(0,MAPS.length-1)},q=presetConf(c,'map');return okConf(q?q.c:c)}
 /* ---------- 待機室：名單由房主保管，其他人送出自己的選擇 ---------- */
-let OLDMAP=null,CONF=(()=>{try{const q=JSON.parse(localStorage.getItem(META.store+'_conf')||'null'),c=okConf(q);if(q&&!q.mv&&c.map>0){OLDMAP=c.map;c.map=0}return c}catch(e){return defConf()}})(),SPEC='all',HOST=true,ME='host',PHASE='lobby',PL=[],CODE='',NETINFO='';
+/* 建議值會隨版本更新：沒手動改過的，載入時換成最新的建議。auto 記著存的時候有沒有改過；更早的存檔沒有 auto，用 GAME.was 列的舊建議值比對 */
+const recAuto=c=>{const r=GAME.rec(c);return Object.keys(r).every(k=>okConf({...c,...r})[k]===c[k])};
+const recNew=(q,c)=>{if(!q)return c;const w=GAME.was&&GAME.was(c),y=q.auto==null?w&&Object.keys(w).every(k=>c[k]===w[k]):q.auto;return y?okConf({...c,...GAME.rec(c)}):c};
+let OLDMAP=null,CONF=(()=>{try{const q=JSON.parse(localStorage.getItem(META.store+'_conf')||'null'),c=okConf(q);if(q&&!q.mv&&c.map>0){OLDMAP=c.map;c.map=0}return recNew(q,c)}catch(e){return defConf()}})(),SPEC='all',HOST=true,ME='host',PHASE='lobby',PL=[],CODE='',NETINFO='';
 const post=m=>parent.postMessage({ghost:1,...m},'*'),netAll=m=>{if(HOST)post({all:m})},netTo=(id,m)=>post({to:id,m}),toHost=m=>HOST?fromGuest(ME,JSON.parse(JSON.stringify(m))):post({send:m});
 const mePl=()=>PL.find(p=>p.id===ME);
 const lobbyMsg=()=>({t:'lb',ps:PL.map(p=>({id:p.id,name:p.name,side:p.side,cls:p.cls,want:!!p.want,ready:p.ready,ping:p.ping})),...(GAME.save?GAME.save():{}),c:CONF,sp:SPEC,ph:PHASE});
@@ -48,7 +51,7 @@ $('rulesClose').addEventListener('click',()=>{$('rulesM').style.display='none'})
 document.querySelectorAll('#ruleSeg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#ruleSeg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.rp').forEach((p,i)=>p.classList.toggle('on',i==b.dataset.p))}));
 function goHome(){PHASE='lobby';for(const p of PL)p.ready=false;closeGame();pushLobby()}
 function closeGame(){finOff();if(G){clearTimeout(G.finT);G.running=false;G.paused=false}G=null;$('setM').style.display='none';$('end').style.display='none';$('menu').style.display='grid';
-  document.querySelectorAll('.hud').forEach(e=>e.style.display='none');$('hudR').style.display='none';for(const id of['ff','hint','touch','spec'])$(id).style.display='none';$('log').innerHTML='';document.body.classList.remove('aim');$('menuGear').style.display='';renderMenu()}
+  document.querySelectorAll('.hud,.ovl').forEach(e=>e.style.display='none');$('hudR').style.display='none';for(const id of['ff','hint','touch','spec'])$(id).style.display='none';$('log').innerHTML='';$('menuGear').style.display='';renderMenu()}
 $('again').addEventListener('click',()=>{audio();if(PL.length>1)return goHome();begin()});
 $('toMenu').addEventListener('click',goHome);
 /* 離開房間：會影響別人或放棄比賽時要按第二下 */
@@ -56,7 +59,7 @@ for(const[id,sure]of[['leaveBtn',()=>HOST&&PL.length>1],['quitBtn',()=>true],['e
 /* ---------- 待機室：任務設定視窗（朋友只能看） ---------- */
 /* 改總人數（或殭屍王數量）時，還是建議值的項目就跟著換成新的建議值；自己改過的不動 */
 function presetConf(c,k){if(k!=='map'&&!GAME.recKeys.includes(k))return null;const rec=o=>{o=okConf(o);const r=GAME.rec(o),f=okConf({...o,...r});for(const q in r)r[q]=f[q];return r},a=rec(CONF),b=rec(c),n={...c},t=[];for(const q in a)if(CONF[q]===a[q]&&b[q]!==a[q]){n[q]=b[q];t.push(`${CF[q][0]} ${b[q]} ${CF[q][1]}`)}return t.length?{c:n,note:'跟著調整：'+t.join('、')}:null}
-function setConf(c,k){const q=presetConf(c,k);let s='';if(q){c=q.c;s=q.note}const n=okConf(c);if(k&&k!=='need'&&n.need<c.need)s=`任務變少了，開門需求跟著降到 ${n.need} 個`;else if(k&&k!=='win'&&n.win<c.win)s=`人類變少了，獲勝人數降到 ${n.win} 人`;else if(k==='big'&&n.norm<c.norm)s=`地圖放不下，一般任務降到 ${n.norm} 個`;CONF=n;try{localStorage.setItem('gh_place',n.map);localStorage.setItem(META.store+'_conf',JSON.stringify({...n,mv:1}))}catch(e){}CONFMSG=s;pushLobby()}
+function setConf(c,k){const q=presetConf(c,k);let s='';if(q){c=q.c;s=q.note}const n=okConf(c);if(k&&k!=='need'&&n.need<c.need)s=`任務變少了，開門需求跟著降到 ${n.need} 個`;else if(k&&k!=='win'&&n.win<c.win)s=`人類變少了，獲勝人數降到 ${n.win} 人`;else if(k==='big'&&n.norm<c.norm)s=`地圖放不下，一般任務降到 ${n.norm} 個`;CONF=n;try{localStorage.setItem('gh_place',n.map);localStorage.setItem(META.store+'_conf',JSON.stringify({...({...n,mv:1}),auto:recAuto(CONF)?1:0}))}catch(e){}CONFMSG=s;pushLobby()}
 let CONFMSG='';
 function drawConf(){const d=baseConf(CONF.map),same=confSame(CONF,d),top='need'in CF?CONF.norm+CONF.big*2:0;
   $('confBtn').textContent=META.confTitle+(same?'':'（已改）');$('confBtn').classList.toggle('mod',!same);

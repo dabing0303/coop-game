@@ -140,6 +140,7 @@
     "ammo": 30,
     "box": 30,
     "max": 180,
+    "rl": 1.8,
     "knock": 3,
     "noise": 14,
     "spread": 0.055,
@@ -154,6 +155,7 @@
     "ammo": 60,
     "box": 60,
     "max": 360,
+    "rl": 2.6,
     "knock": 3,
     "noise": 14,
     "spread": 0.09,
@@ -273,7 +275,7 @@
   ],
   "視野": [
    5.6,
-   8.5
+   9.5
   ],
   "任務秒數": [
    30,
@@ -331,7 +333,7 @@
   ],
   "視野": [
    5.6,
-   8
+   7.5
   ],
   "救人": 4,
   "開場血量": null
@@ -380,6 +382,7 @@
     "ammo": 30,
     "box": 30,
     "max": 180,
+    "rl": 1.8,
     "knock": 3,
     "noise": 14,
     "spread": 0.055,
@@ -394,6 +397,7 @@
     "ammo": 60,
     "box": 60,
     "max": 360,
+    "rl": 2.6,
     "knock": 3,
     "noise": 14,
     "spread": 0.09,
@@ -495,6 +499,33 @@
     null,
     null,
     null
+   ],
+   "scan": [
+    null,
+    null,
+    20,
+    null,
+    null,
+    null,
+    null
+   ],
+   "crate": [
+    null,
+    null,
+    25,
+    null,
+    null,
+    null,
+    null
+   ],
+   "shield": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
    ]
   },
   "視野": 7.5,
@@ -546,6 +577,7 @@
     "ammo": 30,
     "box": 30,
     "max": 180,
+    "rl": 1.8,
     "knock": 3,
     "noise": 14,
     "spread": 0.055,
@@ -560,6 +592,7 @@
     "ammo": 60,
     "box": 60,
     "max": 360,
+    "rl": 2.6,
     "knock": 3,
     "noise": 14,
     "spread": 0.09,

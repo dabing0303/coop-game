@@ -1,6 +1,6 @@
 /* ========== 畫面 ========== */
 const fig=(m,o)=>body(m,{...o,look:o.z?{hand:zHands,skin:skin(o),eye:o.king?kOf(o).eye:'#ff4632',rags:zRags,head:zHead}:o.w?{hand:wHand}:null});
-function unitPic(cls,color){const id=cls+color;if(PIC[id])return PIC[id];const c=document.createElement('canvas');c.width=c.height=112;const m=c.getContext('2d');m.scale(3.5,3.5);m.translate(16,22);fig(m,{cls,color,fx:.45,fy:.6,ph:0,w:'none'});return PIC[id]=c.toDataURL()}
+function unitPic(cls,color){const id=cls+color;return figPic(id,m=>fig(m,{cls,color,fx:.45,fy:.6,ph:0,w:'none'}))}
 const uImg=u=>`<img src="${unitPic(u.cls,u.color)}" alt="">`;
 /* 一般殭屍先畫好存起來：8 個方向 × 4 個走路動作，場上一百隻也只是貼圖 */
 const ZSP={},ZLOOK=[['sword','#5b6480'],['mage','#7a4a4a'],['engineer','#8a6a34']],ZSK={w:'',r:'r',f:'f'};
@@ -26,13 +26,13 @@ function drawSci(u,me,t){ctx.save();ctx.translate(u.x,u.y);const ph=walkPh(u),fx
   rc(ctx,'rgba(10,6,12,.9)',-19,-37,38,6);rc(ctx,u.hp/u.maxHp>.35?'#7fecff':'#ff5a4a',-18,-36,36*Math.max(0,u.hp/u.maxHp),4);const b=Math.sin(t*3)*2;poly(ctx,[-7,-54+b,7,-54+b,0,-43+b],'#7fecff','#0d2a30',1.6);if(G.stay){rc(ctx,'#ffd98a',-5,-66+b,3.4,9);rc(ctx,'#ffd98a',1.6,-66+b,3.4,9)}
   label('研究員',0,29,'#bff6ff',12);ctx.restore()}
 function label(s,x,y,c,z){ctx.font=`bold ${z}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.strokeStyle='rgba(10,6,12,.85)';ctx.strokeText(s,x,y);ctx.fillStyle=c;ctx.fillText(s,x,y)}
-function drawMan(u,me,t){if(u.sci)return drawSci(u,me,t);ctx.save();ctx.translate(u.x,u.y);const al=u.inv>.3&&Math.floor(t*10)%2?.45:1,ly=lying();ctx.globalAlpha=al;poly(ctx,[-10,9,-6,5,6,5,10,9,6,13,-6,13],'rgba(0,0,0,.45)');if(me||!u.ai)poly(ctx,[-14,9,-8,3,8,3,14,9,8,15,-8,15],null,me?'#fff':'#5aa9ff',me?2.2:1.8);
+function drawMan(u,me,t){if(u.sci)return drawSci(u,me,t);ctx.save();ctx.translate(u.x,u.y);const al=u.inv>.3&&Math.floor(t*10)%2?.45:1,ly=lying();ctx.globalAlpha=al;poly(ctx,[-10,9,-6,5,6,5,10,9,6,13,-6,13],'rgba(0,0,0,.45)');if(me||!u.ai)poly(ctx,[-14,9,-8,3,8,3,14,9,8,15,-8,15],null,me?'#fff':MATE,me?2.2:1.8);
   const ph=walkPh(u),fx=Math.cos(u.face),fy=Math.sin(u.face),s=held(u);ctx.save();if(ly>0){ctx.translate(5*ly,3*ly);ctx.rotate(1.45*ly);fig(ctx,{cls:u.cls,color:u.color,fx:.2,fy:.9,ph:0,w:'none'})}else{ctx.translate(0,-Math.abs(Math.sin(ph))*1.5);fig(ctx,{cls:u.cls,color:u.color,fx,fy,ph,w:u.working?'none':s?s.k:'pistol',sw:u.sw})}
   if(u.hurtFx>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=u.hurtFx*3;poly(ctx,[-7,-17,7,-17,9,0,7,9,-7,9,-9,0],'rgba(255,255,255,.55)')}ctx.restore();ctx.globalAlpha=al;
-  if(u.carry)drawBarrel(ctx,Math.cos(u.face)*7,2+Math.sin(u.face)*4,t,.8);const r=u.hp/u.maxHp;if(me||r<1){rc(ctx,'rgba(10,6,12,.85)',-14,-32,28,5);rc(ctx,u.pois>0?'#b6ff3a':r>.35?'#5dd68a':'#ff5a4a',-13,-31,26*Math.max(0,r),3)}if(u.arm>0){rc(ctx,'rgba(10,6,12,.85)',-14,-27,28,4);rc(ctx,'#9fd0ff',-13,-26,26*u.arm/WPN.armor.arm,2)}
-  if(u.rlT>0){rc(ctx,'rgba(10,6,12,.85)',-14,-39,28,5);rc(ctx,'#ffe08c',-13,-38,26*(1-u.rlT/WPN.pistol.rl),3)}if(u.useT>0){rc(ctx,'rgba(10,6,12,.85)',-14,-39,28,5);rc(ctx,'#5dff9a',-13,-38,26*(1-u.useT/WPN.med.use),3)}
+  if(u.carry)drawBarrel(ctx,Math.cos(u.face)*7,2+Math.sin(u.face)*4,t,.8);const r=u.hp/u.maxHp;if(me||r<1){rc(ctx,'rgba(10,6,12,.85)',-14,-32,28,5);rc(ctx,u.pois>0?'#b6ff3a':hpCol(r),-13,-31,26*Math.max(0,r),3)}if(u.arm>0){rc(ctx,'rgba(10,6,12,.85)',-14,-27,28,4);rc(ctx,'#9fd0ff',-13,-26,26*u.arm/WPN.armor.arm,2)}
+  if(u.rlT>0){rc(ctx,'rgba(10,6,12,.85)',-14,-39,28,5);rc(ctx,'#ffe08c',-13,-38,26*(1-u.rlT/rlMax(u)),3)}if(u.useT>0){rc(ctx,'rgba(10,6,12,.85)',-14,-39,28,5);rc(ctx,'#5dff9a',-13,-38,26*(1-u.useT/WPN.med.use),3)}
   if(u.stun>0)for(let i=0;i<3;i++){const a=t*5+i*2.09,X=Math.cos(a)*13,Y=-28+Math.sin(a)*4;poly(ctx,[X-2.4,Y,X,Y-2.4,X+2.4,Y,X,Y+2.4],'#ffe08c')}
-  label(u.name,0,u.ai?24:28,me?'#fff':u.ai?'#d8e4d8':'#8fc4ff',u.ai?10:12);ctx.restore()}
+  label(u.name,0,u.ai?24:28,tagCol(me,u.ai),u.ai?10:12);ctx.restore()}
 function drawDown(u,t){ctx.save();ctx.translate(u.x,u.y);poly(ctx,[-14,8,-9,3,-2,6,6,2,14,7,9,13,-2,11,-10,14],'rgba(110,18,28,.6)');ctx.save();ctx.translate(4,2);ctx.rotate(1.45);fig(ctx,{cls:u.sci?'monitor0':u.cls,color:shade(u.color,.75),fx:.2,fy:.9,ph:0,w:'none'});ctx.restore();const mx0=u.sci?DOWN.sci:DOWN.t;ctx.lineWidth=4;ctx.strokeStyle='rgba(10,6,12,.8)';ctx.beginPath();ctx.arc(0,0,21,0,7);ctx.stroke();ctx.strokeStyle='#ff5a4a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,21,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,u.t/mx0));ctx.stroke();if(u.rv>0){ctx.strokeStyle='#5dff9a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,26,-Math.PI/2,-Math.PI/2+Math.PI*2*u.rv);ctx.stroke()}
   label(u.sv===1?`倖存者 ${u.name}`:`${u.name} 倒地 ${Math.ceil(u.t)}`,0,-30,u.sci?'#7fecff':u.sv===1?'#ffd98a':'#ffb0a0',12);ctx.restore()}
 /* 丟出去和放在地上的裝備 */
@@ -58,20 +58,17 @@ function drawHeli(p,k,t){const z=1+(1-k)*1.6,y=p.y-(1-k)*260,O='#0f1418';ctx.sav
   ctx.globalAlpha*=.55;for(let i=0;i<2;i++){ctx.save();ctx.translate(2,-29);ctx.scale(1,.24);ctx.rotate(t*34+i*1.57);rc(ctx,'#dfe8ec',-82,-4,164,8);ctx.restore()}ctx.restore()}
 /* ---------- 觀戰：看還在場上的隊友 ---------- */
 function specList(){const a=G.humans.filter(alive);return[...a.filter(u=>!u.ai),...a.filter(u=>u.ai&&!u.sci),...a.filter(u=>u.sci)]}
-function specBar(){const on=G.spectate&&G.running;$('spec').style.display=on?'flex':'none';$('hudL').style.display=on?'none':'flex';if(!on)return;const e=camTarget(),l=specList();setHTML($('specWho'),`<span class="sp">${uImg(e)}</span><span class="st"><b${e.ai?'':' class="p"'}>${esc(e.name)}</b><em>${Math.max(0,e.hp)} / ${e.maxHp} 血</em></span><small>${G.specI+1} / ${l.length}</small>`)}
-function viewTick(dt){const P=G.player;G.spectate=P.state==='gone';if(P.state==='king')P.turned=true;if(!isTouch)document.body.classList.toggle('aim',!G.spectate);$('ff').style.display=G.spectate&&G.solo&&HOST&&G.running?'block':'none';
-  for(const f of G.fts)f.age+=dt;G.fts=G.fts.filter(f=>f.age<1.2);for(const b of G.tr)b.age+=dt;G.tr=G.tr.filter(b=>b.age<.12);for(const d of G.dec)d.age+=dt;G.dec=G.dec.filter(d=>d.age<14);G.catchFx=Math.max(0,G.catchFx-dt*1.5)}
+const specBar=()=>specPut(G.spectate,e=>`<em>${Math.max(0,e.hp)} / ${e.maxHp} 血</em>`);
+function viewTick(dt){const P=G.player;G.spectate=P.state==='gone';if(P.state==='king')P.turned=true;ffShow();
+  fxAge(dt);for(const d of G.dec)d.age+=dt;G.dec=G.dec.filter(d=>d.age<14);}
 function render(time){
-  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050308';ctx.fillRect(0,0,cv.width,cv.height);if(!G)return;
-  const cam=camTarget(),viewer=eyes(),vR=viewer?uVis(viewer)*T:0,mob=document.body.classList.contains('mob'),s=clamp(Math.min(VW/(T*23),VH/(T*(mob?12:14.5))),.5,1.6)*DPR;
-  G.rendering=true;const rdt=Math.min(.05,Math.max(0,time-(G.lastRT||time)));G.lastRT=time;G.shake=Math.max(0,(G.shake||0)-rdt*2.5);const shk=G.shake*G.shake*9*DPR,ox=cv.width/2-cam.x*s+(Math.random()-.5)*shk,oy=cv.height/2-cam.y*s+(Math.random()-.5)*shk;G.cam={ox,oy,s};ctx.setTransform(s,0,0,s,ox,oy);drawMap(ox,oy,s);
-  const onScr=(x,y,m)=>{const X=ox+x*s,Y=oy+y*s,M=(m||40)*s;return X>-M&&Y>-M&&X<cv.width+M&&Y<cv.height+M},inView=(x,y,r)=>!viewer||(Math.hypot(viewer.x-x,viewer.y-y)<vR+(r||0)&&los(viewer.x,viewer.y,x,y)),see=u=>!viewer||u===viewer||inView(u.x,u.y,u.r),M=misNow(),last=G.mis[SECS-1];
+  const F=frameStart(time,()=>true);if(!F)return;const{cam,viewer,vR,s,ox,oy,rdt,onScr,inView,see}=F,M=misNow(),last=G.mis[SECS-1];
   if(onScr(last.pad.x,last.pad.y,100))drawPad(last.pad,time,M===last);
   for(const d of G.dec)if(onScr(d.x,d.y,30)){const k=ZKS[d.t];ctx.save();ctx.globalAlpha=Math.min(.75,(14-d.age)*.25);ctx.translate(d.x,d.y);poly(ctx,[-15,6,-8,0,-1,4,8,-1,15,5,9,11,-2,9,-10,12],'rgba(74,16,22,.75)');ctx.rotate(1.45+d.a);ctx.globalAlpha*=.85;if(ZT[k]&&k!=='nest')ctx.drawImage(zSpr(k,d.v,2,0),-24,-28,48,50);ctx.restore()}
   for(const g of G.gz)if((g.k==='molotov'||g.k==='wire')&&!(g.f>0)&&onScr(g.x,g.y,90))drawGear(g,time);
   for(const m of G.mush)if(onScr(m.x,m.y,30)&&inView(m.x,m.y,6))drawMush(m,time);
   G.mis.forEach((m,k)=>{for(const i of m.obj){const t=G.tasks[i];if(k<=G.sec&&!MIS[m.t].hide&&onScr(t.x,t.y,60))drawTask(t,time,false)}});if(M.t==='fuel'){for(const p of M.parts)if(!p.got&&p.by<0&&onScr(p.x,p.y,30))drawBarrel(ctx,p.x,p.y,time)}else for(const p of M.parts)if(!p.got&&onScr(p.x,p.y,30))drawPart(p,time);if(M.t==='cart')drawCart(M,time);
-  for(const it of G.items){if(!onScr(it.x,it.y,30)||!inView(it.x,it.y,8))continue;const S=groundSpr(it.k),b=Math.sin(time*3+it.x)*1.2;ctx.save();ctx.translate(it.x,it.y);poly(ctx,[-10,6,-6,3,7,3,11,6,7,9,-6,9],'rgba(0,0,0,.4)');ctx.globalAlpha=.55+Math.sin(time*4+it.y)*.25;ctx.drawImage(S.o,-S.n/2,-S.n/2+b,S.n,S.n);ctx.globalAlpha=1;ctx.drawImage(S.c,-S.n/2,-S.n/2+b,S.n,S.n);ctx.restore()}
+  drawLoot(F,time);
   const Z=G.zs.filter(z=>onScr(z.x,z.y,60)&&inView(z.x,z.y,z.r)),L=G.humans.filter(u=>onField(u)&&onScr(u.x,u.y,60)&&see(u));for(const u of L)if(!alive(u))drawDown(u,time);
   for(const e of[...Z,...L.filter(alive)].sort((a,b)=>a.y-b.y))e.kind==='z'?drawZ(e,time):drawMan(e,e===cam,time);
   for(const g of G.gz)if(!((g.k==='molotov'||g.k==='wire')&&!(g.f>0))&&onScr(g.x,g.y,60))drawGear(g,time);
@@ -82,25 +79,21 @@ function render(time){
   drawFts(inView);ctx.globalAlpha=1;
   if(viewer&&!G.fin)for(const[p,c,tx]of marks(viewer))arrowTo(p,c,tx,viewer,ox,oy,s);
   ctx.setTransform(1,0,0,1,0,0);const P=G.player,cw=cv.width,ch=cv.height;if(viewer&&G.time<WAKE){ctx.fillStyle=`rgba(4,2,8,${(.85*(1-G.time/WAKE)).toFixed(3)})`;ctx.fillRect(0,0,cw,ch)}
-  if(P.state==='down')vig('120,0,20',.55);else if(!G.spectate&&P.hp/P.maxHp<=.35)vig('150,0,25',.22+Math.sin(time*4)*.07);if(G.catchFx>0&&P.hurtFx>0)vig('180,0,30',G.catchFx*.4);
-  if(!isTouch&&G.running&&P.state==='king')crosshair('#ff8c5a',8,7);else if(!isTouch&&G.running&&!G.spectate&&alive(P)){const w=held(P);crosshair('#fff',w&&isGun(w.k)?6+WPN[w.k].spread*70+(P.cdT>0?3:0):6,7)}
+  if(P.state==='down')vig('120,0,20',.55);else if(!G.spectate)lowHp(P,time);if(G.catchFx>0&&P.hurtFx>0)vig('180,0,30',G.catchFx*.4);
+  if(!isTouch&&G.running&&P.state==='king')crosshair('#ff8c5a',8,7);else if(!isTouch&&G.running&&!G.spectate&&alive(P)){const w=held(P);crosshair('#fff',w&&isGun(w.k)?6+WPN[w.k].spread*70+(P.cdT>0?3:0):6,7,rofRing(P),aimPt(P))}
   if(!G.miniT||time-G.miniT>(NEARBY?.03:.066)||time<G.miniT){G.miniT=time;drawMini()}}
 /* 螢幕外要指給玩家看的東西：目標、研究員、倒地的隊友 */
 function marks(v){const M=misNow(),S=sciOf(),L=[];if(v.state==='king')return onField(S)?[[S,'#7fecff','研究員 ']]:[];if(M.t==='parts'&&M.parts.some(p=>!p.got)){const p=M.parts.filter(p=>!p.got).sort((a,b)=>dist(a,v)-dist(b,v))[0];L.push([p,'#ffd98a','零件 '])}else if(M.t==='evac'&&G.tasks[M.obj[0]].done)L.push([M.pad,'#ffd98a','停機坪 ']);else if(M.t==='cart')L.push([cartAt(M),'#ffb347','電源車 ']);else if(M.t==='nests'){const z=nests().sort((a,b)=>dist(a,v)-dist(b,v))[0];if(z)L.push([z,'#ff8c5a','巢穴 '])}else if(M.t==='fuel'&&!v.carry){const p=M.parts.filter(p=>!p.got&&p.by<0).sort((a,b)=>dist(a,v)-dist(b,v))[0];L.push(p?[p,'#ffd98a','燃料桶 ']:[G.tasks[M.obj[0]],'#ffb347','發電機 '])}else if(M.t!=='save'){const t=M.obj.map(i=>G.tasks[i]).filter(t=>!t.done).sort((a,b)=>dist(a,v)-dist(b,v))[0];if(t)L.push([t,'#ffb347','任務 '])}
   if(S!==v&&S.state!=='gone')L.push([S,S.state==='down'?'#ff6a5e':'#7fecff','研究員 ']);const d=men().filter(u=>u!==v&&u.state==='down').sort((a,b)=>dist(a,v)-dist(b,v))[0];if(d)L.push(d.sv===1?[d,'#ffd98a','倖存者 ']:[d,'#ff8c7a','救人 ']);return L}
-function arrowTo(p,c,tx,v,ox,oy,s){const X=ox+p.x*s,Y=oy+p.y*s,q=60*DPR;if(X>q&&Y>q&&X<cv.width-q&&Y<cv.height-q*1.8)return;const a=Math.atan2(p.y-v.y,p.x-v.x),R=Math.min(cv.width,cv.height)*.31,k=DPR;ctx.save();ctx.setTransform(1,0,0,1,cv.width/2+Math.cos(a)*R,cv.height/2+Math.sin(a)*R);ctx.globalAlpha=.9;ctx.font=`bold ${12*DPR}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3*k;ctx.strokeStyle='rgba(10,6,12,.7)';const w=tx+Math.round(dist(p,v)/T)+' 格',x=-Math.cos(a)*42*k,y=-Math.sin(a)*24*k;ctx.strokeText(w,x,y);ctx.fillStyle=c;ctx.fillText(w,x,y);ctx.rotate(a);poly(ctx,[13*k,0,-6*k,-9*k,-2*k,0,-6*k,9*k],c,'rgba(10,6,12,.8)',1.5*k);ctx.textBaseline='alphabetic';ctx.restore()}
-function drawMini(){const sc=8,MW=W*sc,MH=H*sc;if(mini.width!==MW){mini.width=MW;mini.height=MH}
-  const c0=camTarget(),z=NEARBY&&c0?2.6*miniK():1,vw=MW/z,vh=MH/z,vx=z>1?clamp(c0.x/T*sc-vw/2,0,MW-vw):0,vy=z>1?clamp(c0.y/T*sc-vh/2,0,MH-vh):0,f=(z>1?1.5/z:1)*miniF(),edge=(x,y)=>[clamp(x,vx+13*f,vx+vw-13*f),clamp(y,vy+13*f,vy+vh-13*f)],v=eyes(),time=G.lastRT||0,M=misNow();
-  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);miniBack(mx,sc);
-  const Q=(x,y,p,c,o,w)=>poly(mx,p.map((q,i)=>q*f+(i%2?y:x)),c,o,w*f),OL='#0d0814',X=e=>e.x/T*sc,Y=e=>e.y/T*sc,oct=r=>[-r*.5,-r,r*.5,-r,r,-r*.5,r,r*.5,r*.5,r,-r*.5,r,-r,r*.5,-r,-r*.5],di=r=>[0,-r,r,0,0,r,-r,0];
+function drawMini(){const{sc,f,OL,Q,X,Y,oct,di,edge,v,time}=miniStart(),M=misNow();
   const pd=G.mis[SECS-1].pad;Q(X(pd),Y(pd),oct(15),null,M.pad?'#ffd98a':'#8a7f96',3);Q(X(pd),Y(pd),[-6,-8,-2,-8,-2,-2,2,-2,2,-8,6,-8,6,8,2,8,2,2,-2,2,-2,8,-6,8],M.pad?'#ffd98a':'#8a7f96');
-  for(const it of G.items)if(!v||dist(v,it)<uVis(v)*T&&los(v.x,v.y,it.x,it.y))Q(X(it),Y(it),[-5,-5,5,-5,5,5,-5,5],OL,WPN[it.k].c,3);
-  for(const q of G.zs){if(q.t==='nest'){const[x,y]=edge(X(q),Y(q));Q(x,y,oct(12),'#b02a34',OL,2.5);Q(x,y,oct(4.5),'#ffd0a0');continue}if(q.own&&q.own===v)continue;if(q.kt&&(!q.own||v&&v.state==='king')){Q(X(q),Y(q),[0,-13,13,10,-13,10],'#ff6a4a',OL,2);continue}if(!v||dist(v,q)<uVis(v)*T&&los(v.x,v.y,q.x,q.y)){mx.fillStyle='#ff5a4a';const r=3.4*f;mx.fillRect(X(q)-r,Y(q)-r,r*2,r*2)}}
+  for(const it of G.items)if(!v||eyeSee(v,it.x,it.y,uVis(v)))Q(X(it),Y(it),[-5,-5,5,-5,5,5,-5,5],OL,WPN[it.k].c,3);
+  for(const q of G.zs){if(q.t==='nest'){const[x,y]=edge(X(q),Y(q));Q(x,y,oct(12),'#b02a34',OL,2.5);Q(x,y,oct(4.5),'#ffd0a0');continue}if(q.own&&q.own===v)continue;if(q.kt&&(!q.own||v&&v.state==='king')){Q(X(q),Y(q),[0,-13,13,10,-13,10],'#ff6a4a',OL,2);continue}if(!v||eyeSee(v,q.x,q.y,uVis(v))){mx.fillStyle='#ff5a4a';const r=3.4*f;mx.fillRect(X(q)-r,Y(q)-r,r*2,r*2)}}
   if(M.t==='cart'){mx.strokeStyle='rgba(255,217,138,.8)';mx.lineWidth=2.5*f;mx.setLineDash([5*f,5*f]);mx.beginPath();M.path.forEach((c,i)=>{const p=cellXY(c);if(i>=(M.cp||0)*(M.path.length-1))mx.lineTo(X(p),Y(p))});mx.stroke();mx.setLineDash([]);const c=cartAt(M),[x,y]=edge(X(c),Y(c));Q(x,y,[-11,-8,11,-8,11,8,-11,8],'#ffb347',OL,2.5);Q(x,y,[1,-6,-4,1,0,1,-1,6,4,-1,0,-1],OL)}
   for(const p of M.parts)if(!p.got){const[x,y]=edge(X(p),Y(p));Q(x,y,oct(9),'#ffd24a',OL,2);Q(x,y,oct(3),OL)}
   for(const i of M.obj){const t=G.tasks[i];if(!t.done&&!MIS[M.t].hide){const[x,y]=edge(X(t),Y(t));Q(x,y,di(15+Math.sin(time*5)*2.5),null,'#fff',2.5);Q(x,y,di(10),'#ffb347',OL,2)}}
-  for(const u of G.humans){if(u===v||!onField(u)||v&&v.state==='king'&&!u.sci&&!(dist(v,u)<uVis(v)*T&&los(v.x,v.y,u.x,u.y)))continue;const[x,y]=u.sci||u.state==='down'?edge(X(u),Y(u)):[X(u),Y(u)];if(u.sci){Q(x,y,oct(12),u.state==='down'?'#ff5a4a':'#7fecff',OL,2.5);Q(x,y,[-2,-7,2,-7,2,-2,7,-2,7,2,2,2,2,7,-2,7,-2,2,-7,2,-7,-2,-2,-2],'#0d2a30')}else if(u.state==='down')Q(x,y,[-9,-5,-5,-9,0,-4,5,-9,9,-5,4,0,9,5,5,9,0,4,-5,9,-9,5,-4,0],u.sv===1?'#ffd24a':'#ff6a5e',OL,2);else Q(x,y,oct(u.ai?6:8),u.ai?'#8fd6a8':'#5aa9ff',OL,2)}
+  for(const u of G.humans){if(u===v||!onField(u)||v&&v.state==='king'&&!u.sci&&!eyeSee(v,u.x,u.y,uVis(v)))continue;const[x,y]=u.sci||u.state==='down'?edge(X(u),Y(u)):[X(u),Y(u)];if(u.sci){Q(x,y,oct(12),u.state==='down'?'#ff5a4a':'#7fecff',OL,2.5);Q(x,y,[-2,-7,2,-7,2,-2,7,-2,7,2,2,2,2,7,-2,7,-2,2,-7,2,-7,-2,-2,-2],'#0d2a30')}else if(u.state==='down')Q(x,y,[-9,-5,-5,-9,0,-4,5,-9,9,-5,4,0,9,5,5,9,0,4,-5,9,-9,5,-4,0],u.sv===1?'#ffd24a':'#ff6a5e',OL,2);else Q(x,y,oct(u.ai?6:8),u.ai?'#8fd6a8':'#5aa9ff',OL,2)}
   if(v)miniMe(mx,v,sc,f,time)}
 function beginView(){G.snapT=0;SEL=0;viewStart();
-  if(G.time>WAKE+1){addLog(G.watch?'中途進來，先觀戰':'重新連上了，繼續','#5dff9a',1);return}
-  if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1);addLog(isTouch?`裝備是「${(GEAR[G.player.gear]||{}).name}」，按右下的「裝備」使用`:`你的裝備是「${(GEAR[G.player.gear]||{}).name}」，按 ${kn('gear')} 或右鍵使用`,'#ffb347',1)}
+  if(rejoined(WAKE+1))return;
+  diffNote();addLog(isTouch?`裝備是「${(GEAR[G.player.gear]||{}).name}」，按右下的「裝備」使用`:`你的裝備是「${(GEAR[G.player.gear]||{}).name}」，按 ${kn('gear')} 或右鍵使用`,'#ffb347',1)}

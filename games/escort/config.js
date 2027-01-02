@@ -7,8 +7,8 @@ const CF={total:['隊伍人數','人',2,8,1,8],hard:['難度','',0,2,1,1],zn:['�
 function applyConf(c){N_HUMAN=c.total;HARD=c.hard;ZN=c.zn/100;KP=c.kp/100;BASE_HP=c.hp;SCI_HP=c.shp;LOOT_X=c.loot/100;EVAC_T=c.evac}
 const HARDS=['簡單','普通','困難'];
 /* 按鍵：[說明, 哪一組, KEYS 的名字] */
-const ACT={up:['往上','m','up'],down:['往下','m','down'],left:['往左','m','left'],right:['往右','m','right'],map:['切換地圖範圍','m','map'],
-  gear:['使用裝備','h','main'],task:['救人、開開關、幫忙','h','act'],sci:['叫研究員停下或前進','h','sense'],reload:['手槍換彈','h','howl'],swap:['跟地上的交換','h','item'],drop:['丟掉手上的','h','drop'],
+const ACT={...MOVE_ACT,
+  gear:['使用裝備','h','main'],task:['救人、開開關、撿東西','h','act'],sci:['叫研究員停下或前進','h','sense'],reload:['換彈','h','howl'],drop:['丟掉手上的','h','drop'],
   s1:['第 1 格','h','s1'],s2:['第 2 格','h','s2'],s3:['第 3 格','h','s3'],s4:['第 4 格','h','s4']};
 const GAME={tl:{gear:'裝備',sci:'研究員'},
   mood:.7,alt:'使用裝備',

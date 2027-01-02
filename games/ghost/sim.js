@@ -77,8 +77,8 @@ function step(dt){STEP_DT=dt;const rem=[...G.humans,...G.ghosts].filter(e=>e.rem
   for(const t of G.tasks)if(t.sabCd>0)t.sabCd-=dt;
   for(const g of GH){g.ai?aiGhost(g,dt):playerGhost(g);if(g.down<=0)autoSab(g)}
   for(const h of G.humans){if(h.state!=='alive')continue;{const mv=h.px==null||Math.hypot(h.x-h.px,h.y-h.py)>.3;h.stillT=(mv||h.working)?0:(h.stillT||0)+dt;h.px=h.x;h.py=h.y}let dir=h.dir;if(h.nudgeT>0){h.nudgeT-=dt;dir=h.nudgeDir}
-    if(h.rem)continue;const sp=humSp(h);if(sp>0)moveEnt(h,dir.x,dir.y,sp,dt)}
-  for(const g of GH){let dir=g.dir;if(g.nudgeT>0){g.nudgeT-=dt;dir=g.nudgeDir}if(g.rem)continue;const sp=ghoSp(g);if(sp>0)moveEnt(g,dir.x,dir.y,sp,dt)}
+    if(h.rem)continue;const sp=humSp(h);if(sp>0)moveEnt(h,dir.x,dir.y,sp,dt);faceAim(h)}
+  for(const g of GH){let dir=g.dir;if(g.nudgeT>0){g.nudgeT-=dt;dir=g.nudgeDir}if(g.rem)continue;const sp=ghoSp(g);if(sp>0)moveEnt(g,dir.x,dir.y,sp,dt);faceAim(g)}
   doubleStep(dt);unstack(dt);trailStep();
   for(const w of G.wards)w.t-=dt;G.wards=G.wards.filter(w=>w.t>0);
   for(const w of G.barriers)w.t-=dt;G.barriers=G.barriers.filter(w=>w.t>0);

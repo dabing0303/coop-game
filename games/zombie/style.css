@@ -1,6 +1,6 @@
 /* ---------- 殭屍逃脫 ---------- */
 :root{--blood:#a4d65e}
-body.aim canvas#c{cursor:none}.hud.box,#hudR{pointer-events:none}#hudR button,.hud button{pointer-events:auto}
+.hud.box,#hudR{pointer-events:none}#hudR button,.hud button{pointer-events:auto}
 .who.gh{border-color:#6f8f4a}.vit .nx{color:var(--mu)}
 .slot.cur{opacity:1}.slot.cur .sq{border:2px solid #fff;background:rgba(58,49,69,.95)}.slot.dry svg{opacity:.3}.slot .sq s{left:auto;right:-4px;transform:none;font-size:11px}.slot.pas .sq s{left:50%;right:auto;transform:translateX(-50%)}
 .slots .slot:not(.cur) .sq{border-color:var(--ed)}

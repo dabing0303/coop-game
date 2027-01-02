@@ -1,5 +1,5 @@
 /* ---------- 護送研究員 ---------- */
-body.aim canvas#c{cursor:none}.hud.box,#hudR{pointer-events:none}#hudR button,.hud button{pointer-events:auto}
+.hud.box,#hudR{pointer-events:none}#hudR button,.hud button{pointer-events:auto}
 .slot.cur{opacity:1}.slot.cur .sq{border:2px solid #fff;background:rgba(58,49,69,.95)}.slot.dry svg{opacity:.3}.slot .sq s{left:auto;right:-4px;transform:none;font-size:11px}.slots .slot:not(.cur) .sq{border-color:var(--ed)}
 .slots .slot.geq .sq{border-color:var(--amber)}.gsep{width:1px;align-self:stretch;margin:4px 3px;background:#3a3344}
 .vit .nm i{font-style:normal;color:#8fc4ff}.vit .nx{color:var(--mu)}.vit .arm{font-style:normal;color:#9fd0ff;font-size:15px;margin-left:6px}

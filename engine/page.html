@@ -41,7 +41,7 @@
   <button class="btn go" id="rulesClose">知道了</button>
 </div></div>
 
-<div id="keysM" class="overlay" style="display:none;z-index:6"><div class="card kcard">
+<div id="keysM" class="overlay" style="display:none;z-index:7"><div class="card kcard">
   <h2>操作按鍵</h2>
   <div class="lseg" id="moveSeg"></div>
   <p id="moveTip"></p>
@@ -76,16 +76,17 @@
 
 <div id="setM" class="overlay" style="display:none;z-index:6"><div class="card scard">
   <h2 id="setT">設定</h2>
-  <div class="srow"><span>總音量</span><button class="gear" id="muteBtn" style="align-self:center">🔊</button><input type="range" id="volR" min="0" max="100" step="5"><span class="sv" id="volV"></span></div>
-  <div class="srow"><span>環境音</span><input type="range" id="ambR" min="0" max="100" step="5"><span class="sv" id="ambV"></span></div>
-  <div id="szRows"></div>
-  <div class="urow" id="styR"><span>音效風格</span><div class="useg"><button data-s="full">擬真</button><button data-s="lite">簡潔</button></div></div>
-  <p class="styN" id="styN"></p>
-  <button class="mixB" id="mixB" aria-expanded="false" aria-controls="mixRows"></button>
-  <div id="mixRows" hidden></div>
-  <button class="mixB" id="mmB" aria-expanded="false" aria-controls="mmRows"></button>
-  <div id="mmRows" hidden></div>
-  <div id="uiRows"></div>
+  <div class="setN" id="setN" role="tablist"><button role="tab" data-p="snd">聲音</button><button role="tab" data-p="scr">畫面</button><button role="tab" data-p="map">小地圖</button><button role="tab" data-p="op">操作</button></div>
+  <div class="setB" id="setB">
+    <div data-p="snd"><div class="urow" id="styR"><span>音效風格</span><div class="useg"><button data-s="full">擬真</button><button data-s="lite">簡潔</button></div></div>
+      <p class="styN" id="styN"></p>
+      <div class="srow"><span>總音量</span><input type="range" id="volR" min="0" max="100" step="5"><span class="sv" id="volV"></span><button class="gear" id="muteBtn">🔊</button></div>
+      <div class="srow"><span>環境音</span><input type="range" id="ambR" min="0" max="100" step="5"><span class="sv" id="ambV"></span></div>
+      <h3>細項音量</h3><div id="mixRows"></div></div>
+    <div data-p="scr" hidden><div id="szRows"></div><div id="uiRows"></div></div>
+    <div data-p="map" hidden><div id="mmRows"></div></div>
+    <div data-p="op" hidden><div id="opRows"></div></div>
+  </div>
   <div class="sbtns"><button class="btn danger" id="homeBtn">返回首頁</button><button class="btn danger" id="quitBtn">離開房間</button><button class="btn go" id="setClose">繼續</button></div>
 </div></div>
 <div id="end" class="overlay" style="display:none"><div class="card">

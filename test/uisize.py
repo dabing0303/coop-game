@@ -12,7 +12,7 @@ async def main():
       for k in('ghost','zombie','hide','war','escort'):
         g=await c.new_page(); g.on('pageerror',lambda e:(print(k,'ERR',str(e)[:200]),bad.append(k))); await g.goto(f'file:///home/claude/mini-games/test/{k}.html'); await g.evaluate('c=>window.__E(c)',"newGame();G.time=20;G.player.inv=999;readLocal=()=>G.player.in||(G.player.in=blankIn());0"); out=[]
         for v in('xs','s','m','l')[:3 if dev=='ph' else 4]:
-          await g.evaluate("v=>document.querySelector(`#gh_ui [data-v=${v}]`).click()",v); await g.wait_for_timeout(350); await g.evaluate('c=>window.__E(c)',"setHint('按住 '+kh('"+('act' if k=='hide' else 'swap' if k=='war' else 'task')+"')+' 測試提示')"); o,pc=await g.evaluate(CHK); out.append(f'{v} {pc}%'+(' ✗'+','.join(o) if o else ''))
+          await g.evaluate("v=>document.querySelector(`#gh_ui [data-v=${v}]`).click()",v); await g.wait_for_timeout(350); await g.evaluate('c=>window.__E(c)',"setHint('按住 '+kh('"+('act' if k=='hide' else 'pick' if k=='war' else 'task')+"')+' 測試提示')"); o,pc=await g.evaluate(CHK); out.append(f'{v} {pc}%'+(' ✗'+','.join(o) if o else ''))
           if o: bad.append(f'{dev} {k} {v}')
           await g.screenshot(path=f'out/uz_{dev}_{k}_{v}.png')
         print(dev,k,' | '.join(out))

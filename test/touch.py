@@ -31,7 +31,7 @@ async def main():
         await e("{const P=G.player,o=CLO.findIndex(o=>o.fx===undefined||true);for(const g of foes()){g.x=T*1.5;g.y=T*1.5}const c=CLO[o];window.K=o;let d=[[0,1],[0,-1],[1,0],[-1,0]].find(([a,b])=>!collideW(c.tx*T+16+a*26,c.ty*T+16+b*26,P.r));P.x=c.tx*T+16+d[0]*26;P.y=c.ty*T+16+d[1]*26}0"); await w(250); print('   提示',await P.evaluate("document.getElementById('hint').innerText"))
         q=await at('act'); await down(2,*q); await w(120); await up(2); await w(200); ok('按互動躲進櫃子',await e('G.player.hide>=0'))
       if k=='war':
-        await e("{const P=G.player;P.sl=[{k:'pistol',a:5},{k:'rifle',a:30},null,null]}0"); await w(200); q=await at('wheel'); await down(2,*q); await w(80); await up(2); await w(200); ok('換武器',await e('G.player.sel')==1); q=await at('reload'); await down(2,*q); await w(80); await up(2); await w(150); ok('換彈',await e('G.player.rlT>0'))
+        await e("{const P=G.player;P.sl=[{k:'pistol',a:5},{k:'rifle',a:45,m:9},null,null]}0"); await w(200); q=await at('wheel'); await down(2,*q); await w(80); await up(2); await w(200); ok('換武器',await e('G.player.sel')==1); q=await at('reload'); await down(2,*q); await w(80); await up(2); await w(150); ok('換彈',await e('G.player.rlT>0'))
       if k=='escort':
         await e("{const P=G.player,z=mkZ?0:0}0") if False else None
         await w(300); q=await at('gear'); ok('有裝備鈕',bool(q)); await down(2,*q); await w(100); await up(2); await w(200); ok('用了裝備',await e('G.player.gcd>0'))

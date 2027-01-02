@@ -52,3 +52,10 @@ function guide(P,ox,oy,s,time){if(!P||P.kind!=='h'||P.state!=='alive'||P.carry||
   G.near=b;if(!b)return;const X=ox+b.x*s,Y=oy+b.y*s,m=60*DPR;if(X>m&&Y>m&&X<cv.width-m&&Y<cv.height-m*1.800)return;
   const a=Math.atan2(b.y-P.y,b.x-P.x),R=Math.min(cv.width,cv.height)*.3,k=DPR*(G.exitOpen?1.500:1);ctx.save();ctx.setTransform(1,0,0,1,cv.width/2+Math.cos(a)*R,cv.height/2+Math.sin(a)*R);ctx.globalAlpha=.75+Math.sin(time*4)*.2;
   ctx.font=`bold ${12*DPR}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText((G.exitOpen?'出口 ':'')+Math.round(dist(P,b)/T)+' 格',-Math.cos(a)*(G.exitOpen?44:30)*DPR,-Math.sin(a)*24*DPR);ctx.rotate(a);poly(ctx,[13*k,0,-6*k,-9*k,-2*k,0,-6*k,9*k],col,'rgba(10,6,12,.8)',1.500*DPR);ctx.restore()}
+/* 修任務的火花，和看得到的範圍裡飄的灰塵（c 灰塵顏色） */
+function taskFx({rdt,viewer,vR},c){if(!G.running||!(rdt>0))return;for(const t of G.tasks)if(!t.done&&Math.random()<rdt*14&&G.humans.some(h=>h.working&&h.state==='alive'&&dist(h,t)<taskR(t)))fxP(t.x,t.y-4,{c:Math.random()<.5?'#ffd28a':'#fff7c0',sh:'line',a:-Math.PI/2,spread:2.4,sp:170,g:420,life:.5,sz:1.5});
+  if(viewer&&Math.random()<rdt*6){const a=Math.random()*6.28,r=Math.random()*vR;fxP(viewer.x+Math.cos(a)*r,viewer.y+Math.sin(a)*r,{c,sp:8,up:6,life:4,sz:1.1,drag:.2})}}
+/* 視野外的任務和出口，淡淡地畫在霧上面 */
+function farMarks({viewer,vR},time){if(!viewer)return;for(const t of G.tasks)if(dist(viewer,t)>vR*.8)drawTask(t,time,true);if(G.exitOpen)for(const ex of G.exits)if(dist(viewer,ex)>vR*.8){ctx.fillStyle='#5dff9a';ctx.font='bold 13px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('出口',ex.x-ex.dx*38,ex.y-ex.dy*38+4)}}
+/* 逃出去的人夠不夠（厲鬼逃脫、殭屍逃脫）的終結鏡頭；none 是沒人逃出去時的 [大字,小字,顏色] */
+function escFin(need,limit,none){const T0=G.time>=limit,n=G.escaped;return n>=need?{win:1,title:'逃脫成功',sub:`${n} 人活著逃出去了`,c:'#5dff9a'}:n?{mid:1,title:'人數不足',sub:`${T0?'時間到，':''}逃出 ${n} 人，還差 ${need-n} 人`,c:'#ffb347'}:{title:T0?'時間到':none[0],sub:T0?none[1]:G.fall?`最後倒下的是 ${G.fall.n}`:'',c:none[2]}}

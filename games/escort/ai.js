@@ -33,7 +33,7 @@ function gearAI(u,L){if(u.gcd>0||!clickNow(u)||Math.random()>.35+handOf(u).skill
   if(k==='decoy'?near<need:bn<need)return;if(!b)return;u.aim=Math.atan2(b.y-u.y,b.x-u.x)+(Math.random()-.5)*.15;u.aimD=dist(b,u)*(.9+Math.random()*.15);if(k==='decoy')u.aimD=Math.min(far,u.aimD+2*T);useGear(u)}
 function thinkMan(u){const S=sciOf(),V=uVis(u),L0=noticed(u,G.zs.filter(z=>seen(u,z,V)),u.working||u.useT>0).sort((a,b)=>dist(u,a)*(a.kt?.75:1)-dist(u,b)*(b.kt?.75:1)),N0=L0.filter(z=>!NOTN(z)),L=L0.filter(NOTN),z=L[0],d=z?dist(u,z):1e9,near=L.filter(o=>dist(o,u)<2.6*T).length;u.tgt=null;u.kite=false;u.zl=L;
   /* 包紮中不換武器，不然會白包 */if(u.useT>0&&!(z&&d<1.3*T)){u.path=[];u.working=false;return}if(u.useT>0)u.useT=0;
-  if(z){const gi=bestGun(u,d);if(gi>=0){if(u.sel!==gi)u.clickT=G.time+.2;u.sel=gi;u.tgt=z}else reload(u);gearAI(u,L);
+  if(z){const gi=bestGun(u,d);if(gi>=0){if(u.sel!==gi)u.clickT=G.time+.2;u.sel=gi;u.tgt=z}else aiReload(u);gearAI(u,L);
     /* 離研究員很近的優先打 */const c=L.find(o=>dist(o,S)<2.2*T&&dist(o,u)<8*T);if(c&&d>2*T)u.tgt=c}
   else gearAI(u,L);
   if(N0.length&&(!z||d>4.2*T)){const o=N0[0],gi=bestGun(u,dist(u,o));if(gi>=0){if(u.sel!==gi)u.clickT=G.time+.2;u.sel=gi;u.tgt=o}if(!L.length)gearAI(u,[o,o,o,o])}
@@ -43,7 +43,7 @@ function thinkMan(u){const S=sciOf(),V=uVis(u),L0=noticed(u,G.zs.filter(z=>seen(
   if(near>=3&&d<2.2*T&&!u.working||d<1.3*T&&!u.working){u.kite=true;return}
   if(u.useT>0)return;
   const mi=u.sl.findIndex(s=>s&&s.k==='med');if(mi>=0&&(u.hp<=u.maxHp*.5||u.pois>2&&u.hp<=u.maxHp*.7)&&d>4*T){u.sel=mi;u.path=[];u.tgt=null;u.working=false;fire(u,true);return}
-  if(!z&&u.sl[0]&&u.sl[0].a<=6)reload(u);
+  if(!z)aiReload(u);
   const e=errand(u);if(e){if(e.stay){u.working=false;u.path=[];return}if(e.name&&dist(u,e)<30){u.working=true;u.path=[];return}u.working=false;goTo(u,e.x,e.y);return}
   /* 研究員在做事、附近沒什麼殭屍：最近的一個人過去幫忙 */
   const t=mainObj();if(t&&!t.done&&misNow().t!=='sw'&&MIS[misNow().t].sec&&t.prog>0&&L.length<3&&dist(u,t)<4*T&&!G.humans.some(o=>o!==u&&o.working&&dist(o,t)<40)&&u.gear!=='turret'){if(dist(u,t)<36){u.working=true;u.path=[];return}goTo(u,t.x,t.y);u.working=false;return}

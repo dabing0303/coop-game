@@ -1,7 +1,7 @@
 /* ========== 每款共用的畫面流程 ========== */
 /* 開場：關掉待機室，打開遊戲介面 */
 function viewStart(){resize();for(const id of['menu','end','menuGear','setM','ff','spec','touch'])$(id).style.display='none';
-  document.querySelectorAll('.hud').forEach(e=>e.style.display='block');$('hudR').style.display='flex';document.body.classList.toggle('bigmap',miniK()>1.05);$('hudL').style.display='flex';closeKeys();closeConf();setNearby(NEARBY);for(const k in pressed)pressed[k]=0;$('ban').classList.remove('on');finOff();$('log').innerHTML='';if(!isTouch)document.body.classList.add('aim')}
+  document.querySelectorAll('.hud').forEach(e=>e.style.display='block');$('hudR').style.display='flex';document.body.classList.toggle('bigmap',miniK()>1.05);$('hudL').style.display='flex';closeKeys();closeConf();setNearby(NEARBY);for(const k in pressed)pressed[k]=0;$('ban').classList.remove('on');finOff();$('log').innerHTML='';}
 /* ---------- 終結鏡頭：比賽結束先拉近最後倒下（或逃出去）的人，約 2 秒後才進結算 ----------
    房主呼叫 finale(GAME.finale())，內容跟著 end 傳給朋友。f：title 大字、sub 小字、c 顏色、win 好結局（光芒）、mid 差一點（大門關上）、都沒有就是擊敗（斬擊）、x,y 鏡頭位置。
    G.fall 是最後一個倒下或逃出去的人，各遊戲在事情發生的當下用 fell(人) 記住 */
@@ -10,7 +10,7 @@ const FIN={len:2.3,skip:.9};
 const escMe=need=>{const P=G.player,win=G.escaped>=need;return P.kind!=='h'||G.watch?'':P.state==='escaped'?win?'':'你逃出去了，但同伴不夠':win?'你沒能出去，但隊伍贏了':''};
 const fell=u=>{G.fall={x:u.x,y:u.y,n:u.name}};
 function finale(){const f={x:G.player.x,y:G.player.y,...G.fall,...GAME.finale()};f.x=R1(f.x);f.y=R1(f.y);if(!G.solo){G.snapT=0;netAll(snapMsg(true));netAll({t:'end',f})}playFin(f)}
-function playFin(f){const g0=G,q=REC;G.running=false;G.fin={...f,me:GAME.finMe&&GAME.finMe()||'',t0:performance.now(),sx:G.player.x,sy:G.player.y,hit:false};document.body.classList.add('fin');document.body.classList.remove('aim');REC=false;
+function playFin(f){const g0=G,q=REC;G.running=false;G.fin={...f,me:GAME.finMe&&GAME.finMe()||'',t0:performance.now(),sx:G.player.x,sy:G.player.y,hit:false};document.body.classList.add('fin');REC=false;
   if(f.win){sfx(null,0,440,880,.5,.09,'triangle');setTimeout(()=>{if(G===g0)sfx(null,0,660,1320,.7,.08,'triangle')},260)}else if(f.mid){sfx(null,0,150,45,.5,.16,'square');setTimeout(()=>{if(G===g0)sfx(null,0,90,28,.7,.2,'square')},330)}else{sfx(null,0,900,60,.35,.16,'sawtooth');sfx(null,0,120,30,.9,.16,'square')}REC=q;
   G.finT=setTimeout(()=>finEnd(g0),FIN.len*1000)}
 function finEnd(g0=G){if(!G||G!==g0||!G.fin)return;clearTimeout(G.finT);G.fin=null;finOff();showEnd();if(G.watch)$('endS').textContent='你這場是觀戰，下一場就能一起玩。'}
@@ -51,8 +51,44 @@ function drawFts(inView){ctx.textAlign='center';ctx.font='900 14px "Noto Sans TC
 function drawTracers(inView){for(const b of G.tr){if(!inView((b.x+b.x2)/2,(b.y+b.y2)/2,90)&&!inView(b.x2,b.y2,10))continue;const k=b.age/.12;ctx.save();ctx.globalAlpha=1-k;ctx.globalCompositeOperation='lighter';ctx.strokeStyle=b.c;ctx.lineWidth=2.4*(1-k)+.6;ctx.beginPath();ctx.moveTo(b.x+(b.x2-b.x)*k*.7,b.y+(b.y2-b.y)*k*.7);ctx.lineTo(b.x2,b.y2);ctx.stroke();ctx.restore()}}
 /* 畫面四周染色（受傷、快死了…）：c 是 'r,g,b' */
 function vig(c,a){const cw=cv.width,ch=cv.height,v=ctx.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.32,cw/2,ch/2,Math.max(cw,ch)*.7);v.addColorStop(0,`rgba(${c},0)`);v.addColorStop(1,`rgba(${c},${a})`);ctx.fillStyle=v;ctx.fillRect(0,0,cw,ch)}
-/* 準心：gap 中間空多大、len 線多長 */
-function crosshair(c,gap,len){const X=mouse.x*DPR,Y=mouse.y*DPR,k=DPR;ctx.strokeStyle=c;ctx.lineWidth=2*k;ctx.globalAlpha=.85;ctx.beginPath();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){ctx.moveTo(X+a*gap*k,Y+b*gap*k);ctx.lineTo(X+a*(gap+len)*k,Y+b*(gap+len)*k)}ctx.stroke();ctx.globalAlpha=1}
+/* 每款共用的畫面規則 —— 鏡頭：逃跑的人看近一點，追人的和對戰看遠一點；血條三種顏色；血剩 35% 以下畫面邊緣變紅；真人隊友的顏色；名字顏色 */
+function zoom(wide){const m=document.body.classList.contains('mob');return clamp(Math.min(VW/(T*(wide?22:19)),VH/(T*(wide?m?12:14:m?10.5:12.5))),.5,1.6)*DPR}
+const hpCol=r=>r>.5?'#4fce7f':r>.25?'#ffb347':'#ff3b55',MATE='#7fe0ff',tagCol=(me,ai)=>me?'#fff':ai?'rgba(255,255,255,.8)':MATE;
+function lowHp(P,t){if(P.hp/P.maxHp<=.35)vig('150,0,25',.22+Math.sin(t*4)*.07)}
+/* 每一格畫面的開頭：清空、鏡頭、震動、地圖。wide(看著誰) 決定看近還是看遠；vf() 是用誰的眼睛看，null 是看全場。沒有比賽就回傳 null
+   inView(x,y,半徑) 看不看得到那一點；see(人) 看不看得到那個人，遊戲有自己的規則就另外寫 */
+function frameStart(time,wide,vf=eyes){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050308';ctx.fillRect(0,0,cv.width,cv.height);if(!G)return null;
+  const cam=camTarget(),viewer=vf(),s=zoom(wide(cam)),vR=viewer?GAME.sight(viewer)*T:0,rdt=Math.min(.05,Math.max(0,time-(G.lastRT||time)));G.rendering=true;G.lastRT=time;
+  G.shake=Math.max(0,(G.shake||0)-rdt*2.5);const k=G.shake*G.shake*9*DPR,ox=cv.width/2-cam.x*s+(Math.random()-.5)*k,oy=cv.height/2-cam.y*s+(Math.random()-.5)*k;G.cam={ox,oy,s};ctx.setTransform(s,0,0,s,ox,oy);drawMap(ox,oy,s);
+  const onScr=(x,y,m)=>{const X=ox+x*s,Y=oy+y*s,M=(m||40)*s;return X>-M&&Y>-M&&X<cv.width+M&&Y<cv.height+M},inView=(x,y,r)=>!viewer||eyeSee(viewer,x,y,vR/T,r);
+  return{cam,viewer,vR,s,ox,oy,rdt,onScr,inView,see:u=>!viewer||u===viewer||inView(u.x,u.y,u.r)}}
+/* 畫面上會自己消失的東西：飄字、彈道（tr 秒）、心跳和受傷的紅光 */
+function fxAge(dt,tr=.12){for(const f of G.fts)f.age+=dt;G.fts=G.fts.filter(f=>f.age<1.2);if(G.tr){for(const b of G.tr)b.age+=dt;G.tr=G.tr.filter(b=>b.age<tr)}G.pulse=Math.max(0,G.pulse-dt*2);G.catchFx=Math.max(0,G.catchFx-dt*1.5)}
+/* 單人觀戰時才有快轉鈕 */
+const ffShow=()=>{$('ff').style.display=G.spectate&&G.solo&&HOST&&G.running?'block':'none'};
+/* 心跳：最近的對手在 d，R 以內越近跳越快 */
+function beat(d,R,dt){if(d>=R)return;G.hb-=dt;if(G.hb<=0){G.hb=.3+d/R*.9;G.pulse=1;thump(.22*(1-d/R)+.04)}}
+/* 目標在畫面外時，在外圈畫箭頭指過去，寫還有幾格。p 目標、c 顏色、tx 名稱、v 看的人 */
+function arrowTo(p,c,tx,v,ox,oy,s){const X=ox+p.x*s,Y=oy+p.y*s,q=60*DPR;if(X>q&&Y>q&&X<cv.width-q&&Y<cv.height-q*1.8)return;const a=Math.atan2(p.y-v.y,p.x-v.x),R=Math.min(cv.width,cv.height)*.31,k=DPR;ctx.save();ctx.setTransform(1,0,0,1,cv.width/2+Math.cos(a)*R,cv.height/2+Math.sin(a)*R);ctx.globalAlpha=.9;ctx.font=`bold ${12*DPR}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3*k;ctx.strokeStyle='rgba(10,6,12,.7)';const w=tx+Math.round(dist(p,v)/T)+' 格',x=-Math.cos(a)*42*k,y=-Math.sin(a)*24*k;ctx.strokeText(w,x,y);ctx.fillStyle=c;ctx.fillText(w,x,y);ctx.rotate(a);poly(ctx,[13*k,0,-6*k,-9*k,-2*k,0,-6*k,9*k],c,'rgba(10,6,12,.8)',1.5*k);ctx.textBaseline='alphabetic';ctx.restore()}
+/* 開場訊息：中途進來或重連的人不用看開場說明（回傳 true） */
+function rejoined(t){if(G.time<=t)return false;addLog(G.watch?'中途進來，先觀戰':'重新連上了，繼續','#5dff9a',1);return true}
+const diffNote=()=>{if(G.diff)addLog(`這場的強度：${G.diff}`,'#ff8ca0',1)};
+/* 下方面板：內容有變才重畫，順便把提示推到面板上面 */
+function hudPut(L){if(setHTML($('hudL'),L)||G.spectate!==G.spW){G.spW=G.spectate;const b=($('hudL').offsetHeight||64)+(G.spectate?26:46)+'px';$('hint').style.bottom=$('ff').style.bottom=b}}
+/* 觀戰列：mid(人) 是名字後面的狀態，extra(人) 是最右邊多的東西 */
+function specPut(on,mid,extra,nm=e=>e.name){on=!!on&&G.running;$('spec').style.display=on?'flex':'none';$('hudL').style.display=on?'none':'flex';if(!on)return;const e=camTarget();
+  setHTML($('specWho'),`<span class="sp">${uImg(e)}</span><span class="st"><b${e.ai?'':' class="p"'}>${esc(nm(e))}</b>${mid(e)}</span>${extra?extra(e):''}<small>${G.specI+1} / ${specList().length}</small>`)}
+/* 結算畫面：cols 每排幾個人、html 每個人的格子 */
+function endPut(cols,html){$('endTeam').style.gridTemplateColumns=`repeat(${cols},1fr)`;$('endTeam').innerHTML=html;$('ban').classList.remove('on');$('log').innerHTML='';$('end').style.display='grid';for(const id of['ff','hint','spec','touch'])$(id).style.display='none';endButtons()}
+const clockText=()=>`${Math.floor(G.time/60)}:${String(Math.floor(G.time%60)).padStart(2,'0')}`;
+/* 介面用的人物小圖，畫一次就記住 */
+function figPic(id,draw,k=3.5,x=16,y=22){if(PIC[id])return PIC[id];const c=document.createElement('canvas');c.width=c.height=112;const m=c.getContext('2d');m.scale(k,k);m.translate(x,y);draw(m);return PIC[id]=c.toDataURL()}
+/* 準心：gap 中間空多大、len 線多長、ring 是還要等多久 [好了幾成 0～1, 顏色]，轉滿一圈就能再開槍 */
+let XH_ON=false,XH_C=false;      // 這一格有沒有畫準心；有畫才把滑鼠箭頭藏起來（engine/main.js）
+function crosshair(c,gap,len,ring,at){XH_ON=true;const[X,Y]=at||[mouse.x*DPR,mouse.y*DPR],k=DPR;
+  /* 準心停在射程邊緣時，滑鼠真正的位置畫一個小點 */if(at&&Math.hypot(X-mouse.x*DPR,Y-mouse.y*DPR)>8*k){const x=mouse.x*DPR,y=mouse.y*DPR;ctx.globalAlpha=.75;rc(ctx,'rgba(8,5,12,.8)',x-3.5*k,y-3.5*k,7*k,7*k);rc(ctx,'#cfc6de',x-2*k,y-2*k,4*k,4*k)}
+  ctx.strokeStyle=c;ctx.lineWidth=2*k;ctx.globalAlpha=.85;ctx.beginPath();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){ctx.moveTo(X+a*gap*k,Y+b*gap*k);ctx.lineTo(X+a*(gap+len)*k,Y+b*(gap+len)*k)}ctx.stroke();ctx.globalAlpha=1
+  if(ring){const r=(gap+len+6)*k;ctx.beginPath();ctx.arc(X,Y,r,0,6.2832);ctx.lineWidth=5*k;ctx.strokeStyle='rgba(8,5,12,.6)';ctx.stroke();ctx.beginPath();ctx.arc(X,Y,r,-Math.PI/2,-Math.PI/2+6.2832*ring[0]);ctx.lineWidth=3*k;ctx.strokeStyle=ring[1];ctx.stroke()}}
 /* 揮爪的刀光，和自己看得到的攻擊範圍（畫在角色的座標上） */
 function drawClaw(u,me,al,c,w){const a=u.ai||!me?u.face:u.aim??u.face,R=u.r+GAME.claw.reach(u);
   if(me&&!u.ai&&!(u.sw>0)){ctx.save();ctx.globalAlpha=.3;ctx.strokeStyle=c;ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(0,0,R+6,a-.8,a+.8);ctx.stroke();ctx.restore()}
@@ -63,6 +99,12 @@ const miniK=()=>Math.max(1,W/(6*(RW+1)+1));
 const miniF=()=>miniK()*MMI[MM.icon],MDIM='rgba(10,7,14,.42)';
 /* 底圖：大地圖顏色多，壓暗一點讓標記跳出來 */
 function miniBack(m,sc){m.imageSmoothingEnabled=false;m.drawImage(miniBase,0,0,W*sc,H*sc);if(MM.back==='dim'||MM.back==='auto'&&miniK()>1.05){m.fillStyle=MDIM;m.fillRect(0,0,W*sc,H*sc)}miniTrain(m,sc)}
+/* 小地圖的開頭：清空、算附近模式的範圍、畫底圖，回傳畫圖示用的工具。Q(x,y,形狀,填色,外框,框寬)、X/Y 世界座標換小地圖座標、edge 把超出去的夾在邊上、v 是用誰的眼睛看 */
+function miniStart(){const sc=8,MW=W*sc,MH=H*sc;if(mini.width!==MW){mini.width=MW;mini.height=MH}
+  const c0=camTarget(),z=NEARBY&&c0?2.6*miniK():1,vw=MW/z,vh=MH/z,vx=z>1?clamp(c0.x/T*sc-vw/2,0,MW-vw):0,vy=z>1?clamp(c0.y/T*sc-vh/2,0,MH-vh):0,f=(z>1?1.5/z:1)*miniF();
+  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0c090f';mx.fillRect(0,0,MW,MH);mx.setTransform(z,0,0,z,-vx*z,-vy*z);miniBack(mx,sc);
+  const OL='#0d0814',Q=(x,y,p,c,o,w)=>poly(mx,p.map((q,i)=>q*f+(i%2?y:x)),c,o,w*f),X=e=>e.x/T*sc,Y=e=>e.y/T*sc,oct=r=>[-r*.5,-r,r*.5,-r,r,-r*.5,r,r*.5,r*.5,r,-r*.5,r,-r,r*.5,-r,-r*.5];
+  return{sc,f,OL,Q,X,Y,oct,di:r=>[0,-r,r,0,0,r,-r,0],tri:r=>[0,-r,r,r*.8,-r,r*.8],dot:(e,c,r)=>Q(X(e),Y(e),oct(r),c,OL,2),edge:(x,y)=>[clamp(x,vx+13*f,vx+vw-13*f),clamp(y,vy+13*f,vy+vh-13*f)],v:eyes(),c0,time:G.lastRT||0}}
 /* 自己：大箭頭，外面加光圈或十字線（看設定），一眼就找得到。f 是圖示倍數 */
 function miniMe(m,e,sc,f,t,w=W*sc,h=H*sc){const x=e.x/T*sc,y=e.y/T*sc,a=e.face||0,c=Math.cos(a),s=Math.sin(a),k=f*1.3,q=t%1.4/1.4;
   if(MM.me==='cross')for(const[c2,lw]of[['rgba(10,6,14,.7)',4.4],['rgba(127,236,255,.85)',2]]){m.beginPath();for(const[a,b,p,r]of[[0,y,x-17*f,y],[x+17*f,y,w,y],[x,0,x,y-17*f],[x,y+17*f,x,h]]){m.moveTo(a,b);m.lineTo(p,r)}m.strokeStyle=c2;m.lineWidth=lw*f;m.stroke()}

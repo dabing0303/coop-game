@@ -1,4 +1,10 @@
-const GCONE=Math.PI*80/180,GNEAR=2;
+/* 追人的一方（鬼、殭屍、真人變的殭屍王）只看得到面對的方向前方 GCONE*2 的扇形，身邊 GNEAR 格內不限方向；隔著牆都看不到，扇形裡也會被家具擋住。
+   人類和兩隊對戰是整個圓。真人和電腦、畫面和判斷都用 coneSee，不要各寫各的。護送裡成群的小殭屍不看這個 */
+const GCONE=Math.PI*80/180,GNEAR=2,coned=u=>u.kind==='g'||u.kind==='z'||u.state==='king';
+function losB(x1,y1,x2,y2){const d=Math.hypot(x2-x1,y2-y1),n=Math.ceil(d/8);for(let i=1;i<n;i++){const tx=tile(x1+(x2-x1)*i/n),ty=tile(y1+(y2-y1)*i/n);if(opaqueB(tx,ty))return false}return true}
+const coneSee=(g,o,R,r=0)=>{const d=dist(g,o);if(d>R*T+r)return false;return d<GNEAR*T?los(g.x,g.y,o.x,o.y):angDiff(Math.atan2(o.y-g.y,o.x-g.x),g.face)<=GCONE&&losB(g.x,g.y,o.x,o.y)};
+/* 從 v 看不看得到 (x,y)，R 是格數 */
+const eyeSee=(v,x,y,R,r=0)=>coned(v)?coneSee(v,{x,y},R,r):Math.hypot(v.x-x,v.y-y)<R*T+r&&los(v.x,v.y,x,y);
 /* 光線：射線對準每個牆角，邊緣是直的；被照到的牆和家具整格都看得見 */
 const angN=a=>{a%=6.283185307;return a<0?a+6.283185307:a};
 function cast(x,y,a,R,op,hit){const dx=Math.cos(a)||1e-9,dy=Math.sin(a)||1e-9;let tx=tile(x),ty=tile(y);const sx=dx>0?1:-1,sy=dy>0?1:-1,ax=Math.abs(T/dx),ay=Math.abs(T/dy);let mxT=((dx>0?tx+1:tx)*T-x)/dx,myT=((dy>0?ty+1:ty)*T-y)/dy,d=0;
@@ -11,10 +17,13 @@ function visPoly(x,y,R,cone){const op=cone?opaqueB:opaque,A=[],hit=new Set(),N=1
   pts.hit=hit;return pts}
 function visPath(c,pts,ox,oy,s){c.beginPath();for(let i=0;i<pts.length;i+=2){const X=ox+pts[i]*s,Y=oy+pts[i+1]*s;i?c.lineTo(X,Y):c.moveTo(X,Y)}c.closePath()}
 function visTiles(c,pts,ox,oy,s){c.beginPath();for(const t of pts.hit)c.rect(ox+(t%W)*T*s-.5,oy+((t/W)|0)*T*s-.5,T*s+1,T*s+1)}
-function remember(pts,time){if(time-memT<.1&&time>=memT)return;memT=time;for(const f of[visPath,visTiles]){memX.save();f(memX,pts,0,0,1);memX.clip();memX.drawImage(mapCv,0,0,W*T,H*T);memX.restore()}}
+/* 走過的地方記在 memCv，只重畫看得到的那一塊 */
+function remember(pts,time){if(time-memT<.1&&time>=memT)return;memT=time;let x0=1e9,y0=1e9,x1=0,y1=0;for(let i=0;i<pts.length;i+=2){x0=Math.min(x0,pts[i]);x1=Math.max(x1,pts[i]);y0=Math.min(y0,pts[i+1]);y1=Math.max(y1,pts[i+1])}
+  x0=Math.max(0,(tile(x0)-1)*T);y0=Math.max(0,(tile(y0)-1)*T);x1=Math.min(W*T,(tile(x1)+2)*T);y1=Math.min(H*T,(tile(y1)+2)*T);const k=mapCv.width/(W*T),w=x1-x0,h=y1-y0;if(!(w>0&&h>0))return;
+  for(const f of[visPath,visTiles]){memX.save();f(memX,pts,0,0,1);memX.clip();memX.drawImage(mapCv,x0*k,y0*k,w*k,h*k,x0,y0,w,h);memX.restore()}}
 function drawFog(viewer,vR,ox,oy,s,time){
   drawTop(ox,oy,s,viewer);
-  const pts=visPoly(viewer.x,viewer.y,vR,viewer.kind==='g'?{face:viewer.face}:null);remember(pts,time);
+  const pts=visPoly(viewer.x,viewer.y,vR,coned(viewer)?{face:viewer.face}:null);remember(pts,time);
   const px=ox+viewer.x*s,py=oy+viewer.y*s,lr=vR*s;
   fx.setTransform(1,0,0,1,0,0);fx.globalCompositeOperation='source-over';fx.clearRect(0,0,fog.width,fog.height);fx.fillStyle='rgba(5,3,10,.97)';fx.fillRect(0,0,fog.width,fog.height);fx.setTransform(FOGK,0,0,FOGK,0,0);
   // 走過的地方：霧裡留下淡淡的輪廓（只有場景，看不到人）

@@ -12,7 +12,7 @@ const CF={total:['總人數（含 2 隻鬼）','人',8,24,1,16],need:['開門需
 function applyConf(c){N_HUMAN=c.total-N_GHOST;NEED=c.need;NTASK=c.norm;N_BIG=c.big;TASK_TIME=c.nt;BIG_TIME=c.bt;N_CARGO=c.cargo;N_EXIT=c.exits;WIN_ESC=c.win;TIME_LIMIT=c.time*60;CARGO_AT=Math.ceil(c.need/2)}
 let N_HUMAN=14;const N_GHOST=2,WAKE=3,GRACE=WAKE+3;
 /* ---------- 操作按鍵：每個人各自設定，存在自己的瀏覽器 ---------- */
-const ACT={up:['往上','m','up'],down:['往下','m','down'],left:['往左','m','left'],right:['往右','m','right'],map:['切換地圖範圍','m','map'],
+const ACT={...MOVE_ACT,
   task:['做任務／救人／搬運','h','act'],skill:['職業技能','h','main'],item:['使用道具','h','item'],auto:['技能自動施放','h','auto'],
   gskill:['招牌技能','g','main'],sense:['感知','g','sense'],howl:['鬼嚎','g','howl']};
 
@@ -21,7 +21,7 @@ const REC_T=[[8,4,2],[12,8,4],[16,13,6],[20,18,10],[24,23,13]];
 /* 引擎會來問的事（每一項的意思寫在 README.md） */
 const GAME={
   /* 比賽結束的終結鏡頭：大字、小字、顏色、是不是好結局 */
-  finale:()=>{const T0=G.time>=TIME_LIMIT,n=G.escaped;return n>=WIN_ESC?{win:1,title:'逃脫成功',sub:`${n} 人活著逃出去了`,c:'#5dff9a'}:n?{mid:1,title:'人數不足',sub:`${T0?'時間到，':''}逃出 ${n} 人，還差 ${WIN_ESC-n} 人`,c:'#ffb347'}:{title:T0?'時間到':'無人生還',sub:T0?'黑暗吞噬了剩下的人':G.fall?`最後倒下的是 ${G.fall.n}`:'',c:'#ff3b55'}},
+  finale:()=>escFin(WIN_ESC,TIME_LIMIT,['無人生還','黑暗吞噬了剩下的人','#ff3b55']),
   /* 聲音：near 是隔牆也聽得到腳步的對手和距離（跟心跳聲同一個範圍），walk 是走路的聲音種類，hush 走路沒聲音 */
   near:P=>P.kind==='h'&&P.state==='alive'?G.ghosts.map(g=>[g,gSenseR(g)*T]):[],walk:u=>u.kind==='g'?{shroom:'hexer',mother:'wraith'}[u.cls]||u.cls:0,hush:u=>u.stealthT>0||u.fake,
   finMe:()=>escMe(WIN_ESC),

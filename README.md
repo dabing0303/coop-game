@@ -72,11 +72,23 @@
 
 - 移動方式由玩家在「操作按鍵」選：鍵盤、滑鼠左鍵、滑鼠右鍵，遊戲中按 M 切換，所有遊戲共用同一個設定。
 - 手機：搖桿、按鈕、自動瞄準都在 `engine/touch.js`，電腦不會載入事件。新遊戲在自己的 `input.js` 寫三個就好：`GAME.tb(P)` 右下角有哪些按鈕、`GAME.foes(P)` 可以瞄誰、`GAME.sight(P)` 看多遠。說明文字用 `kn()`／`kh()`，手機上會自動換成按鈕名稱（`TL`）。規則裡 `class="pc"` 只在電腦顯示、`class="mb"` 只在手機顯示。手機不當房主。測試：`touch`、`phone`。
-- 按鍵也是所有遊戲共用一份（`engine/input.js` 的 `KEYS`）：E 互動、空白鍵招牌技能、Q／R 第二三招、F 道具或交換、G 丟掉、1～4 換格。遊戲的 `ACT` 寫 `[說明, 哪一組, KEYS 的名字]`，不要自己指定按鍵。
+- 強化亂鬥（紅藍對戰）：全部在 `games/war/skills.js`。加新強化：`PKS` 加一筆（`v` 是拿一次／兩次的數值，`d` 是兩段說明）、`hud.js` 的 `IC` 加 `k_代號` 圖示、在用到的地方讀 `pkV(u,'代號')`、`pkAI` 給電腦一個權重。機率類每開一槍判定一次。強弱用 `python3 test/perksim.py 場數 級數 代號`，整場用 `perksim.py all`；目標是全隊都拿同一種時勝率 50～70%（拿兩次 50～87%），只抓離譜的。測試：`perks`、`perknet`。
+- 按鍵也是所有遊戲共用一份（`engine/input.js` 的 `KEYS`）：E 互動、空白鍵招牌技能、Q／R 第二三招、F 道具（槍和急救包用 E 撿，滿了就交換）、G 丟掉、1～4 換格。遊戲的 `ACT` 寫 `[說明, 哪一組, KEYS 的名字]`，不要自己指定按鍵。
 - 攻擊讀 `pressed.atk`（按一下）和 `mouse.on`（按著），鍵盤移動時的右鍵是 `pressed.alt`；不要自己寫 `mousedown`。
 - 畫面上要顯示攻擊鍵時用 `atkKey()`，說明頁用 `<b data-ms="atk">`。
 - 所有的鬼：攻擊鍵揮爪，身體碰到也算攻擊，兩種共用冷卻。
 - 厲鬼逃脫的鬼打中人之後呼叫 `hitDone(鬼)`：遲緩 3 秒（速度、視野變差，不會停住），數值在 `engine/body.js` 的 `HIT`。別款要用也可以呼叫。
+
+## 寫新東西前先看引擎有沒有
+畫面開頭 `frameStart`、小地圖 `miniStart`、觀戰列 `specPut`、下方面板 `hudPut`、結算 `endPut`、指路箭頭 `arrowTo`、武器格 `gunSlots`／`readSlots`、撿東西 `pickUp`、連線 `hostIn`／`sendIn`／`putUnit`／`walkOwn`、視野 `coneSee`／`eyeSee`、準心 `crosshair`／`aimNow`。遊戲裡只寫自己獨有的。
+- `python3 test/dup.py`：找各款之間重複的程式
+- `python3 test/flee.py`：電腦人類在多遠才反應，應該在 3.5 格以上
+- `python3 test/prof.py 遊戲`：量時間花在哪
+- `python3 test/facing.py`：每款都要有準心、面向準心
+
+## 視野規範：每款一樣
+- 人類、紅藍兩隊：整個圓。鬼、殭屍、真人當的殭屍王：前方 160 度，身邊 2 格不限方向，隔著牆都看不到（`engine/vision.js`）。護送裡成群的小殭屍例外。
+- 真人和電腦用同一條規則。強弱只調「看多遠」。
 
 ## AI 規範：一律仿真人
 

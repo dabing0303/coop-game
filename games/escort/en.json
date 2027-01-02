@@ -207,7 +207,7 @@
 "震身邊 3 格的人，扣 2 滴血並暈一下": "Hits everyone within 3 tiles for 2 HP and stuns briefly",
 "往游標甩出鉤子（7 格），把人拉到身邊並扣 1 滴血": "Throws a hook (7 tiles), pulling someone in for 1 HP",
 "往游標衝過去，撞到的人扣 3 滴血並彈開": "Charges at the cursor. Anyone hit loses 3 HP and is knocked back",
-"步槍、霰彈槍、機槍、狙擊槍在路上撿，子彈有限。地上的大彈匣一次補兩匣。走過去就撿，有 4 格，滿了按 {} 交換，按 {} 丟掉。不會打到隊友。": "Rifles, shotguns, machine guns and sniper rifles are found along the way with limited ammo. Large mags on the ground refill two magazines. Walk over to pick up. You have 4 slots. When full, press {} to swap, {} to drop. You can't hit teammates.",
+"步槍、霰彈槍、機槍、狙擊槍在路上撿，子彈有限。步槍 30 發、機槍 60 發要換一次彈，會自動換，也可以按 {} 先換。地上的大彈匣一次補兩匣。走過去就撿，有 4 格，滿了按 {} 交換，按 {} 丟掉。不會打到隊友。": "Rifles, shotguns, machine guns and sniper rifles are found along the way with limited ammo. Rifles reload every 30 shots and machine guns every 60, automatically or with {}. Large mags on the ground refill two magazines. Walk over to pick up. You have 4 slots. When full, press {} to swap, {} to drop. You can't hit teammates.",
 "+大彈匣": "+Large mag",
 "大彈匣": "Large Mag",
 "地上的彈藥改成大彈匣，一次補兩匣": "Ammo on the ground is now large mags that refill two magazines",
